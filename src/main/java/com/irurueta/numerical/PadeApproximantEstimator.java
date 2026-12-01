@@ -212,26 +212,26 @@ public class PadeApproximantEstimator {
      *
      * @param a a matrix of a linear system of equations to be solved.
      * @param b b matrix of a linear system of equations to be solved.
-     * @param newX x matrix containing initial solution of linear system of equations to be improved.
-     * @param result matrix where result will be stored.
+     * @param estimatedX x matrix containing initial solution of linear system of equations to be improved.
+     * @param result     matrix where result will be stored.
      * @throws AlgebraException if a numerical error occurs.
      */
-    private void improveLuSolve(final Matrix a, final Matrix b, final Matrix newX, final Matrix result)
+    private void improveLuSolve(final Matrix a, final Matrix b, final Matrix estimatedX, final Matrix result)
             throws AlgebraException {
         // Based on Numerical Recipes page 62
-        // We need to solve iteratively: A * deltaX  = A * (newX + deltaX) - b
-        // deltaX is the residual error between initially estimated newX and the true newX
+        // We need to solve iteratively: A * deltaX  = A * (x + deltaX) - b
+        // deltaX is the residual error between the initially estimated x (estimatedX) and the true x
         // Hence:
-        // result = newX - deltaX
-        // Where result will be closer to the true newX
+        // result = x - deltaX
+        // Where result will be closer to the true x
 
-        a.multiply(newX, ax);
+        a.multiply(estimatedX, ax);
         ax.subtract(b, residual);
 
         luDecomposer.solve(residual, result);
 
         result.multiplyByScalar(-1.0);
-        result.add(newX);
+        result.add(estimatedX);
     }
 
     /**

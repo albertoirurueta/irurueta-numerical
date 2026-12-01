@@ -20,8 +20,6 @@ import com.irurueta.numerical.GradientFunctionEvaluatorListener;
 import com.irurueta.numerical.LockedException;
 import com.irurueta.numerical.MultiDimensionFunctionEvaluatorListener;
 import com.irurueta.numerical.NotReadyException;
-import java.util.function.DoubleSupplier;
-import java.util.function.IntConsumer;
 
 /**
  * Package-private helper holding the settings and the iteration shared by the
@@ -226,22 +224,18 @@ final class ConjugateGradientHelper {
      * @param gradientListener     listener to evaluate the gradient of the function.
      * @param p                    start point, updated with the minimum found.
      * @param xi                   direction, updated during the minimization.
-     * @param linmin               line minimization along the current point and direction.
+     * @param lineMinimizer        line minimization along the current point and direction.
      * @throws OptimizationException if the function or its gradient cannot be evaluated, or if too many iterations
      *                               were needed.
      */
     void minimize(
             final MultiOptimizer optimizer, final GradientFunctionEvaluatorListener gradientListener,
-            final double[] p, final double[] xi, final DoubleSupplier linmin)
+            final double[] p, final double[] xi, final LineMinimizer lineMinimizer)
             throws OptimizationException {
         try {
             final boolean validResult;
             try {
-                validResult = iterate(optimizer.listener, gradientListener, p, xi, linmin, its -> {
-                    if (optimizer.iterationCompletedListener != null) {
-                        optimizer.iterationCompletedListener.onIterationCompleted(optimizer, its, ITMAX);
-                    }
-                });
+                validResult = iterate(optimizer, gradientListener, p, xi, lineMinimizer);
             } catch (final EvaluationException e) {
                 throw new OptimizationException(e);
             }
@@ -263,20 +257,19 @@ final class ConjugateGradientHelper {
     /**
      * Performs the conjugate gradient iterations.
      *
-     * @param listener             listener to evaluate the function.
+     * @param optimizer            optimizer being minimized, notified each time an iteration completes.
      * @param gradientListener     listener to evaluate the gradient of the function.
      * @param p                    start point, updated with the minimum found.
      * @param xi                   direction, updated during the minimization.
-     * @param linmin               line minimization along the current point and direction.
-     * @param notifier             notified with the iteration number each time an iteration completes.
+     * @param lineMinimizer        line minimization along the current point and direction.
      * @return true if a minimum was found, false if too many iterations were done.
      * @throws EvaluationException if the function or its gradient cannot be evaluated.
      */
     private boolean iterate(
-            final MultiDimensionFunctionEvaluatorListener listener,
-            final GradientFunctionEvaluatorListener gradientListener, final double[] p, final double[] xi,
-            final DoubleSupplier linmin, final IntConsumer notifier)
+            final MultiOptimizer optimizer, final GradientFunctionEvaluatorListener gradientListener,
+            final double[] p, final double[] xi, final LineMinimizer lineMinimizer)
             throws EvaluationException {
+        final MultiDimensionFunctionEvaluatorListener listener = optimizer.listener;
         final var n = p.length;
         var validResult = false;
 
@@ -296,11 +289,11 @@ final class ConjugateGradientHelper {
         }
         for (var its = 0; its < ITMAX; its++) {
             iter = its;
-            fret = linmin.getAsDouble();
+            fret = lineMinimizer.linmin();
             if (2.0 * Math.abs(fret - fp) <= tolerance * (Math.abs(fret) + Math.abs(fp) + EPS)) {
                 // minimum found
                 validResult = true;
-                notifier.accept(its);
+                notifyIterationCompleted(optimizer, its);
                 break;
             }
 
@@ -320,7 +313,7 @@ final class ConjugateGradientHelper {
             if (test < GTOL) {
                 // minimum found
                 validResult = true;
-                notifier.accept(its);
+                notifyIterationCompleted(optimizer, its);
                 break;
             }
 
@@ -341,7 +334,7 @@ final class ConjugateGradientHelper {
             if (gg == 0.0) {
                 // minimum found
                 validResult = true;
-                notifier.accept(its);
+                notifyIterationCompleted(optimizer, its);
                 break;
             }
 
@@ -352,9 +345,35 @@ final class ConjugateGradientHelper {
                 xi[j] = h[j];
             }
 
-            notifier.accept(its);
+            notifyIterationCompleted(optimizer, its);
         }
 
         return validResult;
+    }
+
+    /**
+     * Notifies the iteration completed listener of provided optimizer, if any.
+     *
+     * @param optimizer optimizer being minimized.
+     * @param iteration iteration that has just completed.
+     */
+    private static void notifyIterationCompleted(final MultiOptimizer optimizer, final int iteration) {
+        if (optimizer.iterationCompletedListener != null) {
+            optimizer.iterationCompletedListener.onIterationCompleted(optimizer, iteration, ITMAX);
+        }
+    }
+
+    /**
+     * Performs a line minimization of the function being optimized along the
+     * current point and direction of the optimizer owning this helper.
+     */
+    interface LineMinimizer {
+
+        /**
+         * Minimizes the function along the current point and direction.
+         *
+         * @return value of the function at the minimum found along the line.
+         */
+        double linmin();
     }
 }
