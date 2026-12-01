@@ -29,7 +29,7 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  * This implementation is based on Numerical Recipes 3rd ed. Section 9.2.1, page
  * 452.
  */
-public class RidderSingleRootEstimator extends BracketedSingleRootEstimator {
+public class RidderSingleRootEstimator extends ToleranceBracketedSingleRootEstimator {
 
     /**
      * Maximum number of iterations.
@@ -39,26 +39,23 @@ public class RidderSingleRootEstimator extends BracketedSingleRootEstimator {
     /**
      * Constant defining default accuracy of the estimated root.
      */
-    public static final double DEFAULT_TOLERANCE = 1e-6;
+    public static final double DEFAULT_TOLERANCE = ToleranceBracketedSingleRootEstimator.DEFAULT_TOLERANCE;
 
     /**
      * Constant defining minimum allowed tolerance.
      */
-    public static final double MIN_TOLERANCE = 0.0;
+    public static final double MIN_TOLERANCE = ToleranceBracketedSingleRootEstimator.MIN_TOLERANCE;
 
     /**
-     * Tolerance value. The algorithm will iterate until the result converges
-     * below this value of accuracy or until the maximum number of iterations is
-     * achieved (and in such case, convergence will be assumed to have failed).
+     * Value used to flag that no root has been found (Numerical Recipes).
      */
-    private double tolerance;
+    private static final double UNLIKELY_VALUE = -9.99e99;
 
     /**
      * Empty constructor.
      */
     public RidderSingleRootEstimator() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
     }
 
     /**
@@ -78,56 +75,7 @@ public class RidderSingleRootEstimator extends BracketedSingleRootEstimator {
     public RidderSingleRootEstimator(
             final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
             final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
-        super(listener, minEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Returns tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * the tolerance value.
-     *
-     * @return Tolerance value.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Internal method to set tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * provided tolerance value.
-     * This method does not check whether this instance is locked or not.
-     *
-     * @param tolerance Tolerance value.
-     * @throws IllegalArgumentException Raised if provided tolerance value is
-     *                                  negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
-    }
-
-    /**
-     * Sets tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * provided tolerance value.
-     *
-     * @param tolerance Tolerance value.
-     * @throws LockedException          Raised if this instance is locked.
-     * @throws IllegalArgumentException Raised if provided tolerance value is
-     *                                  negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
+        super(listener, minEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -143,20 +91,12 @@ public class RidderSingleRootEstimator extends BracketedSingleRootEstimator {
      *                                 numerical instability or convergence problems, or no roots are found).
      */
     @Override
-    @SuppressWarnings("Duplicates")
     public void estimate() throws LockedException, NotReadyException, RootEstimationException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
 
         final var x1 = minEvalPoint;
         final var x2 = maxEvalPoint;
-        final var xacc = tolerance;
+        final var xacc = getTolerance();
         double fl;
         double fh;
         try {
@@ -171,7 +111,7 @@ public class RidderSingleRootEstimator extends BracketedSingleRootEstimator {
         if ((fl > 0.0 && fh < 0.0) || (fl < 0.0 && fh > 0.0)) {
             var xl = x1;
             var xh = x2;
-            ans = -9.99e99;
+            ans = UNLIKELY_VALUE;
             try {
                 for (var j = 0; j < MAXIT; j++) {
                     final var xm = 0.5 * (xl + xh);

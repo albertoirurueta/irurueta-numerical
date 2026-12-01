@@ -29,7 +29,7 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  * This implementation is based on Numerical Recipes 3rd ed. Section 9.4, page
  * 456.
  */
-public class SafeNewtonRaphsonSingleRootEstimator extends DerivativeSingleRootEstimator {
+public class SafeNewtonRaphsonSingleRootEstimator extends ToleranceDerivativeSingleRootEstimator {
 
     /**
      * Maximum number of iterations.
@@ -39,26 +39,18 @@ public class SafeNewtonRaphsonSingleRootEstimator extends DerivativeSingleRootEs
     /**
      * Constant defining default accuracy of the estimated root.
      */
-    public static final double DEFAULT_TOLERANCE = 1e-6;
+    public static final double DEFAULT_TOLERANCE = ToleranceDerivativeSingleRootEstimator.DEFAULT_TOLERANCE;
 
     /**
      * Constant defining minimum allowed tolerance.
      */
-    public static final double MIN_TOLERANCE = 0.0;
-
-    /**
-     * Tolerance value. The algorithm will iterate until the result converges
-     * below this value of accuracy or until the maximum number of iterations is
-     * achieved (and in such case, convergence will be assumed to have failed).
-     */
-    private double tolerance;
+    public static final double MIN_TOLERANCE = ToleranceDerivativeSingleRootEstimator.MIN_TOLERANCE;
 
     /**
      * Empty constructor.
      */
     public SafeNewtonRaphsonSingleRootEstimator() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
     }
 
     /**
@@ -78,8 +70,7 @@ public class SafeNewtonRaphsonSingleRootEstimator extends DerivativeSingleRootEs
     public SafeNewtonRaphsonSingleRootEstimator(
             final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
             final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
-        super(listener, minEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
+        super(listener, minEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -101,56 +92,7 @@ public class SafeNewtonRaphsonSingleRootEstimator extends DerivativeSingleRootEs
             final SingleDimensionFunctionEvaluatorListener listener,
             final SingleDimensionFunctionEvaluatorListener derivativeListener, final double minEvalPoint,
             final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
-        super(listener, derivativeListener, minEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Returns tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * the tolerance value.
-     *
-     * @return Tolerance value.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Internal method to set tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * provided tolerance value.
-     * This method does not check whether this instance is locked or not.
-     *
-     * @param tolerance Tolerance value.
-     * @throws IllegalArgumentException Raised if provided tolerance value is
-     *                                  negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
-    }
-
-    /**
-     * Sets tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * provided tolerance value.
-     *
-     * @param tolerance Tolerance value.
-     * @throws LockedException          Raised if this instance is locked.
-     * @throws IllegalArgumentException Raised if provided tolerance value is
-     *                                  negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
+        super(listener, derivativeListener, minEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -166,22 +108,13 @@ public class SafeNewtonRaphsonSingleRootEstimator extends DerivativeSingleRootEs
      *                                 numerical instability or convergence problems, or no roots are found).
      */
     @Override
-    @SuppressWarnings("Duplicates")
     public void estimate() throws LockedException, NotReadyException, RootEstimationException {
-
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
         rootAvailable = false;
 
         final var x1 = minEvalPoint;
         final var x2 = maxEvalPoint;
-        final var xacc = tolerance;
+        final var xacc = getTolerance();
 
         double xh;
         double xl;
@@ -218,7 +151,7 @@ public class SafeNewtonRaphsonSingleRootEstimator extends DerivativeSingleRootEs
             xh = x1;
             xl = x2;
         }
-        var rts = 0.5 * (x1 + x2);
+        var rts = RootsConstants.HALF * (x1 + x2);
         var dxold = Math.abs(x2 - x1);
         var dx = dxold;
         double f;
@@ -233,7 +166,7 @@ public class SafeNewtonRaphsonSingleRootEstimator extends DerivativeSingleRootEs
         for (var j = 0; j < MAXIT; j++) {
             if ((((rts - xh) * df - f) * ((rts - xl) * df - f) > 0.0) || (Math.abs(2.0 * f) > Math.abs(dxold * df))) {
                 dxold = dx;
-                dx = 0.5 * (xh - xl);
+                dx = RootsConstants.HALF * (xh - xl);
                 rts = xl + dx;
                 // exact comparison intended (Numerical Recipes): bisection made no progress
                 if (xl == rts) {

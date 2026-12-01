@@ -754,13 +754,13 @@ public class Convolver1D {
      * @return signal value assuming that signal is repeated indefinitely
      * outside its boundaries.
      */
-    protected static double getSignalValueRepeat(final double[] signal, int pos) {
+    protected static double getSignalValueRepeat(final double[] signal, final int pos) {
         final var signalLength = signal.length;
-        pos = pos % signalLength;
-        if (pos < 0) {
-            pos += signalLength;
+        var localPos = pos % signalLength;
+        if (localPos < 0) {
+            localPos += signalLength;
         }
-        return signal[pos];
+        return signal[localPos];
     }
 
     /**
@@ -815,32 +815,33 @@ public class Convolver1D {
      * @return signal value when assuming that signal is mirrored outside its
      * boundaries.
      */
-    protected static double getSignalValueMirror(double[] signal, int pos) {
+    protected static double getSignalValueMirror(final double[] signal, final int pos) {
         final var signalLength = signal.length;
         var times = pos / signalLength;
 
-        if (pos < 0) {
+        var localPos = pos;
+        if (localPos < 0) {
             times = Math.abs(times);
             if (times == 0) {
                 times = 1;
             }
-            pos = 2 * signalLength * times + pos;
+            localPos = 2 * signalLength * times + localPos;
         }
 
-        times = pos / signalLength;
+        times = localPos / signalLength;
         final var reversed = times % 2 != 0;
 
-        pos = pos % signalLength;
-        if (pos < 0) {
-            pos += signalLength;
+        localPos = localPos % signalLength;
+        if (localPos < 0) {
+            localPos += signalLength;
         } else {
             if (reversed) {
                 // reversed
-                pos = signalLength - 1 - pos;
+                localPos = signalLength - 1 - localPos;
             }
         }
 
-        return signal[pos];
+        return signal[localPos];
     }
 
     /**
@@ -863,6 +864,6 @@ public class Convolver1D {
          * @param progress convolution progress as a value between 0.0f and
          *                 1.0f.
          */
-        void onConvolveProgressChange(final float progress);
+        void onConvolveProgressChange(float progress);
     }
 }

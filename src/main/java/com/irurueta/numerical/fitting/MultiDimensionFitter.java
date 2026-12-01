@@ -20,14 +20,14 @@ import java.util.Arrays;
 
 /**
  * Base class to fit a multi dimension function y = f(x1, x2, ...) by using
- * provided data (x, y)
+ * provided data (x, y).
  */
 public abstract class MultiDimensionFitter extends Fitter {
     /**
      * Input points x where a multidimensional function f(x1, x2, ...) is
      * evaluated where each column of the matrix represents each dimension of
      * the point and each row is related to each sample corresponding to
-     * provided y pairs of values
+     * provided y pairs of values.
      */
     protected Matrix x;
 
@@ -43,33 +43,33 @@ public abstract class MultiDimensionFitter extends Fitter {
     protected double[] sig;
 
     /**
-     * Number of samples (x, y) in provided input data
+     * Number of samples (x, y) in provided input data.
      */
     protected int ndat;
 
     /**
-     * Estimated parameters of linear single dimensional function
+     * Estimated parameters of linear single dimensional function.
      */
     protected double[] a;
 
     /**
-     * Covariance of estimated parameters of linear single dimensional function
+     * Covariance of estimated parameters of linear single dimensional function.
      */
     protected Matrix covar;
 
     /**
-     * Estimated chi square value of input data
+     * Estimated chi square value of input data.
      */
     protected double chisq;
 
     /**
-     * Constructor
+     * Constructor.
      */
     protected MultiDimensionFitter() {
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param x   input points x where a multidimensional function f(x1, x2, ...)
      *            is evaluated
@@ -84,7 +84,7 @@ public abstract class MultiDimensionFitter extends Fitter {
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param x   input points x where a multidimensional function f(x1, x2, ...)
      *            is evaluated
@@ -103,7 +103,7 @@ public abstract class MultiDimensionFitter extends Fitter {
      * Returns input points x where a multidimensional function f(x1, x2, ...)
      * is evaluated and where each column of the matrix represents
      * each dimension of the point and each row is related to each sample
-     * corresponding to provided y pairs of values
+     * corresponding to provided y pairs of values.
      *
      * @return input point x
      */
@@ -131,63 +131,63 @@ public abstract class MultiDimensionFitter extends Fitter {
     }
 
     /**
-     * Sets required input data to start function fitting
+     * Sets required input data to start function fitting.
      *
-     * @param x   input points x where a multidimensional function f(x1, x2, ...)
+     * @param newX   input points x where a multidimensional function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
      *            dimension of the point and each row is related to each sample
      *            corresponding to provided y pairs of values
-     * @param y   result of evaluation of multidimensional function
+     * @param newY   result of evaluation of multidimensional function
      *            f(x1, x2, ...) at provided x points. This is provided as input data along
      *            with x array
-     * @param sig standard deviations of each pair of points (x,y)
+     * @param newSig standard deviations of each pair of points (x,y)
      * @throws IllegalArgumentException if provided arrays don't have the same
      *                                  size
      */
-    public final void setInputData(final Matrix x, final double[] y, final double[] sig) {
-        if (x.getRows() != y.length || sig.length != y.length) {
+    public final void setInputData(final Matrix newX, final double[] newY, final double[] newSig) {
+        if (newX.getRows() != newY.length || newSig.length != newY.length) {
             throw new IllegalArgumentException();
         }
 
-        this.x = x;
-        this.y = y;
-        this.sig = sig;
+        x = newX;
+        y = newY;
+        sig = newSig;
 
-        ndat = y.length;
+        ndat = newY.length;
     }
 
     /**
      * Sets required input data to start function fitting and assuming constant
-     * standard deviation errors in input data
+     * standard deviation errors in input data.
      *
-     * @param x   input points x where a multidimensional function f(x1, x2, ...)
+     * @param newX   input points x where a multidimensional function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
      *            dimension of the point and each row is related to each sample
      *            corresponding to provided y pairs of values
-     * @param y   result of evaluation of multidimensional function
+     * @param newY   result of evaluation of multidimensional function
      *            f(x1, x2, ...) at provided x points. This is provided as input data along
      *            with x array
-     * @param sig standard deviation of all pair of points assuming that
+     * @param newSig standard deviation of all pair of points assuming that
      *            standard deviations are constant
      * @throws IllegalArgumentException if provided arrays don't have the same
      *                                  size
      */
-    public final void setInputData(final Matrix x, final double[] y, final double sig) {
-        if (x.getRows() != y.length) {
+    public final void setInputData(final Matrix newX, final double[] newY, final double newSig) {
+        if (newX.getRows() != newY.length) {
             throw new IllegalArgumentException();
         }
 
-        this.x = x;
-        this.y = y;
+        x = newX;
+        y = newY;
 
-        this.sig = new double[y.length];
-        Arrays.fill(this.sig, sig);
+        sig = new double[newY.length];
+        Arrays.fill(sig, newSig);
 
-        ndat = y.length;
+        ndat = newY.length;
     }
 
     /**
-     * Returns estimated parameters of linear single dimensional function
+     * Returns estimated parameters of linear single dimensional function.
      *
      * @return estimated parameters
      */
@@ -197,7 +197,7 @@ public abstract class MultiDimensionFitter extends Fitter {
 
     /**
      * Returns covariance of estimated parameters of linear single dimensional
-     * function
+     * function.
      *
      * @return covariance of estimated parameters
      */
@@ -206,7 +206,7 @@ public abstract class MultiDimensionFitter extends Fitter {
     }
 
     /**
-     * Returns estimated chi square value of input data
+     * Returns estimated chi square value of input data.
      *
      * @return estimated chi square value of input data
      */

@@ -39,7 +39,7 @@ public class Polynomial implements Serializable {
     public static final int MIN_VALID_POLY_PARAMS_LENGTH = 1;
 
     /**
-     * Constant defining machine precision
+     * Constant defining machine precision.
      */
     public static final double EPS = 1e-10;
 
@@ -47,6 +47,16 @@ public class Polynomial implements Serializable {
      * Minimum derivative / integration order.
      */
     private static final int MIN_ORDER = 1;
+
+    /**
+     * Message of the exception raised when a requested order is smaller than {@link #MIN_ORDER}.
+     */
+    private static final String ORDER_TOO_SMALL_MESSAGE = "order must be at least 1";
+
+    /**
+     * Degree of a third degree polynomial.
+     */
+    private static final int THIRD_DEGREE = 3;
 
     /**
      * Array containing parameters defining a polynomial.
@@ -352,7 +362,7 @@ public class Polynomial implements Serializable {
                 // second degree
                 estimator = new SecondDegreePolynomialRootsEstimator(polyParams);
                 break;
-            case 3:
+            case THIRD_DEGREE:
                 // third degree
                 estimator = new ThirdDegreePolynomialRootsEstimator(polyParams);
                 break;
@@ -360,9 +370,9 @@ public class Polynomial implements Serializable {
                 // greater degree
 
                 // copy real parameters into complex values
-                final var params = new Complex[this.polyParams.length];
-                for (int i = 0; i < this.polyParams.length; i++) {
-                    params[i] = new Complex(this.polyParams[i]);
+                final var params = new Complex[polyParams.length];
+                for (int i = 0; i < polyParams.length; i++) {
+                    params[i] = new Complex(polyParams[i]);
                 }
                 estimator = new LaguerrePolynomialRootsEstimator(params);
                 break;
@@ -580,7 +590,7 @@ public class Polynomial implements Serializable {
      */
     public double evaluateNthDerivative(final double x, final int order) {
         if (order < MIN_ORDER) {
-            throw new IllegalArgumentException("order must be at least 1");
+            throw new IllegalArgumentException(ORDER_TOO_SMALL_MESSAGE);
         }
 
         var result = 0.0;
@@ -711,7 +721,7 @@ public class Polynomial implements Serializable {
      */
     public void nthIntegration(final int order, final Polynomial result, final double[] constants) {
         if (order < MIN_ORDER) {
-            throw new IllegalArgumentException("order must be at least 1");
+            throw new IllegalArgumentException(ORDER_TOO_SMALL_MESSAGE);
         }
         if (constants != null && constants.length != order) {
             throw new IllegalArgumentException("length of constants must be order");

@@ -17,7 +17,6 @@ package com.irurueta.numerical.fitting;
 
 import com.irurueta.algebra.AlgebraException;
 import com.irurueta.algebra.Matrix;
-import com.irurueta.algebra.SingularValueDecomposer;
 import com.irurueta.numerical.EvaluationException;
 import com.irurueta.numerical.NotReadyException;
 
@@ -165,7 +164,6 @@ public class SvdMultiDimensionLinearFitter extends MultiDimensionLinearFitter {
      * @throws FittingException  if fitting fails.
      * @throws NotReadyException if enough input data has not yet been provided.
      */
-    @SuppressWarnings("DuplicatedCode")
     @Override
     public void fit() throws FittingException, NotReadyException {
         if (!isReady()) {
@@ -180,10 +178,7 @@ public class SvdMultiDimensionLinearFitter extends MultiDimensionLinearFitter {
 
             int i;
             int j;
-            int k;
             double tmp;
-            final double thresh;
-            double sum;
             final var aa = new Matrix(ndat, ma);
             final var b = new double[ndat];
             for (i = 0; i < ndat; i++) {
@@ -196,33 +191,7 @@ public class SvdMultiDimensionLinearFitter extends MultiDimensionLinearFitter {
                 b[i] = y[i] * tmp;
             }
 
-            final var svd = new SingularValueDecomposer(aa);
-            svd.decompose();
-            thresh = (tol > 0. ? tol * svd.getSingularValues()[0] : -1.0);
-            svd.solve(b, thresh, a);
-            chisq = 0.0;
-            for (i = 0; i < ndat; i++) {
-                sum = 0.0;
-                for (j = 0; j < ma; j++) {
-                    sum += aa.getElementAt(i, j) * a[j];
-                }
-                chisq += Math.pow(sum - b[i], 2.0);
-            }
-            for (i = 0; i < ma; i++) {
-                for (j = 0; j < i + 1; j++) {
-                    sum = 0.0;
-                    final var w = svd.getSingularValues();
-                    final var tsh = svd.getNegligibleSingularValueThreshold();
-                    final var v = svd.getV();
-                    for (k = 0; k < ma; k++) {
-                        if (w[k] > tsh) {
-                            sum += v.getElementAt(i, k) * v.getElementAt(j, k) / Math.pow(w[k], 2.0);
-                        }
-                    }
-                    covar.setElementAt(j, i, sum);
-                    covar.setElementAt(i, j, sum);
-                }
-            }
+            chisq = SvdLinearSolver.solve(aa, b, tol, a, covar);
 
             resultAvailable = true;
 

@@ -29,14 +29,14 @@ public interface PolynomialRobustEstimatorListener {
      *
      * @param estimator reference to a polynomial robust estimator.
      */
-    void onEstimateStart(final PolynomialRobustEstimator estimator);
+    void onEstimateStart(PolynomialRobustEstimator estimator);
 
     /**
      * Called when an estimator ends the polynomial estimation process.
      *
      * @param estimator reference to a polynomial robust estimator.
      */
-    void onEstimateEnd(final PolynomialRobustEstimator estimator);
+    void onEstimateEnd(PolynomialRobustEstimator estimator);
 
     /**
      * Called when estimator iterates to refine a possible solution.
@@ -44,7 +44,7 @@ public interface PolynomialRobustEstimatorListener {
      * @param estimator reference to a polynomial robust estimator.
      * @param iteration current iteration.
      */
-    void onEstimateNextIteration(final PolynomialRobustEstimator estimator, final int iteration);
+    void onEstimateNextIteration(PolynomialRobustEstimator estimator, int iteration);
 
     /**
      * Called when estimation progress changes significantly.
@@ -53,5 +53,5 @@ public interface PolynomialRobustEstimatorListener {
      * @param progress  progress of estimation expressed as a value between 0.0
      *                  and 1.0.
      */
-    void onEstimateProgressChange(final PolynomialRobustEstimator estimator, final float progress);
+    void onEstimateProgressChange(PolynomialRobustEstimator estimator, float progress);
 }

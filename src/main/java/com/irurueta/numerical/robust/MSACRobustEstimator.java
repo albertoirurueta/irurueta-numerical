@@ -38,69 +38,39 @@ import java.util.BitSet;
  *
  * @param <T> type of object to be estimated.
  */
-public class MSACRobustEstimator<T> extends RobustEstimator<T> {
+public class MSACRobustEstimator<T> extends ConfidenceRobustEstimator<T> {
 
     /**
      * Constant defining default confidence of estimated result, which is 99%.
      * This means that with a probability of 99% estimation will be accurate
      * because chosen sub-samples will be inliers.
      */
-    public static final double DEFAULT_CONFIDENCE = 0.99;
+    public static final double DEFAULT_CONFIDENCE = ConfidenceRobustEstimator.DEFAULT_CONFIDENCE;
 
     /**
      * Default maximum allowed number of iterations.
      */
-    public static final int DEFAULT_MAX_ITERATIONS = 5000;
+    public static final int DEFAULT_MAX_ITERATIONS = ConfidenceRobustEstimator.DEFAULT_MAX_ITERATIONS;
 
     /**
      * Minimum allowed confidence value.
      */
-    public static final double MIN_CONFIDENCE = 0.0;
+    public static final double MIN_CONFIDENCE = ConfidenceRobustEstimator.MIN_CONFIDENCE;
 
     /**
      * Maximum allowed confidence value.
      */
-    public static final double MAX_CONFIDENCE = 1.0;
+    public static final double MAX_CONFIDENCE = ConfidenceRobustEstimator.MAX_CONFIDENCE;
 
     /**
      * Minimum allowed number of iterations.
      */
-    public static final int MIN_ITERATIONS = 1;
+    public static final int MIN_ITERATIONS = ConfidenceRobustEstimator.MIN_ITERATIONS;
 
     /**
      * Minimum allowed threshold to determine inliers.
      */
     public static final double MIN_THRESHOLD = 0.0;
-
-    /**
-     * Amount of confidence expressed as a value between 0 and 1.0 (which is
-     * equivalent to 100%). The amount of confidence indicates the probability
-     * that the estimated result is correct. Usually this value will be close
-     * to 1.0, but not exactly 1.0.
-     */
-    private double confidence;
-
-    /**
-     * Maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     */
-    private int maxIterations;
-
-    /**
-     * Instance in charge of picking random subsets of samples.
-     */
-    private SubsetSelector subsetSelector;
-
-    /**
-     * Number of iterations to be done to obtain required confidence.
-     */
-    private int iters;
-
-    /**
-     * Best solution that has been found so far during an estimation.
-     */
-    private T bestResult;
 
     /**
      * Data related to inliers found for best result.
@@ -117,10 +87,6 @@ public class MSACRobustEstimator<T> extends RobustEstimator<T> {
      */
     public MSACRobustEstimator() {
         super();
-        confidence = DEFAULT_CONFIDENCE;
-        maxIterations = DEFAULT_MAX_ITERATIONS;
-        iters = maxIterations;
-        bestResult = null;
         bestResultInliersData = bestNumberInliersData = null;
     }
 
@@ -131,94 +97,7 @@ public class MSACRobustEstimator<T> extends RobustEstimator<T> {
      */
     public MSACRobustEstimator(final MSACRobustEstimatorListener<T> listener) {
         super(listener);
-        confidence = DEFAULT_CONFIDENCE;
-        maxIterations = DEFAULT_MAX_ITERATIONS;
-        iters = maxIterations;
-        bestResult = null;
         bestResultInliersData = bestNumberInliersData = null;
-    }
-
-    /**
-     * Returns amount of confidence expressed as a value between 0 and 1.0
-     * (which is equivalent to 100%). The amount of confidence indicates the
-     * probability that the estimated result is correct. Usually this value will
-     * be close to 1.0, but not exactly 1.0.
-     *
-     * @return amount of confidence as a value between 0.0 and 1.0.
-     */
-    public double getConfidence() {
-        return confidence;
-    }
-
-    /**
-     * Sets amount of confidence expressed as a value between 0 and 1.0 (which
-     * is equivalent to 100%). The amount of confidence indicates the
-     * probability that the estimated result is correct. Usually this value will
-     * be close to 1.0, but not exactly 1.0.
-     *
-     * @param confidence confidence to be set as a value between 0.0 and 1.0.
-     * @throws IllegalArgumentException if provided value is not between 0.0 and
-     *                                  1.0.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setConfidence(final double confidence) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (confidence < MIN_CONFIDENCE || confidence > MAX_CONFIDENCE) {
-            throw new IllegalArgumentException();
-        }
-        this.confidence = confidence;
-    }
-
-    /**
-     * Maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     *
-     * @return maximum allowed number of iterations.
-     */
-    public int getMaxIterations() {
-        return maxIterations;
-    }
-
-    /**
-     * Sets maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     *
-     * @param maxIterations maximum allowed number of iterations to be set.
-     * @throws IllegalArgumentException if provided value is less than 1.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setMaxIterations(final int maxIterations) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (maxIterations < MIN_ITERATIONS) {
-            throw new IllegalArgumentException();
-        }
-        this.maxIterations = maxIterations;
-    }
-
-    /**
-     * Returns number of iterations to be done to obtain required confidence.
-     *
-     * @return number of iterations to be done to obtain required confidence.
-     */
-    public int getNIters() {
-        return iters;
-    }
-
-    /**
-     * Returns best solution that has been found so far during an estimation.
-     *
-     * @return best solution that has been found so far during an estimation.
-     */
-    public T getBestResult() {
-        return bestResult;
     }
 
     /**
@@ -289,37 +168,31 @@ public class MSACRobustEstimator<T> extends RobustEstimator<T> {
 
             var bestNumInliers = 0;
             var bestMedianResidual = Double.MAX_VALUE;
-            iters = Integer.MAX_VALUE;
-            int newNIters;
+            setNIters(Integer.MAX_VALUE);
             var currentIter = 0;
             // reusable list that will contain preliminary solutions on each
             // iteration
             final var iterResults = new ArrayList<T>();
             // best result found so far
-            bestResult = null;
+            setBestResult(null);
             int currentInliers;
             // progress and previous progress to determine when progress
             // notification must occur
             var previousProgress = 0.0f;
-            float progress;
             // indices of subset picked in one iteration
             final var subsetIndices = new int[subsetSize];
             final var residualsTemp = new double[totalSamples];
 
-            if (subsetSelector == null) {
-                // create new subset selector
-                subsetSelector = SubsetSelector.create(totalSamples);
-            } else {
-                // set number of samples to current subset selector
-                subsetSelector.setNumSamples(totalSamples);
-            }
+            prepareSubsetSelector(totalSamples);
+            final var subsetSelector = getSubsetSelector();
+            final var maxIterations = getMaxIterations();
 
             // data related to inliers
             var inliersData = new MSACInliersData(totalSamples);
             // sorter to compute medians
             final var sorter = Sorter.<Double>create();
 
-            while ((iters > currentIter) && (currentIter < maxIterations)) {
+            while ((getNIters() > currentIter) && (currentIter < maxIterations)) {
                 // generate a random subset of samples
                 subsetSelector.computeRandomSubsets(subsetSize, subsetIndices);
 
@@ -336,7 +209,7 @@ public class MSACRobustEstimator<T> extends RobustEstimator<T> {
                     // save solution that  minimizes the median residual
                     if (inliersData.isMedianResidualImproved()) {
                         // keep current solution
-                        bestResult = iterResult;
+                        setBestResult(iterResult);
 
                         // keep the best inliers data corresponding to best solution
                         // in case it can be useful along with the result
@@ -360,21 +233,10 @@ public class MSACRobustEstimator<T> extends RobustEstimator<T> {
                         // achieve with probability mConfidence that we have
                         // inliers and probability 1 - mConfidence that we have
                         // outliers
-                        final var probSubsetAllInliers = Math.pow((double) bestNumInliers / (double) totalSamples,
-                                subsetSize);
-
-                        if (Math.abs(probSubsetAllInliers) < Double.MIN_VALUE || Double.isNaN(probSubsetAllInliers)) {
-                            newNIters = Integer.MAX_VALUE;
-                        } else {
-                            final var logProbSomeOutliers = Math.log(1.0 - probSubsetAllInliers);
-                            if (Math.abs(logProbSomeOutliers) < Double.MIN_VALUE || Double.isNaN(logProbSomeOutliers)) {
-                                newNIters = Integer.MAX_VALUE;
-                            } else {
-                                newNIters = (int) Math.ceil(Math.abs(Math.log(1.0 - confidence) / logProbSomeOutliers));
-                            }
-                        }
-                        if (newNIters < iters) {
-                            iters = newNIters;
+                        final var newNIters = RobustEstimatorUtils.computeIterations(
+                                (double) bestNumInliers / (double) totalSamples, subsetSize, getConfidence());
+                        if (newNIters < getNIters()) {
+                            setNIters(newNIters);
                         }
                     }
 
@@ -392,21 +254,14 @@ public class MSACRobustEstimator<T> extends RobustEstimator<T> {
                     }
                 }
 
-                if (iters > 0) {
-                    progress = Math.min((float) currentIter / (float) iters, 1.0f);
-                } else {
-                    progress = 1.0f;
-                }
-                if (progress - previousProgress > progressDelta) {
-                    previousProgress = progress;
-                    listener.onEstimateProgressChange(this, progress);
-                }
+                previousProgress = notifyProgress(listener, currentIter, getNIters(), previousProgress);
                 currentIter++;
 
                 listener.onEstimateNextIteration(this, currentIter);
             }
 
             // no solution could be found after completing all iterations
+            final var bestResult = getBestResult();
             if (bestResult == null) {
                 throw new RobustEstimatorException();
             }
@@ -481,8 +336,7 @@ public class MSACRobustEstimator<T> extends RobustEstimator<T> {
         }
 
         // compute median of residuals
-        System.arraycopy(residuals, 0, residualsTemp, 0, residuals.length);
-        final var medianResidual = sorter.median(residualsTemp);
+        final var medianResidual = RobustEstimatorUtils.median(residuals, residualsTemp, sorter);
         if (medianResidual < bestMedianResidual) {
             bestMedianResidual = medianResidual;
             medianResidualImproved = true;
@@ -566,23 +420,23 @@ public class MSACRobustEstimator<T> extends RobustEstimator<T> {
         /**
          * Updates data contained in this instance.
          *
-         * @param bestMedianResidual     best median of error found so far taking
+         * @param newBestMedianResidual     best median of error found so far taking
          *                               into account all provided samples.
-         * @param inliers                efficiently stores which samples are considered
+         * @param newInliers                efficiently stores which samples are considered
          *                               inliers and which ones aren't.
          * @param residuals              residuals obtained for each sample of data.
          * @param numInliers             number of inliers found on current iteration.
-         * @param medianResidualImproved indicates whether median residual
+         * @param newMedianResidualImproved indicates whether median residual
          *                               computed in current iteration has improved respect to previous
          *                               iteration.
          */
-        protected void update(final double bestMedianResidual, final BitSet inliers,
-                              final double[] residuals, final int numInliers, final boolean medianResidualImproved) {
-            this.bestMedianResidual = bestMedianResidual;
-            this.inliers = inliers;
+        protected void update(final double newBestMedianResidual, final BitSet newInliers,
+                              final double[] residuals, final int numInliers, final boolean newMedianResidualImproved) {
+            bestMedianResidual = newBestMedianResidual;
+            inliers = newInliers;
             this.residuals = residuals;
             this.numInliers = numInliers;
-            this.medianResidualImproved = medianResidualImproved;
+            medianResidualImproved = newMedianResidualImproved;
         }
     }
 }

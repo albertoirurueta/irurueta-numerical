@@ -42,6 +42,11 @@ public class AccurateMaximumLikelihoodEstimator extends MaximumLikelihoodEstimat
     public static final double EPS = 1e-9;
 
     /**
+     * One half, used to compute midpoints, averages and half steps.
+     */
+    private static final double HALF = 0.5;
+
+    /**
      * Boolean that indicates that an initial coarse solution will be computed
      * first by using an internal HistogramMaximumLikelihoodEstimator in order
      * to initialize the internal BrentSingleOptimizer to obtain a more accurate
@@ -87,13 +92,13 @@ public class AccurateMaximumLikelihoodEstimator extends MaximumLikelihoodEstimat
      */
     public AccurateMaximumLikelihoodEstimator() {
         super();
-        this.useHistogramInitialSolution = DEFAULT_USE_HISTOGRAM_INITIAL_SOLUTION;
+        useHistogramInitialSolution = DEFAULT_USE_HISTOGRAM_INITIAL_SOLUTION;
         internalEstimator = null;
         optimizer = null;
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param inputData                   Array containing input data where most likely value must
      *                                    be estimated from.
@@ -239,8 +244,8 @@ public class AccurateMaximumLikelihoodEstimator extends MaximumLikelihoodEstimat
             maxEvalPoint = middleEvalPoint + delta;
 
             if (!areMinMaxAvailable) {
-                this.minValue = localMinValue;
-                this.maxValue = localMaxValue;
+                minValue = localMinValue;
+                maxValue = localMaxValue;
                 areMinMaxAvailable = true;
             }
         } else {
@@ -251,7 +256,7 @@ public class AccurateMaximumLikelihoodEstimator extends MaximumLikelihoodEstimat
             // use min/max values as a bracket to obtain optimal solution
             minEvalPoint = minValue;
             maxEvalPoint = maxValue;
-            middleEvalPoint = (minValue + maxValue) * 0.5;
+            middleEvalPoint = (minValue + maxValue) * HALF;
         }
 
         if ((maxValue - minValue) < EPS) {

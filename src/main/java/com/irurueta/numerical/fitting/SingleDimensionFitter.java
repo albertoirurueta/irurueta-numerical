@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * Base class to fit a single dimension function y = f(x) by using provided
- * data (x, y)
+ * data (x, y).
  */
 public abstract class SingleDimensionFitter extends Fitter {
     /**
@@ -125,51 +125,51 @@ public abstract class SingleDimensionFitter extends Fitter {
     /**
      * Sets required input data to start function fitting.
      *
-     * @param x   input points x where a linear single dimensional function f(x) =
+     * @param newX   input points x where a linear single dimensional function f(x) =
      *            a * f0(x) + b * f1(x) + ...
-     * @param y   result of evaluation of linear single dimensional function f(x)
+     * @param newY   result of evaluation of linear single dimensional function f(x)
      *            at provided x points. This is provided as input data along with x array.
-     * @param sig standard deviations of each pair of points (x,y).
+     * @param newSig standard deviations of each pair of points (x,y).
      * @throws IllegalArgumentException if provided arrays don't have the same
      *                                  size.
      */
-    public final void setInputData(final double[] x, final double[] y, final double[] sig) {
-        if (x.length != y.length || sig.length != x.length) {
+    public final void setInputData(final double[] newX, final double[] newY, final double[] newSig) {
+        if (newX.length != newY.length || newSig.length != newX.length) {
             throw new IllegalArgumentException();
         }
 
-        this.x = x;
-        this.y = y;
-        this.sig = sig;
+        x = newX;
+        y = newY;
+        sig = newSig;
 
-        ndat = x.length;
+        ndat = newX.length;
     }
 
     /**
      * Sets required input data to start function fitting and assuming constant
      * standard deviation errors in input data.
      *
-     * @param x   input points x where a linear single dimensional function f(x) =
+     * @param newX   input points x where a linear single dimensional function f(x) =
      *            a * f0(x) + b * f1(x) + ...
-     * @param y   result of evaluation of linear single dimensional function f(x)
+     * @param newY   result of evaluation of linear single dimensional function f(x)
      *            at provided x points.
-     * @param sig standard deviation of all pair of points assuming that
+     * @param newSig standard deviation of all pair of points assuming that
      *            standard deviations are constant.
      * @throws IllegalArgumentException if provided arrays don't have the same
      *                                  size.
      */
-    public final void setInputData(final double[] x, final double[] y, final double sig) {
-        if (x.length != y.length) {
+    public final void setInputData(final double[] newX, final double[] newY, final double newSig) {
+        if (newX.length != newY.length) {
             throw new IllegalArgumentException();
         }
 
-        this.x = x;
-        this.y = y;
+        x = newX;
+        y = newY;
 
-        this.sig = new double[x.length];
-        Arrays.fill(this.sig, sig);
+        sig = new double[newX.length];
+        Arrays.fill(sig, newSig);
 
-        ndat = x.length;
+        ndat = newX.length;
     }
 
     /**

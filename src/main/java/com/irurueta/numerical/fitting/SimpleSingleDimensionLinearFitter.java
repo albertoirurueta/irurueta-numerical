@@ -34,7 +34,7 @@ public class SimpleSingleDimensionLinearFitter extends SingleDimensionLinearFitt
 
     /**
      * Determines which parameters can be modified during estimation (if true)
-     * and which ones are locked (if false)
+     * and which ones are locked (if false).
      */
     private boolean[] ia;
 

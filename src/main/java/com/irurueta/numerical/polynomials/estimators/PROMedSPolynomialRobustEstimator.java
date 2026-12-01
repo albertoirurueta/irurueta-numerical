@@ -19,11 +19,8 @@ import com.irurueta.numerical.LockedException;
 import com.irurueta.numerical.NotReadyException;
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.numerical.robust.PROMedSRobustEstimator;
-import com.irurueta.numerical.robust.PROMedSRobustEstimatorListener;
-import com.irurueta.numerical.robust.RobustEstimator;
 import com.irurueta.numerical.robust.RobustEstimatorException;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -50,7 +47,7 @@ public class PROMedSPolynomialRobustEstimator extends PolynomialRobustEstimator 
     public static final double DEFAULT_STOP_THRESHOLD = 1e-6;
 
     /**
-     * Minimum allowed stop threshold value
+     * Minimum allowed stop threshold value.
      */
     public static final double MIN_STOP_THRESHOLD = 0.0;
 
@@ -226,9 +223,7 @@ public class PROMedSPolynomialRobustEstimator extends PolynomialRobustEstimator 
      *                                  estimation is already in progress
      */
     public void setStopThreshold(final double stopThreshold) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
+        checkNotLocked();
         if (stopThreshold <= MIN_STOP_THRESHOLD) {
             throw new IllegalArgumentException();
         }
@@ -259,9 +254,7 @@ public class PROMedSPolynomialRobustEstimator extends PolynomialRobustEstimator 
      */
     @Override
     public void setQualityScores(final double[] qualityScores) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
+        checkNotLocked();
         internalSetQualityScores(qualityScores);
     }
 
@@ -290,100 +283,10 @@ public class PROMedSPolynomialRobustEstimator extends PolynomialRobustEstimator 
      */
     @Override
     public Polynomial estimate() throws LockedException, NotReadyException, RobustEstimatorException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
+        checkCanEstimate();
 
         final PROMedSRobustEstimator<Polynomial> innerEstimator = new PROMedSRobustEstimator<>(
-                new PROMedSRobustEstimatorListener<>() {
-
-                    // subset of evaluations picked on each iteration
-                    private final List<PolynomialEvaluation> subsetEvaluations = new ArrayList<>();
-
-                    @Override
-                    public double getThreshold() {
-                        return stopThreshold;
-                    }
-
-                    @Override
-                    public int getTotalSamples() {
-                        return evaluations.size();
-                    }
-
-                    @Override
-                    public int getSubsetSize() {
-                        return polynomialEstimator.getMinNumberOfEvaluations();
-                    }
-
-                    @SuppressWarnings("DuplicatedCode")
-                    @Override
-                    public void estimatePreliminarSolutions(
-                            final int[] samplesIndices, final List<Polynomial> solutions) {
-                        subsetEvaluations.clear();
-                        for (var samplesIndex : samplesIndices) {
-                            subsetEvaluations.add(evaluations.get(samplesIndex));
-                        }
-
-                        try {
-                            polynomialEstimator.setLMSESolutionAllowed(false);
-                            polynomialEstimator.setEvaluations(subsetEvaluations);
-
-                            final var polynomial = polynomialEstimator.estimate();
-                            solutions.add(polynomial);
-                        } catch (final Exception ignored) {
-                            // if anything fails, no solution is added
-                        }
-                    }
-
-                    @Override
-                    public double computeResidual(final Polynomial currentEstimation, int i) {
-                        final var eval = evaluations.get(i);
-                        return getDistance(eval, currentEstimation);
-                    }
-
-                    @Override
-                    public boolean isReady() {
-                        return PROMedSPolynomialRobustEstimator.this.isReady();
-                    }
-
-                    @Override
-                    public void onEstimateStart(final RobustEstimator<Polynomial> estimator) {
-                        if (listener != null) {
-                            listener.onEstimateStart(PROMedSPolynomialRobustEstimator.this);
-                        }
-                    }
-
-                    @Override
-                    public void onEstimateEnd(final RobustEstimator<Polynomial> estimator) {
-                        if (listener != null) {
-                            listener.onEstimateEnd(PROMedSPolynomialRobustEstimator.this);
-                        }
-                    }
-
-                    @Override
-                    public void onEstimateNextIteration(
-                            final RobustEstimator<Polynomial> estimator, final int iteration) {
-                        if (listener != null) {
-                            listener.onEstimateNextIteration(PROMedSPolynomialRobustEstimator.this, iteration);
-                        }
-                    }
-
-                    @Override
-                    public void onEstimateProgressChange(
-                            final RobustEstimator<Polynomial> estimator, final float progress) {
-                        if (listener != null) {
-                            listener.onEstimateProgressChange(PROMedSPolynomialRobustEstimator.this, progress);
-                        }
-                    }
-
-                    @Override
-                    public double[] getQualityScores() {
-                        return qualityScores;
-                    }
-                });
+                new InnerPolynomialListener(this, stopThreshold, qualityScores));
 
         try {
             locked = true;
@@ -411,15 +314,15 @@ public class PROMedSPolynomialRobustEstimator extends PolynomialRobustEstimator 
      * This method is used internally and does not check whether instance is
      * locked or not
      *
-     * @param qualityScores quality scores to be set
+     * @param newQualityScores quality scores to be set
      * @throws IllegalArgumentException if provided quality scores length is
      *                                  smaller than required minimum size.
      */
-    private void internalSetQualityScores(final double[] qualityScores) {
-        if (qualityScores.length < polynomialEstimator.getMinNumberOfEvaluations()) {
+    private void internalSetQualityScores(final double[] newQualityScores) {
+        if (newQualityScores.length < polynomialEstimator.getMinNumberOfEvaluations()) {
             throw new IllegalArgumentException();
         }
 
-        this.qualityScores = qualityScores;
+        qualityScores = newQualityScores;
     }
 }

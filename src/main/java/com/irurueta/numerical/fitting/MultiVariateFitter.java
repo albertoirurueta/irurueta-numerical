@@ -135,55 +135,55 @@ public abstract class MultiVariateFitter extends Fitter {
     /**
      * Sets required input data to start function fitting.
      *
-     * @param x   input points x where a multi variate function f(x1, x2, ...)
+     * @param newX   input points x where a multi variate function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
      *            dimension of the point and each row is related to each sample
      *            corresponding to provided y pairs of values.
-     * @param y   result of evaluation of multi variate function
+     * @param newY   result of evaluation of multi variate function
      *            f(x1, x2, ...) at provided x points. This is provided as input data along
      *            with x array.
-     * @param sig standard deviations of each pair of points (x,y).
+     * @param newSig standard deviations of each pair of points (x,y).
      * @throws IllegalArgumentException if provided arrays don't have the same
      *                                  size.
      */
-    public final void setInputData(final Matrix x, final Matrix y, final double[] sig) {
-        if (x.getRows() != y.getRows() || sig.length != y.getRows()) {
+    public final void setInputData(final Matrix newX, final Matrix newY, final double[] newSig) {
+        if (newX.getRows() != newY.getRows() || newSig.length != newY.getRows()) {
             throw new IllegalArgumentException();
         }
 
-        this.x = x;
-        this.y = y;
-        this.sig = sig;
+        x = newX;
+        y = newY;
+        sig = newSig;
 
-        ndat = sig.length;
+        ndat = newSig.length;
     }
 
     /**
      * Sets required input data to start function fitting and assuming constant
      * standard deviation errors in input data.
      *
-     * @param x   input points x where a multi variate function f(x1, x2, ...)
+     * @param newX   input points x where a multi variate function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
      *            dimension of the point and each row is related to each sample
      *            corresponding to provided y pairs of values.
-     * @param y   result of evaluation of multi variate function
+     * @param newY   result of evaluation of multi variate function
      *            f(x1, x2, ...) at provided x points. This is provided as input data along
      *            with x array.
-     * @param sig standard deviations of each pair of points (x,y).
+     * @param newSig standard deviations of each pair of points (x,y).
      * @throws IllegalArgumentException if provided arrays don't have the same
      *                                  size.
      */
-    public final void setInputData(final Matrix x, final Matrix y, final double sig) {
-        if (x.getRows() != y.getRows()) {
+    public final void setInputData(final Matrix newX, final Matrix newY, final double newSig) {
+        if (newX.getRows() != newY.getRows()) {
             throw new IllegalArgumentException();
         }
 
-        this.x = x;
-        this.y = y;
+        x = newX;
+        y = newY;
 
-        ndat = y.getRows();
-        this.sig = new double[ndat];
-        Arrays.fill(this.sig, sig);
+        ndat = newY.getRows();
+        sig = new double[ndat];
+        Arrays.fill(sig, newSig);
     }
 
     /**

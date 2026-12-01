@@ -348,8 +348,8 @@ public class KrigingInterpolator {
                     for (k = 0; k < ndim; k++) {
                         rb += sqr(x.getElementAt(i, k) - x.getElementAt(j, k));
                     }
-                    rb = Math.pow(rb, 0.5 * beta);
-                    num += rb * (0.5 * sqr(y[i] - y[j]) - nugsq);
+                    rb = Math.pow(rb, InterpolationConstants.HALF * beta);
+                    num += rb * (InterpolationConstants.HALF * sqr(y[i] - y[j]) - nugsq);
                     denom += sqr(rb);
                 }
             }

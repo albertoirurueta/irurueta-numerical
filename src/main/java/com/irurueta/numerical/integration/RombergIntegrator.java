@@ -109,7 +109,7 @@ public abstract class RombergIntegrator<T extends Quadrature> extends Integrator
                         return ss;
                     }
                 }
-                h[j] = h[j - 1] / 9.0;
+                h[j] = h[j - 1] / IntegrationConstants.NINE;
             }
         } catch (final EvaluationException | InterpolationException e) {
             throw new IntegrationException(e);

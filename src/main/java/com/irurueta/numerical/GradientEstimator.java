@@ -80,7 +80,7 @@ public class GradientEstimator {
             final MultiDimensionFunctionEvaluatorListener listener, final double relativeStep,
             final double minStep) {
         this.listener = listener;
-        this.relativeStep = checkRelativeStep(relativeStep);
+        this.relativeStep = FiniteDifferenceStep.checkRelativeStep(relativeStep);
         this.minStep = checkMinStep(minStep);
     }
 
@@ -101,7 +101,7 @@ public class GradientEstimator {
      * @throws IllegalArgumentException Raised if provided value is zero, negative, NaN or infinite.
      */
     public void setRelativeStep(final double relativeStep) {
-        this.relativeStep = checkRelativeStep(relativeStep);
+        this.relativeStep = FiniteDifferenceStep.checkRelativeStep(relativeStep);
     }
 
     /**
@@ -186,23 +186,7 @@ public class GradientEstimator {
      * @return step to be used.
      */
     protected double computeStep(final double x) {
-        final var h = Math.max(relativeStep * Math.abs(x), minStep);
-        // Trick to reduce finite-precision error
-        return h == 0.0 ? relativeStep : h;
-    }
-
-    /**
-     * Validates a relative step.
-     *
-     * @param relativeStep value to be checked.
-     * @return provided value if valid.
-     * @throws IllegalArgumentException if value is not strictly positive, or is NaN or infinite.
-     */
-    private static double checkRelativeStep(final double relativeStep) {
-        if (!(relativeStep > 0.0) || Double.isInfinite(relativeStep)) {
-            throw new IllegalArgumentException("relativeStep must be strictly positive and finite");
-        }
-        return relativeStep;
+        return FiniteDifferenceStep.compute(relativeStep, minStep, x);
     }
 
     /**
@@ -213,7 +197,7 @@ public class GradientEstimator {
      * @throws IllegalArgumentException if value is negative, or is NaN or infinite.
      */
     private static double checkMinStep(final double minStep) {
-        if (!(minStep >= 0.0) || Double.isInfinite(minStep)) {
+        if (!FiniteDifferenceStep.isValidMinStep(minStep)) {
             throw new IllegalArgumentException("minStep must be zero or positive and finite");
         }
         return minStep;

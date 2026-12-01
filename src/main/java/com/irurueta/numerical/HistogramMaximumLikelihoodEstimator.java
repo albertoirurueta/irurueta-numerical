@@ -45,6 +45,11 @@ public class HistogramMaximumLikelihoodEstimator extends MaximumLikelihoodEstima
     public static final double EPS = 1e-9;
 
     /**
+     * One half, used to compute midpoints, averages and half steps.
+     */
+    private static final double HALF = 0.5;
+
+    /**
      * Number of bins to be used on the histogram. The larger the value the
      * more precise results will be but more data will be needed to obtain
      * statistically meaningful data so that enough samples are present on each
@@ -213,7 +218,7 @@ public class HistogramMaximumLikelihoodEstimator extends MaximumLikelihoodEstima
         if ((maxValue - minValue) < EPS) {
             // min-max limits are almost equal, so we return it as the solution
             locked = false;
-            return (minValue + maxValue) * 0.5;
+            return (minValue + maxValue) * HALF;
         }
 
         // Create histogram (initialized to 0.0)
@@ -265,16 +270,16 @@ public class HistogramMaximumLikelihoodEstimator extends MaximumLikelihoodEstima
      * centered at provided value. Gaussian values are stored in provided array
      * so that array can be reused.
      *
-     * @param gaussian  Array containing Gaussian values
+     * @param newGaussian  Array containing Gaussian values
      * @param centerPos Value where Gaussian is centered
      */
-    protected void computeGaussian(final double[] gaussian, final double centerPos) {
-        final var length = gaussian.length;
+    protected void computeGaussian(final double[] newGaussian, final double centerPos) {
+        final var length = newGaussian.length;
 
         double x;
         for (var i = 0; i < length; i++) {
             x = i - centerPos;
-            gaussian[i] = Math.exp(-x * x / (2.0 * gaussianSigma * gaussianSigma))
+            newGaussian[i] = Math.exp(-x * x / (2.0 * gaussianSigma * gaussianSigma))
                     / (Math.sqrt(2.0 * Math.PI) * gaussianSigma);
         }
     }
@@ -285,15 +290,15 @@ public class HistogramMaximumLikelihoodEstimator extends MaximumLikelihoodEstima
      * will be needed to obtain statistically meaningful data so that enough
      * samples are present on each bin.
      *
-     * @param numberOfBins Number of bins to be used on the histogram.
+     * @param newNumberOfBins Number of bins to be used on the histogram.
      * @throws IllegalArgumentException Raised if provided value is lower than
      *                                  the allowed minimum.
      */
-    private void internalSetNumberOfBins(final int numberOfBins) {
-        if (numberOfBins < MIN_NUMBER_OF_BINS) {
+    private void internalSetNumberOfBins(final int newNumberOfBins) {
+        if (newNumberOfBins < MIN_NUMBER_OF_BINS) {
             throw new IllegalArgumentException();
         }
 
-        this.numberOfBins = numberOfBins;
+        numberOfBins = newNumberOfBins;
     }
 }

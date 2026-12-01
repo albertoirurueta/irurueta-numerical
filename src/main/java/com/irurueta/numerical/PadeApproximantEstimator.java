@@ -32,6 +32,11 @@ public class PadeApproximantEstimator {
     private static final int DEFAULT_IMPROVEMENT_TIMES = 4;
 
     /**
+     * Minimum number of Taylor series coefficients.
+     */
+    private static final int MIN_TAYLOR_COEFFICIENTS = 3;
+
+    /**
      * Number of times to iteratively improve LU decomposition.
      */
     private final int improveTimes;
@@ -137,7 +142,7 @@ public class PadeApproximantEstimator {
      * Estimates Padé coefficients for provided Taylor power series ones.
      *
      * @param taylorCoefficients Taylor series coefficients.
-     * @param n Number of padé coefficients to generate.
+     * @param newN Number of padé coefficients to generate.
      * @param numeratorResult numerator coefficients of Padé approximant
      *                        (must be (taylorCoefficients.length - 1) / 2).
      * @param denominatorResult denominator coefficients of Padé approximant
@@ -147,31 +152,31 @@ public class PadeApproximantEstimator {
      * than 3 or if provided numerator or denominator result coefficients have an invalid size.
      */
     private void estimatePadeCoefficients(
-            final double[] taylorCoefficients, final int n, final double[] numeratorResult,
+            final double[] taylorCoefficients, final int newN, final double[] numeratorResult,
             final double[] denominatorResult) throws NumericalException {
-        if (taylorCoefficients.length < 3) {
+        if (taylorCoefficients.length < MIN_TAYLOR_COEFFICIENTS) {
             throw new IllegalArgumentException("Length of Taylor series coefficients must be at least 3");
         }
 
         try {
             // Based on Numerical Recipes section 5.12 Padé Approximants page 245.
-            final var nPlusOne = n + 1;
+            final var nPlusOne = newN + 1;
             if (numeratorResult.length != nPlusOne || denominatorResult.length != nPlusOne) {
                 throw new IllegalArgumentException("Wrong numerator or denominator array length");
             }
 
-            if (this.n != n) {
-                initialize(n);
+            if (n != newN) {
+                initialize(newN);
             }
             int j;
             int k;
             double sum;
 
-            for (j = 0; j < n; j++) {
+            for (j = 0; j < newN; j++) {
                 // set up matrix for solving
-                y.setElementAtIndex(j, taylorCoefficients[n + j + 1]);
-                for (k = 0; k < n; k++) {
-                    q.setElementAt(j, k, taylorCoefficients[j - k + n]);
+                y.setElementAtIndex(j, taylorCoefficients[newN + j + 1]);
+                for (k = 0; k < newN; k++) {
+                    q.setElementAt(j, k, taylorCoefficients[j - k + newN]);
                 }
             }
 
@@ -184,7 +189,7 @@ public class PadeApproximantEstimator {
                 x.copyFrom(improvedX);
             }
 
-            for (k = 0; k < n; k++) {
+            for (k = 0; k < newN; k++) {
                 for (sum = taylorCoefficients[k + 1], j = 0; j <= k; j++) {
                     sum -= x.getElementAtIndex(j) * taylorCoefficients[k - j];
                 }
@@ -192,7 +197,7 @@ public class PadeApproximantEstimator {
             }
             numeratorResult[0] = taylorCoefficients[0];
             denominatorResult[0] = 1.0;
-            for (j = 0; j < n; j++) {
+            for (j = 0; j < newN; j++) {
                 numeratorResult[j + 1] = y.getElementAtIndex(j);
                 denominatorResult[j + 1] = -x.getElementAtIndex(j);
             }
@@ -207,46 +212,46 @@ public class PadeApproximantEstimator {
      *
      * @param a a matrix of a linear system of equations to be solved.
      * @param b b matrix of a linear system of equations to be solved.
-     * @param x x matrix containing initial solution of linear system of equations to be improved.
-     * @param result matrix where result will be stored.
+     * @param estimatedX x matrix containing initial solution of linear system of equations to be improved.
+     * @param result     matrix where result will be stored.
      * @throws AlgebraException if a numerical error occurs.
      */
-    private void improveLuSolve(final Matrix a, final Matrix b, final Matrix x, final Matrix result)
+    private void improveLuSolve(final Matrix a, final Matrix b, final Matrix estimatedX, final Matrix result)
             throws AlgebraException {
         // Based on Numerical Recipes page 62
         // We need to solve iteratively: A * deltaX  = A * (x + deltaX) - b
-        // deltaX is the residual error between initially estimated x and the true x
+        // deltaX is the residual error between the initially estimated x (estimatedX) and the true x
         // Hence:
         // result = x - deltaX
         // Where result will be closer to the true x
 
-        a.multiply(x, ax);
+        a.multiply(estimatedX, ax);
         ax.subtract(b, residual);
 
         luDecomposer.solve(residual, result);
 
         result.multiplyByScalar(-1.0);
-        result.add(x);
+        result.add(estimatedX);
     }
 
     /**
      * Initializes required matrices.
      *
-     * @param n length of required number of Padé coefficients for provided Taylor series ones.
+     * @param newN length of required number of Padé coefficients for provided Taylor series ones.
      * @throws AlgebraException if a numerical error occurs.
      */
-    private void initialize(final int n) throws AlgebraException {
-        q = new Matrix(n, n);
-        x = new Matrix(n, 1);
-        y = new Matrix(n, 1);
+    private void initialize(final int newN) throws AlgebraException {
+        q = new Matrix(newN, newN);
+        x = new Matrix(newN, 1);
+        y = new Matrix(newN, 1);
 
         if (improveTimes > 0) {
-            ax = new Matrix(n, 1);
-            residual = new Matrix(n, 1);
-            improvedX = new Matrix(n, 1);
+            ax = new Matrix(newN, 1);
+            residual = new Matrix(newN, 1);
+            improvedX = new Matrix(newN, 1);
         }
 
-        this.n = n;
+        n = newN;
     }
 
     /**

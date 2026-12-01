@@ -50,7 +50,7 @@ public abstract class BaseRadialBasisFunctionInterpolator {
      *              Matrix will have n points (rows) having a dimension (columns) equal to dim.
      */
     protected BaseRadialBasisFunctionInterpolator(final Matrix ptss) {
-        this.dim = ptss.getColumns();
+        dim = ptss.getColumns();
         n = ptss.getRows();
         pts = ptss;
 
@@ -64,7 +64,7 @@ public abstract class BaseRadialBasisFunctionInterpolator {
      * @return result of interpolation.
      * @throws IllegalArgumentException if provided point has an invalid length.
      */
-    public abstract double interpolate(final double[] pt);
+    public abstract double interpolate(double[] pt);
 
     /**
      * Computes the euclidean distance between two points.

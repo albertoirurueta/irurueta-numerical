@@ -22,13 +22,13 @@ public interface MultiVariateFunctionEvaluatorListener {
     /**
      * Evaluates a multi variate function such as f1(x1, x2, ...),
      * f2(x1, x2, ...) at provided multidimensional point and returns the result
-     * as a vectorial value
+     * as a vectorial value.
      *
      * @param point  multidimensional point where function will be evaluated
      * @param result vector where function evaluation will be stored
      * @throws EvaluationException if something failed during the evaluation
      */
-    void evaluate(final double[] point, final double[] result) throws EvaluationException;
+    void evaluate(double[] point, double[] result) throws EvaluationException;
 
     /**
      * Number of variables of function f. This is equal to the length of the

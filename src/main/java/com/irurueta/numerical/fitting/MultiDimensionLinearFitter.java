@@ -28,30 +28,30 @@ import com.irurueta.algebra.Matrix;
 public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
 
     /**
-     * Evaluator of functions
+     * Evaluator of functions.
      */
     protected LinearFitterMultiDimensionFunctionEvaluator evaluator;
 
     /**
-     * Array where results of function evaluations are stored
+     * Array where results of function evaluations are stored.
      */
     protected double[] afunc;
 
     /**
      * Number of function basis used as a linear combination of functions being
-     * fitted
+     * fitted.
      */
     protected int ma;
 
     /**
-     * Constructor
+     * Constructor.
      */
     MultiDimensionLinearFitter() {
         super();
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param x   input points x where a linear multidimensional function
      *            f(x1, x2, ...) = a * f0(x1, x2, ...) + b * f1(x1, x2, ...) + ...
@@ -66,7 +66,7 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param x   input points x where a linear multidimensional function
      *            f(x1, x2, ...) = a * f0(x1, x2, ...) + b * f1(x1, x2, ...) + ...
@@ -82,7 +82,7 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param evaluator evaluator to evaluate function at provided point and
      *                  obtain the evaluation of function basis at such point
@@ -95,7 +95,7 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param evaluator evaluator to evaluate function at provided point and
      *                  obtain the evaluation of function basis at such point
@@ -116,7 +116,7 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param evaluator evaluator to evaluate function at provided point and
      *                  obtain the evaluation of function basis at such point
@@ -139,7 +139,7 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
 
     /**
      * Returns function evaluator to evaluate function at a given point and
-     * obtain the evaluation of function basis at such point
+     * obtain the evaluation of function basis at such point.
      *
      * @return function evaluator
      */
@@ -149,32 +149,32 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
 
     /**
      * Sets function evaluator to evaluate function at a given point and obtain
-     * the evaluation of function basis at such point
+     * the evaluation of function basis at such point.
      *
-     * @param evaluator function evaluator
+     * @param newEvaluator function evaluator
      * @throws FittingException if evaluation fails
      */
     public void setFunctionEvaluator(
-            final LinearFitterMultiDimensionFunctionEvaluator evaluator) throws FittingException {
-        internalSetFunctionEvaluator(evaluator);
+            final LinearFitterMultiDimensionFunctionEvaluator newEvaluator) throws FittingException {
+        internalSetFunctionEvaluator(newEvaluator);
     }
 
     /**
      * Internal method to set function evaluator to evaluate function at a given
-     * point and obtain the evaluation of function basis at such point
+     * point and obtain the evaluation of function basis at such point.
      *
-     * @param evaluator function evaluator
+     * @param newEvaluator function evaluator
      * @throws FittingException if evaluation fails
      */
     @SuppressWarnings("DuplicatedCode")
     private void internalSetFunctionEvaluator(
-            final LinearFitterMultiDimensionFunctionEvaluator evaluator) throws FittingException {
+            final LinearFitterMultiDimensionFunctionEvaluator newEvaluator) throws FittingException {
 
         try {
-            this.evaluator = evaluator;
+            evaluator = newEvaluator;
 
-            if (evaluator != null) {
-                afunc = evaluator.createResultArray();
+            if (newEvaluator != null) {
+                afunc = newEvaluator.createResultArray();
                 ma = afunc.length;
                 a = new double[ma];
                 covar = new Matrix(ma, ma);

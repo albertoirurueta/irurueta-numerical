@@ -29,6 +29,11 @@ import com.irurueta.statistics.MaxIterationsExceededException;
 public class StraightLineFitter extends Fitter {
 
     /**
+     * One half, used to compute midpoints, averages and half steps.
+     */
+    private static final double HALF = 0.5;
+
+    /**
      * Array containing x coordinates of input data to be fitted to a straight
      * line.
      */
@@ -48,12 +53,12 @@ public class StraightLineFitter extends Fitter {
     private double[] sig;
 
     /**
-     * Estimated "a" parameter of line following equation y = a + b*x
+     * Estimated "a" parameter of line following equation y = a + b*x.
      */
     private double a;
 
     /**
-     * Estimated "b" parameter of line following equation y = a + b*X
+     * Estimated "b" parameter of line following equation y = a + b*X.
      */
     private double b;
 
@@ -157,43 +162,43 @@ public class StraightLineFitter extends Fitter {
     /**
      * Sets input data to fit a straight line to.
      *
-     * @param x x coordinates.
-     * @param y y coordinates.
+     * @param newX x coordinates.
+     * @param newY y coordinates.
      * @throws IllegalArgumentException if arrays don't have the same length.
      */
-    public final void setInputData(final double[] x, final double[] y) {
-        if (x.length != y.length) {
+    public final void setInputData(final double[] newX, final double[] newY) {
+        if (newX.length != newY.length) {
             throw new IllegalArgumentException();
         }
 
-        this.x = x;
-        this.y = y;
-        this.sig = null;
+        x = newX;
+        y = newY;
+        sig = null;
     }
 
     /**
      * Sets input data and standard deviations of input data to fit a straight
      * line to.
      *
-     * @param x   x coordinates.
-     * @param y   y coordinates.
-     * @param sig standard deviations of each pair of points (x,y). This is
+     * @param newX   x coordinates.
+     * @param newY   y coordinates.
+     * @param newSig standard deviations of each pair of points (x,y). This is
      *            optional, if not provided, variances of a and b will be estimated
      *            assuming equal error for all input points.
      * @throws IllegalArgumentException if arrays don't have the same length.
      */
     public final void setInputDataAndStandardDeviations(
-            final double[] x, final double[] y, final double[] sig) {
-        if (sig != null) {
-            if (x.length != y.length || y.length != sig.length) {
+            final double[] newX, final double[] newY, final double[] newSig) {
+        if (newSig != null) {
+            if (newX.length != newY.length || newY.length != newSig.length) {
                 throw new IllegalArgumentException();
             }
 
-            this.x = x;
-            this.y = y;
-            this.sig = sig;
+            x = newX;
+            y = newY;
+            sig = newSig;
         } else {
-            setInputData(x, y);
+            setInputData(newX, newY);
         }
     }
 
@@ -210,7 +215,7 @@ public class StraightLineFitter extends Fitter {
     }
 
     /**
-     * Returns estimated "a" parameter of line following equation y = a + b*x
+     * Returns estimated "a" parameter of line following equation y = a + b*x.
      *
      * @return estimated "a" parameter.
      */
@@ -219,7 +224,7 @@ public class StraightLineFitter extends Fitter {
     }
 
     /**
-     * Returns estimated "b" parameter of line following equation y = a + b*x
+     * Returns estimated "b" parameter of line following equation y = a + b*x.
      *
      * @return estimated "b" parameter
      */
@@ -337,7 +342,7 @@ public class StraightLineFitter extends Fitter {
         }
         try {
             if (ndata > 2) {
-                q = gam.gammq(0.5 * (ndata - 2), 0.5 * chi2);
+                q = gam.gammq(HALF * (ndata - 2), HALF * chi2);
             }
         } catch (final MaxIterationsExceededException e) {
             throw new FittingException(e);

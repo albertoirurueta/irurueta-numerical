@@ -492,12 +492,13 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
                     amotry(p, y, psum, ihi, 2.0, listener);
                 } else if (ytry >= y[inhi]) {
                     var ysave = y[ihi];
-                    ytry = amotry(p, y, psum, ihi, 0.5, listener);
+                    ytry = amotry(p, y, psum, ihi, OptimizationConstants.HALF, listener);
                     if (ytry >= ysave) {
                         for (var i = 0; i < mpts; i++) {
                             if (i != ilo) {
                                 for (var j = 0; j < ndim; j++) {
-                                    psum[j] = 0.5 * (p.getElementAt(i, j) + p.getElementAt(ilo, j));
+                                    psum[j] = OptimizationConstants.HALF
+                                            * (p.getElementAt(i, j) + p.getElementAt(ilo, j));
                                     p.setElementAt(i, j, psum[j]);
                                 }
                                 y[i] = listener.evaluate(psum);
@@ -536,16 +537,16 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
     /**
      * Computes the sum of the elements of each matrix column.
      *
-     * @param p    Matrix where columns will be summed.
+     * @param newP    Matrix where columns will be summed.
      * @param psum Array to contain computed sums. Provided array must have a
      *             length equal to the number of matrix columns. This is an output
      *             parameter.
      */
-    private void getPsum(final Matrix p, final double[] psum) {
+    private void getPsum(final Matrix newP, final double[] psum) {
         for (var j = 0; j < ndim; j++) {
             var sum = 0.0;
             for (int i = 0; i < mpts; i++) {
-                sum += p.getElementAt(i, j);
+                sum += newP.getElementAt(i, j);
             }
             psum[j] = sum;
         }
@@ -554,8 +555,8 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
     /**
      * Internal method to move simplex around.
      *
-     * @param p        a matrix.
-     * @param y        an array.
+     * @param newP        a matrix.
+     * @param newY        an array.
      * @param psum     another array.
      * @param ihi      a value.
      * @param fac      another value.
@@ -563,20 +564,20 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
      * @return a value returned by the evaluated function.
      * @throws EvaluationException Raised if function evaluation fails.
      */
-    private double amotry(final Matrix p, final double[] y, final double[] psum, final int ihi, final double fac,
+    private double amotry(final Matrix newP, final double[] newY, final double[] psum, final int ihi, final double fac,
                           final MultiDimensionFunctionEvaluatorListener listener) throws EvaluationException {
         final var ptry = new double[ndim];
         final var fac1 = (1.0 - fac) / ndim;
         final var fac2 = fac1 - fac;
         for (var j = 0; j < ndim; j++) {
-            ptry[j] = psum[j] * fac1 - p.getElementAt(ihi, j) * fac2;
+            ptry[j] = psum[j] * fac1 - newP.getElementAt(ihi, j) * fac2;
         }
         final var ytry = listener.evaluate(ptry);
-        if (ytry < y[ihi]) {
-            y[ihi] = ytry;
+        if (ytry < newY[ihi]) {
+            newY[ihi] = ytry;
             for (var j = 0; j < ndim; j++) {
-                psum[j] += ptry[j] - p.getElementAt(ihi, j);
-                p.setElementAt(ihi, j, ptry[j]);
+                psum[j] += ptry[j] - newP.getElementAt(ihi, j);
+                newP.setElementAt(ihi, j, ptry[j]);
             }
         }
 

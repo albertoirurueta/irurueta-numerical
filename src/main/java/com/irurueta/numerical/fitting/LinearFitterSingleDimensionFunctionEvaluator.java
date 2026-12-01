@@ -29,7 +29,7 @@ import com.irurueta.numerical.EvaluationException;
 public interface LinearFitterSingleDimensionFunctionEvaluator {
 
     /**
-     * Creates array where basis function results will be stored
+     * Creates array where basis function results will be stored.
      *
      * @return array where basis function results will be stored
      */
@@ -37,12 +37,12 @@ public interface LinearFitterSingleDimensionFunctionEvaluator {
 
     /**
      * Evaluates a linear single dimension function at provided point and
-     * returns the evaluations of the basis functions at such point
+     * returns the evaluations of the basis functions at such point.
      *
      * @param point  point where function will be evaluated
      * @param result array where result of evaluation of basis functions is
      *               stored
      * @throws EvaluationException raised if something failed during the evaluation
      */
-    void evaluate(final double point, final double[] result) throws EvaluationException;
+    void evaluate(double point, double[] result) throws EvaluationException;
 }

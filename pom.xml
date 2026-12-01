@@ -289,6 +289,16 @@
                     <configLocation>checkstyle.xml</configLocation>
                 </configuration>
             </plugin>
+            <!-- makes CLI runs (mvn pmd:cpd) and the site report share the same CPD threshold -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-pmd-plugin</artifactId>
+                <version>3.27.0</version>
+                <configuration>
+                    <minimumTokens>100</minimumTokens>
+                    <ignoreIdentifiers>false</ignoreIdentifiers>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
    

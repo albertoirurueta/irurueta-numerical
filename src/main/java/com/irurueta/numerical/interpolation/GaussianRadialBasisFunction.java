@@ -51,6 +51,6 @@ public class GaussianRadialBasisFunction implements RadialBasisFunction {
     @Override
     public double evaluate(double r) {
         final var value = r / r0;
-        return Math.exp(-0.5 * value * value);
+        return Math.exp(InterpolationConstants.MINUS_HALF * value * value);
     }
 }

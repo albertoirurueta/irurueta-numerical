@@ -37,7 +37,7 @@ public interface LevenbergMarquardtSingleDimensionFunctionEvaluator {
     /**
      * Evaluates a non-linear single dimension function at provided point using
      * provided parameters and returns its evaluation and derivatives of the
-     * function respect the function parameters
+     * function respect the function parameters.
      *
      * @param i           number of sample being evaluated
      * @param point       point where function is evaluated
@@ -50,6 +50,6 @@ public interface LevenbergMarquardtSingleDimensionFunctionEvaluator {
      * parameters
      * @throws EvaluationException raised if something failed during the evaluation
      */
-    double evaluate(final int i, final double point, final double[] params, final double[] derivatives)
+    double evaluate(int i, double point, double[] params, double[] derivatives)
             throws EvaluationException;
 }

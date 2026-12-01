@@ -24,38 +24,38 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
 public class UpperSquareRootMidPointQuadratureIntegrator
         extends QuadratureIntegrator<UpperSquareRootMidPointQuadrature> {
 
-   /**
-    * Constructor.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points.
-    * @param eps      required accuracy.
-    */
-   public UpperSquareRootMidPointQuadratureIntegrator(
-           final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener, final double eps) {
-      super(new UpperSquareRootMidPointQuadrature(a, b, listener), eps);
-   }
+    /**
+     * Constructor.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points.
+     * @param eps      required accuracy.
+     */
+    public UpperSquareRootMidPointQuadratureIntegrator(
+            final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener, final double eps) {
+        super(new UpperSquareRootMidPointQuadrature(a, b, listener), eps);
+    }
 
-   /**
-    * Constructor.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points.
-    */
-   public UpperSquareRootMidPointQuadratureIntegrator(
-           final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener) {
-      this(a, b, listener, EPS);
-   }
+    /**
+     * Constructor.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points.
+     */
+    public UpperSquareRootMidPointQuadratureIntegrator(
+            final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener) {
+        this(a, b, listener, EPS);
+    }
 
-   /**
-    * Gets type of quadrature.
-    *
-    * @return type of quadrature.
-    */
-   @Override
-   public QuadratureType getQuadratureType() {
-      return QuadratureType.UPPER_SQUARE_ROOT_MID_POINT;
-   }
+    /**
+     * Gets type of quadrature.
+     *
+     * @return type of quadrature.
+     */
+    @Override
+    public QuadratureType getQuadratureType() {
+        return QuadratureType.UPPER_SQUARE_ROOT_MID_POINT;
+    }
 }

@@ -57,7 +57,7 @@ public interface LevenbergMarquardtMultiVariateFunctionEvaluator {
     /**
      * Evaluates a non-linear multi variate function at provided point using
      * provided parameters and returns its evaluation and jacobian of the
-     * function respect the function parameters
+     * function respect the function parameters.
      *
      * @param i        number of sample being evaluated
      * @param point    point where function will be evaluated
@@ -70,7 +70,7 @@ public interface LevenbergMarquardtMultiVariateFunctionEvaluator {
      *                 respect to each provided parameter for each function output or variable
      * @throws EvaluationException raised if something failed during the evaluation
      */
-    void evaluate(final int i, final double[] point, final double[] result, final double[] params,
-                  final Matrix jacobian) throws EvaluationException;
+    void evaluate(int i, double[] point, double[] result, double[] params,
+                  Matrix jacobian) throws EvaluationException;
 
 }

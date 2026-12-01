@@ -19,6 +19,11 @@ package com.irurueta.numerical.interpolation;
  * Abstract base class used by all interpolation implementations.
  */
 public abstract class BaseInterpolator {
+
+    /**
+     * One quarter.
+     */
+    private static final double QUARTER = 0.25;
     /**
      * Length of x and y values to be interpolated.
      */
@@ -85,7 +90,7 @@ public abstract class BaseInterpolator {
         xx = x;
         yy = y;
 
-        dj = Math.min(1, (int) Math.pow(n, 0.25));
+        dj = Math.min(1, (int) Math.pow(n, QUARTER));
     }
 
     /**
@@ -123,7 +128,7 @@ public abstract class BaseInterpolator {
      * @return interpolated value.
      * @throws InterpolationException if interpolation fails.
      */
-    public abstract double rawinterp(final int jlo, final double x) throws InterpolationException;
+    public abstract double rawinterp(int jlo, double x) throws InterpolationException;
 
     /**
      * Given a value x, returns a value j such that x is (insofar as possible) centered in the

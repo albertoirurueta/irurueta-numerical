@@ -57,6 +57,6 @@ public interface LevenbergMarquardtMultiDimensionFunctionEvaluator {
      * @return function evaluation at provided point.
      * @throws EvaluationException raised if something failed during the evaluation.
      */
-    double evaluate(final int i, final double[] point, final double[] params,
-                    final double[] derivatives) throws EvaluationException;
+    double evaluate(int i, double[] point, double[] params,
+                    double[] derivatives) throws EvaluationException;
 }

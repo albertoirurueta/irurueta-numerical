@@ -50,7 +50,7 @@ public interface LMedSRobustEstimatorListener<T>
      *                       with preliminary solutions based on provided sample indices.
      */
     void estimatePreliminarSolutions(
-            final int[] samplesIndices, final List<T> solutions);
+            int[] samplesIndices, List<T> solutions);
 
     /**
      * Computes residual for sample located at i-th position using estimation
@@ -61,5 +61,5 @@ public interface LMedSRobustEstimatorListener<T>
      * @param i                 position of sample to be checked.
      * @return residual for i-th sample.
      */
-    double computeResidual(final T currentEstimation, final int i);
+    double computeResidual(T currentEstimation, int i);
 }
