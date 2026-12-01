@@ -88,12 +88,12 @@ public class KalmanFilter implements Serializable {
     private final int cp;
 
     /**
-     * Predicted state (x'(k)): x(k)=A*x(k-1)+B*u(k)
+     * Predicted state (x'(k)): x(k)=A*x(k-1)+B*u(k).
      */
     private Matrix statePre;
 
     /**
-     * Corrected state (x(k)): x(k)=x'(k)+K(k)*(z(k)-H*x'(k))
+     * Corrected state (x(k)): x(k)=x'(k)+K(k)*(z(k)-H*x'(k)).
      */
     private Matrix statePost;
 
@@ -123,17 +123,17 @@ public class KalmanFilter implements Serializable {
     private Matrix measurementNoiseCov;
 
     /**
-     * Priori error estimate covariance matrix (P'(k)): P'(k)=A*P(k-1)*At + Q)
+     * Priori error estimate covariance matrix (P'(k)): P'(k)=A*P(k-1)*At + Q).
      */
     private Matrix errorCovPre;
 
     /**
-     * Kalman gain matrix (K(k)): K(k)=P'(k)*Ht*inv(H*P'(k)*Ht+R)
+     * Kalman gain matrix (K(k)): K(k)=P'(k)*Ht*inv(H*P'(k)*Ht+R).
      */
     private Matrix gain;
 
     /**
-     * Posteriori error estimate covariance matrix (P(k)): P(k)=(I-K(k)*H)*P'(k)
+     * Posteriori error estimate covariance matrix (P(k)): P(k)=(I-K(k)*H)*P'(k).
      */
     private Matrix errorCovPost;
 
@@ -192,21 +192,17 @@ public class KalmanFilter implements Serializable {
      *                                   measurement parameters is zero or negative.
      * @throws SignalProcessingException if something else fails.
      */
-    public KalmanFilter(final int dynamParams, final int measureParams, int controlParams)
+    public KalmanFilter(final int dynamParams, final int measureParams, final int controlParams)
             throws SignalProcessingException {
 
         if (dynamParams <= 0 || measureParams <= 0) {
             throw new IllegalArgumentException("Kalman filter: Illegal dimensions");
         }
 
-        if (controlParams < 0) {
-            controlParams = dynamParams;
-        }
-
         // init
         dp = dynamParams;
         mp = measureParams;
-        cp = controlParams;
+        cp = controlParams < 0 ? dynamParams : controlParams;
 
         try {
             statePre = new Matrix(dp, 1);

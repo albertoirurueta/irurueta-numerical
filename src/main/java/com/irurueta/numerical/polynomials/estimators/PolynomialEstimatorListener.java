@@ -26,12 +26,12 @@ public interface PolynomialEstimatorListener {
      *
      * @param estimator reference to a polynomial estimator.
      */
-    void onEstimateStart(final PolynomialEstimator estimator);
+    void onEstimateStart(PolynomialEstimator estimator);
 
     /**
      * Called when an estimator ends the polynomial estimation process.
      *
      * @param estimator reference to a polynomial estimator.
      */
-    void onEstimateEnd(final PolynomialEstimator estimator);
+    void onEstimateEnd(PolynomialEstimator estimator);
 }

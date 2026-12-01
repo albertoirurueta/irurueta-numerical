@@ -38,7 +38,7 @@ public abstract class RobustEstimator<T> {
     public static final float DEFAULT_PROGRESS_DELTA = 0.05f;
 
     /**
-     * Minimum allowed value for progress delta
+     * Minimum allowed value for progress delta.
      */
     public static final float MIN_PROGRESS_DELTA = 0.0f;
 

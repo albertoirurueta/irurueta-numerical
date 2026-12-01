@@ -74,6 +74,6 @@ public abstract class InterpolatingPolynomialEstimator {
      * @throws IllegalArgumentException if any of the provided values doesn't have the same length.
      * @throws InterpolationException   if interpolation fails for numerical reasons.
      */
-    public abstract void estimate(final double[] x, final double[] y, final double[] cof)
+    public abstract void estimate(double[] x, double[] y, double[] cof)
             throws InterpolationException;
 }

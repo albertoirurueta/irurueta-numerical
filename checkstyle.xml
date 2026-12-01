@@ -40,8 +40,10 @@
 		</module>
 		<module name="HideUtilityClassConstructor"/>
 		<module name="MutableException"/>
+		<!-- Estimator lifecycle contract: methods declare LockedException / NotReadyException plus the
+		     domain exception(s) of their package, so up to 4 declared exceptions are expected. -->
 		<module name="ThrowsCount">
-		    <property name="max" value="2"/>
+		    <property name="max" value="4"/>
 		</module>
 		<module name="InnerTypeLast"/>	
 			
@@ -95,7 +97,11 @@
 		<module name="RedundantModifier"/>
 		
 		<!-- size violations -->
-		<module name="ParameterNumber"/>
+		<!-- max=8: QuasiNewtonMultiOptimizer#lnsrch is a literal Numerical Recipes port (8 parameters) and
+		     grouping them in a holder object would obscure the correspondence with the reference algorithm. -->
+		<module name="ParameterNumber">
+		    <property name="max" value="8"/>
+		</module>
 		
 		<!-- whitespace -->
 		<module name="GenericWhitespace"/>

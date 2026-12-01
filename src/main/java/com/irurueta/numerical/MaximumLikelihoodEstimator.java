@@ -189,18 +189,18 @@ public abstract class MaximumLikelihoodEstimator {
     /**
      * Sets minimum and maximum value assumed to be found in input data array.
      *
-     * @param minValue Minimum value in input data array.
-     * @param maxValue Maximum value in input data array.
+     * @param newMinValue Minimum value in input data array.
+     * @param newMaxValue Maximum value in input data array.
      * @throws LockedException          Exception raised if this instance is locked.
      *                                  This method can only be executed when computations finish and this
      *                                  instance becomes unlocked.
      * @throws IllegalArgumentException Exception raised if minValue &lt; maxValue.
      */
-    public void setMinMaxValues(final double minValue, final double maxValue) throws LockedException {
+    public void setMinMaxValues(final double newMinValue, final double newMaxValue) throws LockedException {
         if (isLocked()) {
             throw new LockedException();
         }
-        internalSetMinMaxValues(minValue, maxValue);
+        internalSetMinMaxValues(newMinValue, newMaxValue);
     }
 
     /**
@@ -261,20 +261,20 @@ public abstract class MaximumLikelihoodEstimator {
      * value along with the minimum and maximum values assumed to be contained
      * in it.
      *
-     * @param inputData Array containing input data.
-     * @param minValue  Minimum value assumed to be contained in provided input
+     * @param newInputData Array containing input data.
+     * @param newMinValue  Minimum value assumed to be contained in provided input
      *                  data array.
-     * @param maxValue  Maximum value assumed to be contained in provided input
+     * @param newMaxValue  Maximum value assumed to be contained in provided input
      *                  data array.
      * @throws LockedException          Exception raised if this instance is locked.
      *                                  This method can only be executed when computations finish and this
      *                                  instance becomes unlocked.
      * @throws IllegalArgumentException Exception raised if minValue &lt; maxValue.
      */
-    public void setInputData(final double[] inputData, final double minValue, final double maxValue)
+    public void setInputData(final double[] newInputData, final double newMinValue, final double newMaxValue)
             throws LockedException {
-        setMinMaxValues(minValue, maxValue);
-        this.inputData = inputData;
+        setMinMaxValues(newMinValue, newMaxValue);
+        this.inputData = newInputData;
     }
 
     /**
@@ -411,7 +411,7 @@ public abstract class MaximumLikelihoodEstimator {
 
     /**
      * Creates an instance of a subclass of this class using default maximum
-     * likelihood method, provided Gaussian sigma and input data array
+     * likelihood method, provided Gaussian sigma and input data array.
      *
      * @param inputData     Array containing input data to be used for the
      *                      estimation of the maximum likelihood value.
@@ -426,7 +426,7 @@ public abstract class MaximumLikelihoodEstimator {
 
     /**
      * Creates an instance of a subclass of this class using default maximum
-     * likelihood method and Gaussian sigma, and provided input data array
+     * likelihood method and Gaussian sigma, and provided input data array.
      *
      * @param inputData Array containing input data to be used for the
      *                  estimation of the maximum likelihood value.
@@ -533,17 +533,17 @@ public abstract class MaximumLikelihoodEstimator {
      * Method to set internally minimum and maximum value found in input data
      * array.
      *
-     * @param minValue Minimum value in input data array.
-     * @param maxValue Maximum value in input data array.
+     * @param newMinValue Minimum value in input data array.
+     * @param newMaxValue Maximum value in input data array.
      * @throws IllegalArgumentException Exception raised if minValue &lt; maxValue.
      */
-    private void internalSetMinMaxValues(final double minValue, final double maxValue) {
-        if (minValue > maxValue) {
+    private void internalSetMinMaxValues(final double newMinValue, final double newMaxValue) {
+        if (newMinValue > newMaxValue) {
             throw new IllegalArgumentException();
         }
 
-        this.minValue = minValue;
-        this.maxValue = maxValue;
+        this.minValue = newMinValue;
+        this.maxValue = newMaxValue;
         areMinMaxAvailable = true;
     }
 
@@ -551,14 +551,14 @@ public abstract class MaximumLikelihoodEstimator {
      * Internal method to set Gaussian sigma to be used on each sample when
      * aggregating Gaussian functions centered at each input data sample value.
      *
-     * @param gaussianSigma Gaussian sigma to be used on each sample.
+     * @param newGaussianSigma Gaussian sigma to be used on each sample.
      * @throws IllegalArgumentException Exception raised if provided Gaussian
      *                                  sigma is negative or zero.
      */
-    private void internalSetGaussianSigma(final double gaussianSigma) {
-        if (gaussianSigma <= MIN_GAUSSIAN_SIGMA) {
+    private void internalSetGaussianSigma(final double newGaussianSigma) {
+        if (newGaussianSigma <= MIN_GAUSSIAN_SIGMA) {
             throw new IllegalArgumentException();
         }
-        this.gaussianSigma = gaussianSigma;
+        this.gaussianSigma = newGaussianSigma;
     }
 }

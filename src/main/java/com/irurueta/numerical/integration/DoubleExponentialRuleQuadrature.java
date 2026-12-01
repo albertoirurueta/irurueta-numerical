@@ -135,8 +135,9 @@ public class DoubleExponentialRuleQuadrature extends Quadrature {
         int j;
         n++;
         if (n == 1) {
-            fact = 0.25;
-            s = hmax * 2.0 * (b - a) * fact * listener.evaluate(0.5 * (b + a), 0.5 * (b - a));
+            fact = IntegrationConstants.QUARTER;
+            s = hmax * 2.0 * (b - a) * fact * listener.evaluate(IntegrationConstants.HALF * (b + a),
+                    IntegrationConstants.HALF * (b - a));
         } else {
             for (it = 1, j = 1; j < n - 1; j++) {
                 it <<= 1;
@@ -144,9 +145,9 @@ public class DoubleExponentialRuleQuadrature extends Quadrature {
 
             // Twice the spacing of the points to be added
             twoh = hmax / it;
-            t = 0.5 * twoh;
+            t = IntegrationConstants.HALF * twoh;
             for (sum = 0.0, j = 0; j < it; j++) {
-                q = Math.exp(-2.0 * Math.sinh(t));
+                q = Math.exp(IntegrationConstants.MINUS_TWO * Math.sinh(t));
                 del = (b - a) * q / (1.0 + q);
                 final var value = 1.0 + q;
                 fact = q / (value * value) * Math.cosh(t);
@@ -155,7 +156,7 @@ public class DoubleExponentialRuleQuadrature extends Quadrature {
             }
 
             // Replace s by its refined value and return.
-            s = 0.5 * s + (b - a) * twoh * sum;
+            s = IntegrationConstants.HALF * s + (b - a) * twoh * sum;
         }
         return s;
     }

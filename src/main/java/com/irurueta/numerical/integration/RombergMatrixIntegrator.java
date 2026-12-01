@@ -41,14 +41,9 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
     public static final double EPS = 3.0e-9;
 
     /**
-     * Maximum number of allowed steps.
+     * Default maximum number of allowed steps.
      */
-    private static final int JMAX = 14;
-
-    /**
-     * Maximum number of allowed steps + 1.
-     */
-    private static final int JMAXP = JMAX + 1;
+    private static final int DEFAULT_MAX_STEPS = 14;
 
     /**
      * Minimum required number of steps.
@@ -68,12 +63,17 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
     /**
      * Successive trapezoidal approximations.
      */
-    private final Matrix[] s = new Matrix[JMAX];
+    private final Matrix[] s;
 
     /**
      * Successive trapezoidal step sizes.
      */
-    private final double[] h = new double[JMAXP];
+    private final double[] h;
+
+    /**
+     * Maximum number of allowed steps.
+     */
+    private final int maxSteps;
 
     /**
      * Constructor.
@@ -82,8 +82,22 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
      * @param eps Required accuracy.
      */
     protected RombergMatrixIntegrator(final T q, final double eps) {
+        this(q, eps, DEFAULT_MAX_STEPS);
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param q        Quadrature used for integration.
+     * @param eps      Required accuracy.
+     * @param maxSteps Maximum number of allowed steps.
+     */
+    RombergMatrixIntegrator(final T q, final double eps, final int maxSteps) {
         this.q = q;
         this.eps = eps;
+        this.maxSteps = maxSteps;
+        s = new Matrix[maxSteps];
+        h = new double[maxSteps + 1];
     }
 
     /**
@@ -92,26 +106,25 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
      * @param result instance where result of integration will be stored.
      * @throws IntegrationException if integration fails for numerical reasons.
      */
-    @SuppressWarnings("Duplicates")
     @Override
     public void integrate(final Matrix result) throws IntegrationException {
         try {
             final var rows = q.getRows();
             final var columns = q.getColumns();
             final var elems = rows * columns;
-            for (var i = 0; i < JMAX; i++) {
+            for (var i = 0; i < maxSteps; i++) {
                 s[i] = new Matrix(rows, columns);
             }
 
             final var interpolators = new PolynomialInterpolator[elems];
-            final var sInterp = new double[elems][JMAX];
+            final var sInterp = new double[elems][maxSteps];
             for (int i = 0; i < elems; i++) {
-                sInterp[i] = new double[JMAX];
+                sInterp[i] = new double[maxSteps];
                 interpolators[i] = new PolynomialInterpolator(h, sInterp[i], K, false);
             }
 
             h[0] = 1.0;
-            for (int j = 1; j <= JMAX; j++) {
+            for (var j = 1; j <= maxSteps; j++) {
                 q.next(s[j - 1]);
                 // update sInterp
                 for (var i = 0; i < elems; i++) {
@@ -134,7 +147,7 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
                         return;
                     }
                 }
-                h[j] = h[j - 1] / 9.0;
+                h[j] = nextStep(h[j - 1]);
             }
         } catch (final EvaluationException | InterpolationException | WrongSizeException e) {
             throw new IntegrationException(e);
@@ -142,6 +155,18 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
 
         // Too many steps
         throw new IntegrationException();
+    }
+
+    /**
+     * Computes the next step size from the previous one.
+     * Step sizes are reduced by a factor of nine on each step, since
+     * successive quadratures triplicate their number of points.
+     *
+     * @param previousStep previous step size.
+     * @return next step size.
+     */
+    double nextStep(final double previousStep) {
+        return previousStep / IntegrationConstants.NINE;
     }
 
     /**

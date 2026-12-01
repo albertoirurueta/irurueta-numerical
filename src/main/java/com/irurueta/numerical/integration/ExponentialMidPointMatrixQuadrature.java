@@ -25,38 +25,38 @@ import com.irurueta.numerical.EvaluationException;
  */
 public class ExponentialMidPointMatrixQuadrature extends MidPointMatrixQuadrature {
 
-   /**
-    * Constructor.
-    *
-    * @param a        Lower limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points.
-    * @throws WrongSizeException if size notified by provided listener is invalid.
-    */
-   public ExponentialMidPointMatrixQuadrature(
-           final double a, final MatrixSingleDimensionFunctionEvaluatorListener listener) throws WrongSizeException {
-      super(0.0, Math.exp(-a), listener);
-   }
+    /**
+     * Constructor.
+     *
+     * @param a        Lower limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points.
+     * @throws WrongSizeException if size notified by provided listener is invalid.
+     */
+    public ExponentialMidPointMatrixQuadrature(
+            final double a, final MatrixSingleDimensionFunctionEvaluatorListener listener) throws WrongSizeException {
+        super(0.0, Math.exp(-a), listener);
+    }
 
-   /**
-    * Gets type of quadrature.
-    *
-    * @return type of quadrature.
-    */
-   @Override
-   public QuadratureType getType() {
-      return QuadratureType.EXPONENTIAL_MID_POINT;
-   }
+    /**
+     * Gets type of quadrature.
+     *
+     * @return type of quadrature.
+     */
+    @Override
+    public QuadratureType getType() {
+        return QuadratureType.EXPONENTIAL_MID_POINT;
+    }
 
-   /**
-    * Evaluates function at f(-log(x))/x.
-    *
-    * @param x point where function is evaluated.
-    * @param result instance where result of evaluation is stored.
-    * @throws EvaluationException if evaluation fails.
-    */
-   @Override
-   protected void func(final double x, final Matrix result) throws EvaluationException {
-      listener.evaluate(-Math.log(x), result);
-      result.multiplyByScalar(1.0 / x);
-   }
+    /**
+     * Evaluates function at f(-log(x))/x.
+     *
+     * @param x point where function is evaluated.
+     * @param result instance where result of evaluation is stored.
+     * @throws EvaluationException if evaluation fails.
+     */
+    @Override
+    protected void func(final double x, final Matrix result) throws EvaluationException {
+        listener.evaluate(-Math.log(x), result);
+        result.multiplyByScalar(1.0 / x);
+    }
 }

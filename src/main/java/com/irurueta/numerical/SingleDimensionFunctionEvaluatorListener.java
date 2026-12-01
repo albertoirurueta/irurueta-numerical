@@ -30,5 +30,5 @@ public interface SingleDimensionFunctionEvaluatorListener {
      * @return Value returned by the function.
      * @throws EvaluationException Raised if something failed during the evaluation.
      */
-    double evaluate(final double point) throws EvaluationException;
+    double evaluate(double point) throws EvaluationException;
 }

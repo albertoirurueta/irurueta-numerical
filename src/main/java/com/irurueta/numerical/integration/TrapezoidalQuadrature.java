@@ -26,110 +26,110 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  */
 public class TrapezoidalQuadrature extends Quadrature {
 
-   /**
-    * Lower limit of integration.
-    */
-   private final double a;
+    /**
+     * Lower limit of integration.
+     */
+    private final double a;
 
-   /**
-    * Upper limit of integration.
-    */
-   private final double b;
+    /**
+     * Upper limit of integration.
+     */
+    private final double b;
 
-   /**
-    * Current value of integral.
-    */
-   private double s;
+    /**
+     * Current value of integral.
+     */
+    private double s;
 
-   /**
-    * Listener to evaluate single dimension functions at required points.
-    */
-   private final SingleDimensionFunctionEvaluatorListener listener;
+    /**
+     * Listener to evaluate single dimension functions at required points.
+     */
+    private final SingleDimensionFunctionEvaluatorListener listener;
 
-   /**
-    * Constructor.
-    *
-    * @param a Lower limit of integration.
-    * @param b Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points.
-    */
-   public TrapezoidalQuadrature(
-           final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener) {
-      this.n = 0;
-      this.a = a;
-      this.b = b;
-      this.s = 0;
-      this.listener = listener;
-   }
+    /**
+     * Constructor.
+     *
+     * @param a Lower limit of integration.
+     * @param b Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points.
+     */
+    public TrapezoidalQuadrature(
+            final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener) {
+        this.n = 0;
+        this.a = a;
+        this.b = b;
+        this.s = 0;
+        this.listener = listener;
+    }
 
-   /**
-    * Gets lower limit of integration.
-    *
-    * @return lower limit of integration.
-    */
-   public double getA() {
-      return a;
-   }
+    /**
+     * Gets lower limit of integration.
+     *
+     * @return lower limit of integration.
+     */
+    public double getA() {
+        return a;
+    }
 
-   /**
-    * Gets upper limit of integration.
-    *
-    * @return upper limit of integration.
-    */
-   public double getB() {
-      return b;
-   }
+    /**
+     * Gets upper limit of integration.
+     *
+     * @return upper limit of integration.
+     */
+    public double getB() {
+        return b;
+    }
 
-   /**
-    * Gets current value of integral.
-    * @return current value of integral.
-    */
-   public double getS() {
-      return s;
-   }
+    /**
+     * Gets current value of integral.
+     * @return current value of integral.
+     */
+    public double getS() {
+        return s;
+    }
 
-   /**
-    * Returns the value of the integral at the nth stage of refinement.
-    *
-    * @return the value of the integral at the nth stage of refinement.
-    * @throws EvaluationException Raised if something failed during the evaluation.
-    */
-   @Override
-   public double next() throws EvaluationException {
-      double x;
-      double tnm;
-      double sum;
-      double del;
-      int it;
-      int j;
-      n++;
-      if (n == 1) {
-         s = 0.5 * (b - a) * (listener.evaluate(a) + listener.evaluate(b));
-         return s;
-      } else {
-         for (it = 1, j = 1; j < n - 1; j++) {
-            it <<= 1;
-         }
-         tnm = it;
-         // This is the spacing of the points to be added
-         del = (b - a) / tnm;
-         x = a + 0.5 * del;
-         for (sum = 0.0, j = 0; j < it; j++, x += del) {
-            sum += listener.evaluate(x);
-         }
-         // This replaces s by its refined value
-         s = 0.5 * (s + (b - a) * sum / tnm);
-         return s;
-      }
-   }
+    /**
+     * Returns the value of the integral at the nth stage of refinement.
+     *
+     * @return the value of the integral at the nth stage of refinement.
+     * @throws EvaluationException Raised if something failed during the evaluation.
+     */
+    @Override
+    public double next() throws EvaluationException {
+        double x;
+        double tnm;
+        double sum;
+        double del;
+        int it;
+        int j;
+        n++;
+        if (n == 1) {
+            s = IntegrationConstants.HALF * (b - a) * (listener.evaluate(a) + listener.evaluate(b));
+            return s;
+        } else {
+            for (it = 1, j = 1; j < n - 1; j++) {
+                it <<= 1;
+            }
+            tnm = it;
+            // This is the spacing of the points to be added
+            del = (b - a) / tnm;
+            x = a + IntegrationConstants.HALF * del;
+            for (sum = 0.0, j = 0; j < it; j++, x += del) {
+                sum += listener.evaluate(x);
+            }
+            // This replaces s by its refined value
+            s = IntegrationConstants.HALF * (s + (b - a) * sum / tnm);
+            return s;
+        }
+    }
 
-   /**
-    * Gets type of quadrature.
-    *
-    * @return type of quadrature.
-    */
-   @Override
-   public QuadratureType getType() {
-      return QuadratureType.TRAPEZOIDAL;
-   }
+    /**
+     * Gets type of quadrature.
+     *
+     * @return type of quadrature.
+     */
+    @Override
+    public QuadratureType getType() {
+        return QuadratureType.TRAPEZOIDAL;
+    }
 }

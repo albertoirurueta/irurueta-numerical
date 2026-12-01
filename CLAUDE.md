@@ -55,42 +55,19 @@ Notes:
 
 ### Checkstyle baseline
 
-`mvn checkstyle:checkstyle` now applies the repository's `checkstyle.xml` (the plugin is configured under
+`mvn checkstyle:checkstyle` applies the repository's `checkstyle.xml` (the plugin is configured under
 `<build><plugins>` in `pom.xml`, not only under `<reporting>`). Measured on 2026-11-24 at version 1.8.0-SNAPSHOT
-(`src/main` only, before the fixes of this PR): 1010 violations in total.
+(`src/main` only) it reported 1010 violations; after issue #50 it reports **0**. Deliberate relaxations, each with a
+comment in `checkstyle.xml`:
 
-| Check | Violations |
-|-------|-----------|
-| HiddenField | 443 |
-| Indentation | 203 |
-| MagicNumber | 101 |
-| JavadocStyle | 87 |
-| RedundantModifier | 67 |
-| ImportOrder | 28 |
-| ThrowsCount | 14 |
-| JavadocVariable | 12 |
-| DeclarationOrder | 11 |
-| ParameterAssignment | 9 |
-| ExplicitInitialization | 9 |
-| JavadocPackage | 7 |
-| TrailingComment | 4 |
-| VisibilityModifier | 4 |
-| ParameterNumber | 3 |
-| NeedBraces | 2 |
-| NewlineAtEndOfFile | 2 |
-| WhitespaceAround | 1 |
-| ConstantName | 1 |
-| MultipleStringLiterals | 1 |
-| JavadocMethod | 1 |
+- `HiddenField` ignores constructor parameters and setters.
+- `ThrowsCount` `max=4`: estimators declare `LockedException` / `NotReadyException` plus their package's domain
+  exception(s); narrowing the `throws` clauses would be a breaking change.
+- `ParameterNumber` `max=8`: `QuasiNewtonMultiOptimizer#lnsrch` is a literal Numerical Recipes port with 8 parameters.
 
-After Group 3 (`HiddenField` configured to ignore constructor parameters and setters, intentionally): `HiddenField`
-drops from 443 to 113 and the total from 1010 to 680 (re-measured 2026-11-24, `src/main` only).
-
-After Group 4 (mechanical fixes: `JavadocPackage`, `JavadocVariable`, `JavadocMethod`, `NewlineAtEndOfFile`, `NeedBraces`,
-`WhitespaceAround`, `ConstantName`, `TrailingComment`, `ExplicitInitialization`, `ImportOrder`, `DeclarationOrder` are all
-at 0): the total drops from 680 to 602 (re-measured 2026-11-24, `src/main` only). Remaining categories, left for
-follow-up PRs: Indentation 203, HiddenField 113, MagicNumber 101, JavadocStyle 87, RedundantModifier 67, ThrowsCount 14,
-ParameterAssignment 9, VisibilityModifier 4, ParameterNumber 3, MultipleStringLiterals 1.
+Conventions that keep it at 0: magic numbers become `private static final` constants (shared ones live in the
+package-private `*Constants` holders per package), parameters that would hide a field are named `newX`, and
+interface/abstract method parameters carry no `final`.
 
 ### PMD baseline
 
@@ -100,6 +77,15 @@ JDK 21: set `JAVA_HOME` to a JDK 21 (on macOS: `export JAVA_HOME=$(/usr/libexec/
 23, EmptyCatchBlock 11, UnnecessaryModifier 1), 0 after. Convention: intentionally empty catch blocks name the parameter
 `ignored` (PMD's default `allowExceptionNameRegex` is `^(ignored|expected)$`) and keep an explanatory comment; no
 suppressions are used.
+
+### CPD baseline (copy/paste detection)
+
+`mvn pmd:cpd` (configured under `<build><plugins>` in `pom.xml` with `minimumTokens=100`, report-only: no
+`failOnViolation`; needs JDK 21) reported 35 duplicated blocks on 2026-11-24 at version 1.8.0-SNAPSHOT (`src/main`
+only); issue #50 brought it to 0 by moving shared code into package-private base classes/helpers (for example
+`LevenbergMarquardtSolver`, `ConfidenceRobustEstimator`, `ProgressiveRobustEstimator`, `ConjugateGradientHelper`,
+`ToleranceBracketedSingleRootEstimator`, `FiniteDifferenceStep`) without any public API change. If duplication must stay
+literal (a Numerical Recipes port), wrap it in `// CPD-OFF` / `// CPD-ON` with a rationale comment; none are used today.
 
 ### SpotBugs baseline
 
@@ -115,7 +101,9 @@ and array/matrix sharing by hand when adding classes. Everything else (the Numer
 "failed subset yields no solution" catch blocks and `RobustEstimator`'s `AT_STALE_THREAD_WRITE_OF_PRIMITIVE`) is
 scoped to the reviewed class *and* method, so new occurrences elsewhere are still reported. Robust estimators
 and their listeners are single-threaded by contract (documented in their Javadoc), so no `volatile` fields are added
-for configuration state. Result: 0 unfiltered findings. No `@SuppressFBWarnings` annotations are used.
+for configuration state. Result: 0 unfiltered findings (still 0 after issue #50; the `REC_CATCH_EXCEPTION`/`DE_MIGHT_IGNORE` entry now targets
+`InnerPolynomialListener#estimatePreliminarSolutions`). No `@SuppressFBWarnings` annotations are used. Shared base classes
+added in #50 are likewise not checked for the project-wide-excluded types above, so review them by hand.
 
 ## Architecture
 

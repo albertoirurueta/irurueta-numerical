@@ -53,15 +53,15 @@ public abstract class Optimizer {
     /**
      * Sets listener to handle minimization events.
      *
-     * @param iterationCompletedListener listener to handle minimization events.
+     * @param newIterationCompletedListener listener to handle minimization events.
      * @throws LockedException Raised if this instance is locked, because estimation is being computed.
      */
-    public void setOnIterationCompletedListener(final OnIterationCompletedListener iterationCompletedListener)
+    public void setOnIterationCompletedListener(final OnIterationCompletedListener newIterationCompletedListener)
             throws LockedException {
         if (locked) {
             throw new LockedException();
         }
-        this.iterationCompletedListener = iterationCompletedListener;
+        this.iterationCompletedListener = newIterationCompletedListener;
     }
 
     /**

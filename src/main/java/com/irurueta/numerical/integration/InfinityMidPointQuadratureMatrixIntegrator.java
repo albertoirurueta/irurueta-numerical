@@ -30,43 +30,43 @@ import com.irurueta.algebra.WrongSizeException;
 public class InfinityMidPointQuadratureMatrixIntegrator
         extends QuadratureMatrixIntegrator<InfinityMidPointMatrixQuadrature> {
 
-   /**
-    * Constructor.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension matrix (multivariate) function at
-    *                 required points.
-    * @param eps      required accuracy.
-    * @throws WrongSizeException if size notified by provided listener is invalid.
-    */
-   public InfinityMidPointQuadratureMatrixIntegrator(
-           final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener,
-           final double eps) throws WrongSizeException {
-      super(new InfinityMidPointMatrixQuadrature(a, b, listener), eps);
-   }
+    /**
+     * Constructor.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension matrix (multivariate) function at
+     *                 required points.
+     * @param eps      required accuracy.
+     * @throws WrongSizeException if size notified by provided listener is invalid.
+     */
+    public InfinityMidPointQuadratureMatrixIntegrator(
+            final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener,
+            final double eps) throws WrongSizeException {
+        super(new InfinityMidPointMatrixQuadrature(a, b, listener), eps);
+    }
 
-   /**
-    * Constructor with default accuracy.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points.
-    * @throws WrongSizeException if size notified by provided listener is invalid.
-    */
-   public InfinityMidPointQuadratureMatrixIntegrator(
-           final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener)
-           throws WrongSizeException {
-      this(a, b, listener, EPS);
-   }
+    /**
+     * Constructor with default accuracy.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points.
+     * @throws WrongSizeException if size notified by provided listener is invalid.
+     */
+    public InfinityMidPointQuadratureMatrixIntegrator(
+            final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener)
+            throws WrongSizeException {
+        this(a, b, listener, EPS);
+    }
 
-   /**
-    * Gets type of quadrature.
-    *
-    * @return type of quadrature.
-    */
-   @Override
-   public QuadratureType getQuadratureType() {
-      return QuadratureType.INFINITY_MID_POINT;
-   }
+    /**
+     * Gets type of quadrature.
+     *
+     * @return type of quadrature.
+     */
+    @Override
+    public QuadratureType getQuadratureType() {
+        return QuadratureType.INFINITY_MID_POINT;
+    }
 }

@@ -110,25 +110,25 @@ public class DirectionalEvaluator {
      * parameters along a line and the direction of the line where the
      * function is evaluated.
      *
-     * @param point     Point used as a reference to determine the function's input
+     * @param newPoint     Point used as a reference to determine the function's input
      *                  parameters along a line.
-     * @param direction Array indicating the direction of the line where the
+     * @param newDirection Array indicating the direction of the line where the
      *                  function is evaluated.
      * @throws IllegalArgumentException Raised if point and direction don't have
      *                                  the same length.
      */
-    public final void setPointAndDirection(final double[] point, final double[] direction) {
-        if (point.length != direction.length) {
+    public final void setPointAndDirection(final double[] newPoint, final double[] newDirection) {
+        if (newPoint.length != newDirection.length) {
             throw new IllegalArgumentException();
         }
 
-        this.point = point;
-        this.direction = direction;
+        this.point = newPoint;
+        this.direction = newDirection;
     }
 
     /**
      * Evaluates a function using current listener at a distance x from current
-     * point using current direction
+     * point using current direction.
      *
      * @param x Distance from provided point using provided direction where
      *          function is being evaluated

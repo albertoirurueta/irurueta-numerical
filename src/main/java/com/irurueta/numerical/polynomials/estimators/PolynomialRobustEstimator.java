@@ -519,6 +519,32 @@ public abstract class PolynomialRobustEstimator {
     }
 
     /**
+     * Checks that this estimator is not locked because an estimation is being
+     * computed.
+     *
+     * @throws LockedException if this estimator is locked.
+     */
+    final void checkNotLocked() throws LockedException {
+        if (isLocked()) {
+            throw new LockedException();
+        }
+    }
+
+    /**
+     * Checks that this estimator is not locked and is ready to start an
+     * estimation.
+     *
+     * @throws LockedException   if this estimator is locked.
+     * @throws NotReadyException if this estimator is not ready.
+     */
+    final void checkCanEstimate() throws LockedException, NotReadyException {
+        checkNotLocked();
+        if (!isReady()) {
+            throw new NotReadyException();
+        }
+    }
+
+    /**
      * Estimates polynomial.
      *
      * @return estimated polynomial.
@@ -956,14 +982,14 @@ public abstract class PolynomialRobustEstimator {
      * Sets list of polynomial evaluations.
      * This method does not check whether estimator is locked.
      *
-     * @param evaluations list of polynomial evaluations to estimate polynomial.
+     * @param newEvaluations list of polynomial evaluations to estimate polynomial.
      * @throws IllegalArgumentException if provided list of polynomials is null
      *                                  or too small.
      */
-    private void internalSetEvaluations(final List<PolynomialEvaluation> evaluations) {
-        if (evaluations == null || evaluations.size() < getMinNumberOfEvaluations()) {
+    private void internalSetEvaluations(final List<PolynomialEvaluation> newEvaluations) {
+        if (newEvaluations == null || newEvaluations.size() < getMinNumberOfEvaluations()) {
             throw new IllegalArgumentException();
         }
-        this.evaluations = evaluations;
+        this.evaluations = newEvaluations;
     }
 }

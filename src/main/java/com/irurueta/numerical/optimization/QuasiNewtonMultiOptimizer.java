@@ -73,17 +73,27 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
     public static final double MIN_TOLERANCE = 0.0;
 
     /**
+     * Constant value three.
+     */
+    private static final double THREE = 3.0;
+
+    /**
+     * One tenth.
+     */
+    private static final double TENTH = 0.1;
+
+    /**
      * Listener to obtain gradient values for the multi dimension function being
      * evaluated.
      * If the gradient is unknown (e.g. doesn't have a closed expression), the
      * provided listener could use a GradientEstimator to obtain one.
      */
-    GradientFunctionEvaluatorListener gradientListener;
+    private GradientFunctionEvaluatorListener gradientListener;
 
     /**
      * value of the function at the minimum.
      */
-    double fret;
+    private double fret;
 
     /**
      * n-dimensional start point.
@@ -358,16 +368,16 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
      * local minimum.
      * This method does not check whether this instance is locked.
      *
-     * @param tolerance Tolerance or accuracy to be expected on estimated local
+     * @param newTolerance Tolerance or accuracy to be expected on estimated local
      *                  minimum.
      * @throws IllegalArgumentException Raised if provided tolerance is
      *                                  negative.
      */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
+    private void internalSetTolerance(final double newTolerance) {
+        if (newTolerance < MIN_TOLERANCE) {
             throw new IllegalArgumentException();
         }
-        this.tolerance = tolerance;
+        this.tolerance = newTolerance;
     }
 
     /**
@@ -490,14 +500,14 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
      * @param xold   previous point.
      * @param fold   previous function evaluation.
      * @param g      gradient.
-     * @param p      point.
+     * @param newP      point.
      * @param x      point.
      * @param f      function.
      * @param stpmax stores point maximum.
      * @param check  checks line search.
      * @throws OptimizationException Raised if convergence was not achieved.
      */
-    private void lnsrch(final double[] xold, final double fold, final double[] g, final double[] p, final double[] x,
+    private void lnsrch(final double[] xold, final double fold, final double[] g, final double[] newP, final double[] x,
                         final double[] f, final double stpmax, final boolean[] check) throws OptimizationException {
         double a;
         double alam;
@@ -518,24 +528,24 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
         check[0] = false;
 
         for (i = 0; i < n; i++) {
-            sum += p[i] * p[i];
+            sum += newP[i] * newP[i];
         }
         sum = Math.sqrt(sum);
 
         if (sum > stpmax) {
             for (i = 0; i < n; i++) {
-                p[i] *= stpmax / sum;
+                newP[i] *= stpmax / sum;
             }
         }
         for (i = 0; i < n; i++) {
-            slope += g[i] * p[i];
+            slope += g[i] * newP[i];
         }
         if (slope >= 0.0) {
             throw new OptimizationException();
         }
         test = 0.0;
         for (i = 0; i < n; i++) {
-            temp = Math.abs(p[i]) / Math.max(Math.abs(xold[i]), 1.0);
+            temp = Math.abs(newP[i]) / Math.max(Math.abs(xold[i]), 1.0);
             if (temp > test) {
                 test = temp;
             }
@@ -544,7 +554,7 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
         alam = 1.0;
         for (; ; ) {
             for (i = 0; i < n; i++) {
-                x[i] = xold[i] + alam * p[i];
+                x[i] = xold[i] + alam * newP[i];
             }
             try {
                 f[0] = listener.evaluate(x);
@@ -569,23 +579,23 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
                     if (a == 0.0) {
                         tmplam = -slope / (2.0 * b);
                     } else {
-                        disc = b * b - 3.0 * a * slope;
+                        disc = b * b - THREE * a * slope;
                         if (disc < 0.0) {
-                            tmplam = 0.5 * alam;
+                            tmplam = OptimizationConstants.HALF * alam;
                         } else if (b <= 0.0) {
-                            tmplam = (-b + Math.sqrt(disc)) / (3.0 * a);
+                            tmplam = (-b + Math.sqrt(disc)) / (THREE * a);
                         } else {
                             tmplam = -slope / (b + Math.sqrt(disc));
                         }
                     }
-                    if (tmplam > 0.5 * alam) {
-                        tmplam = 0.5 * alam;
+                    if (tmplam > OptimizationConstants.HALF * alam) {
+                        tmplam = OptimizationConstants.HALF * alam;
                     }
                 }
             }
             alam2 = alam;
             f2 = f[0];
-            alam = Math.max(tmplam, 0.1 * alam);
+            alam = Math.max(tmplam, TENTH * alam);
         }
     }
 }

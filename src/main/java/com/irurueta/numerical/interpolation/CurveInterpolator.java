@@ -26,6 +26,16 @@ import com.irurueta.algebra.WrongSizeException;
 public class CurveInterpolator {
 
     /**
+     * Minimum number of points required to estimate end point derivatives.
+     */
+    private static final int MIN_POINTS_FOR_DERIVATIVE = 4;
+
+    /**
+     * Offset of the third neighbouring point.
+     */
+    private static final int THIRD_OFFSET = 3;
+
+    /**
      * Number of points dimensions.
      */
     private final int dim;
@@ -114,9 +124,9 @@ public class CurveInterpolator {
             // Construct the splines using endpoint derivatives
             final var endPts = in - 1;
             for (j = 0; j < dim; j++) {
-                if (in < 4) {
-                    db = 1.e99;
-                    de = 1.e99;
+                if (in < MIN_POINTS_FOR_DERIVATIVE) {
+                    db = InterpolationConstants.HUGE_VALUE;
+                    de = InterpolationConstants.HUGE_VALUE;
                 } else {
                     pts.getSubmatrixAsArray(j, 0, j, endPts, p);
                     db = fprime(s, p, 1, 0, 0);
@@ -151,13 +161,11 @@ public class CurveInterpolator {
      * @return result of interpolation.
      * @throws InterpolationException if interpolation fails for numerical reasons.
      */
-    public double[] interpolate(double t) throws InterpolationException {
-        if (cls) {
-            t = t - Math.floor(t);
-        }
+    public double[] interpolate(final double t) throws InterpolationException {
+        final var localT = cls ? t - Math.floor(t) : t;
 
         for (var j = 0; j < dim; j++) {
-            ans[j] = srp[j].interpolate(t);
+            ans[j] = srp[j].interpolate(localT);
         }
         return ans;
     }
@@ -177,11 +185,12 @@ public class CurveInterpolator {
     private double fprime(final double[] x, final double[] y, final int pm, final int xoff, final int yoff) {
         final var s1 = x[xoff] - x[xoff + pm];
         final var s2 = x[xoff] - x[xoff + pm * 2];
-        final var s3 = x[xoff] - x[xoff + pm * 3];
+        final var s3 = x[xoff] - x[xoff + pm * THIRD_OFFSET];
         final var s12 = s1 - s2;
         final var s13 = s1 - s3;
         final var s23 = s2 - s3;
-        return -(s1 * s2 / (s13 * s23 * s3)) * y[yoff + pm * 3] + s1 * s3 / (s12 * s2 * s23) * y[yoff + pm * 2]
+        return -(s1 * s2 / (s13 * s23 * s3)) * y[yoff + pm * THIRD_OFFSET]
+                + s1 * s3 / (s12 * s2 * s23) * y[yoff + pm * 2]
                 - s2 * s3 / (s1 * s12 * s13) * y[yoff + pm] + (1.0 / s1 + 1.0 / s2 + 1.0 / s3) * y[yoff];
     }
 

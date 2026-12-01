@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Internal quality work with no public API change: Checkstyle findings fixed (0 remaining; `ThrowsCount` max 4 and
+  `ParameterNumber` max 8 documented in `checkstyle.xml`), duplicated code moved into package-private shared helpers
+  (CPD at 0 with `minimumTokens=100`), and `PROMedSInliersData.update` simplified (#50).
+
 ## [1.7.1] - 2026-11-24
 
 ### Changed

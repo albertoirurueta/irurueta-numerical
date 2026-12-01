@@ -129,10 +129,10 @@ public class IntegralPolynomialEvaluation extends PolynomialEvaluation {
     /**
      * Sets constant terms of integral.
      *
-     * @param constants constant terms of integral.
+     * @param newConstants constant terms of integral.
      */
-    public void setConstant(final double[] constants) {
-        this.constants = constants;
+    public void setConstant(final double[] newConstants) {
+        this.constants = newConstants;
     }
 
     /**

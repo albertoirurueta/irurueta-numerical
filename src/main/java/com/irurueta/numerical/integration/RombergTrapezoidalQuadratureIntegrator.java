@@ -104,7 +104,7 @@ public class RombergTrapezoidalQuadratureIntegrator extends RombergIntegrator<Tr
                         return ss;
                     }
                 }
-                h[j] = 0.25 * h[j - 1];
+                h[j] = IntegrationConstants.QUARTER * h[j - 1];
             }
         } catch (final EvaluationException | InterpolationException e) {
             throw new IntegrationException(e);

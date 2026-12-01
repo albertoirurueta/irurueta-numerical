@@ -152,19 +152,19 @@ public class MidPointMatrixQuadrature extends MatrixQuadrature {
             n++;
             if (n == 1) {
                 // (s = (b - a) * func(0.5 * (a + b)))
-                func(0.5 * (a + b), tmpMid);
+                func(IntegrationConstants.HALF * (a + b), tmpMid);
                 s.copyFrom(tmpMid);
                 s.multiplyByScalar(b - a);
                 result.copyFrom(s);
             } else {
                 for (it = 1, j = 1; j < n - 1; j++) {
-                    it *= 3;
+                    it *= IntegrationConstants.TRIPLE_FACTOR;
                 }
                 tnm = it;
-                del = (b - a) / (3.0 * tnm);
+                del = (b - a) / (IntegrationConstants.THREE * tnm);
                 // The added points alternate in spacing between del and ddel
                 ddel = del + del;
-                x = a + 0.5 * del;
+                x = a + IntegrationConstants.HALF * del;
                 sum.initialize(0.0);
                 for (j = 0; j < it; j++) {
                     func(x, tmpX);
@@ -179,7 +179,7 @@ public class MidPointMatrixQuadrature extends MatrixQuadrature {
                 // s = (s + (b - a) * sum / tnm) / 3.0
                 sum.multiplyByScalar((b - a) / tnm);
                 s.add(sum);
-                s.multiplyByScalar(1.0 / 3.0);
+                s.multiplyByScalar(1.0 / IntegrationConstants.THREE);
                 result.copyFrom(s);
             }
         } catch (final WrongSizeException ex) {

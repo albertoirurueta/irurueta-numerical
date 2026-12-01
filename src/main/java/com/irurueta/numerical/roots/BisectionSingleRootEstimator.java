@@ -45,7 +45,7 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  * This class is based on the implementation of Numerical Recipes 3rd ed.
  * Section 9.1.1 page 447.
  */
-public class BisectionSingleRootEstimator extends BracketedSingleRootEstimator {
+public class BisectionSingleRootEstimator extends ToleranceBracketedSingleRootEstimator {
 
     /**
      * Constant defining maximum number of iterations to estimate a root.
@@ -55,26 +55,18 @@ public class BisectionSingleRootEstimator extends BracketedSingleRootEstimator {
     /**
      * Constant defining default tolerance to find a root.
      */
-    public static final double DEFAULT_TOLERANCE = 1e-6;
+    public static final double DEFAULT_TOLERANCE = ToleranceBracketedSingleRootEstimator.DEFAULT_TOLERANCE;
 
     /**
      * Minimum allowed tolerance that can be set.
      */
-    public static final double MIN_TOLERANCE = 0.0;
-
-    /**
-     * Tolerance to find a root. Whenever the variation of the estimated root is
-     * smaller than the provided tolerance, then the algorithm is assumed to be
-     * converged.
-     */
-    private double tolerance;
+    public static final double MIN_TOLERANCE = ToleranceBracketedSingleRootEstimator.MIN_TOLERANCE;
 
     /**
      * Empty constructor.
      */
     public BisectionSingleRootEstimator() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
     }
 
     /**
@@ -97,56 +89,7 @@ public class BisectionSingleRootEstimator extends BracketedSingleRootEstimator {
     public BisectionSingleRootEstimator(
             final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
             final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
-        super(listener, minEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Returns tolerance to find a root. Whenever the variation of the estimated
-     * root is smaller than returned tolerance, then the algorithm is assumed to
-     * be converged, and the estimated root is ensured to have an accuracy that
-     * equals the returned tolerance.
-     *
-     * @return Tolerance to find a root.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Sets tolerance to find a root. Whenever the variation of the estimated
-     * root is smaller than provided tolerance, then the algorithm is assumed to
-     * be converged, and the estimated root is ensured to have an accuracy that
-     * equals provided tolerance.
-     *
-     * @param tolerance Tolerance to find a root.
-     * @throws LockedException          Raised if this instance is locked while doing
-     *                                  some computations.
-     * @throws IllegalArgumentException Raised if provided tolerance is negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Internal method to set tolerance to find a root. This method does not
-     * check whether this instance is locked.
-     * Whenever the variation of the estimated root is smaller than provided
-     * tolerance, then the algorithm is assumed to be converged, and the
-     * estimated root is ensured to have an accuracy that equals provided
-     * tolerance.
-     *
-     * @param tolerance Tolerance to find a root.
-     * @throws IllegalArgumentException Raised if provided tolerance is negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
+        super(listener, minEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -163,20 +106,13 @@ public class BisectionSingleRootEstimator extends BracketedSingleRootEstimator {
      */
     @Override
     public void estimate() throws LockedException, NotReadyException, RootEstimationException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
         rootAvailable = false;
 
         try {
             final var x1 = minEvalPoint;
             final var x2 = maxEvalPoint;
-            final var xacc = tolerance;
+            final var xacc = getTolerance();
             double dx;
             double xmid;
             double rtb;
@@ -196,7 +132,7 @@ public class BisectionSingleRootEstimator extends BracketedSingleRootEstimator {
                 rtb = x2;
             }
             for (var j = 0; j < JMAX; j++) {
-                dx *= 0.5;
+                dx *= RootsConstants.HALF;
                 xmid = rtb + dx;
                 fmid = listener.evaluate(xmid);
                 if (fmid <= 0.0) {

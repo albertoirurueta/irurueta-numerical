@@ -64,7 +64,7 @@ public abstract class BaseRadialBasisFunctionInterpolator {
      * @return result of interpolation.
      * @throws IllegalArgumentException if provided point has an invalid length.
      */
-    public abstract double interpolate(final double[] pt);
+    public abstract double interpolate(double[] pt);
 
     /**
      * Computes the euclidean distance between two points.

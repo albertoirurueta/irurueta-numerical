@@ -29,43 +29,43 @@ import com.irurueta.algebra.WrongSizeException;
 public class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegrator
         extends SimpsonMatrixIntegrator<LowerSquareRootMidPointMatrixQuadrature> {
 
-   /**
-    * Constructor.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension matrix (multivariate) function at
-    *                 required points.
-    * @param eps      required accuracy.
-    * @throws WrongSizeException if size notified by provided listener is invalid.
-    */
-   public SimpsonLowerSquareRootMidPointQuadratureMatrixIntegrator(
-           final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener,
-           final double eps) throws WrongSizeException {
-      super(new LowerSquareRootMidPointMatrixQuadrature(a, b, listener), eps, TRIPLING_RATIO, TRIPLING_JMAX);
-   }
+    /**
+     * Constructor.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension matrix (multivariate) function at
+     *                 required points.
+     * @param eps      required accuracy.
+     * @throws WrongSizeException if size notified by provided listener is invalid.
+     */
+    public SimpsonLowerSquareRootMidPointQuadratureMatrixIntegrator(
+            final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener,
+            final double eps) throws WrongSizeException {
+        super(new LowerSquareRootMidPointMatrixQuadrature(a, b, listener), eps, TRIPLING_RATIO, TRIPLING_JMAX);
+    }
 
-   /**
-    * Constructor with default accuracy.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points.
-    * @throws WrongSizeException if size notified by provided listener is invalid.
-    */
-   public SimpsonLowerSquareRootMidPointQuadratureMatrixIntegrator(
-           final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener)
-           throws WrongSizeException {
-      this(a, b, listener, EPS);
-   }
+    /**
+     * Constructor with default accuracy.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points.
+     * @throws WrongSizeException if size notified by provided listener is invalid.
+     */
+    public SimpsonLowerSquareRootMidPointQuadratureMatrixIntegrator(
+            final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener)
+            throws WrongSizeException {
+        this(a, b, listener, EPS);
+    }
 
-   /**
-    * Gets type of quadrature.
-    *
-    * @return type of quadrature.
-    */
-   @Override
-   public QuadratureType getQuadratureType() {
-      return QuadratureType.LOWER_SQUARE_ROOT_MID_POINT;
-   }
+    /**
+     * Gets type of quadrature.
+     *
+     * @return type of quadrature.
+     */
+    @Override
+    public QuadratureType getQuadratureType() {
+        return QuadratureType.LOWER_SQUARE_ROOT_MID_POINT;
+    }
 }

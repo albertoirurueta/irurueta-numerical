@@ -104,42 +104,42 @@ public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
      * Sets the bracket of values (i.e. range of values) where the root will be
      * searched.
      *
-     * @param minEvalPoint Smallest value inside the bracket of values where the
+     * @param newMinEvalPoint Smallest value inside the bracket of values where the
      *                     root will be searched.
-     * @param maxEvalPoint Largest value inside the bracket of values where the
+     * @param newMaxEvalPoint Largest value inside the bracket of values where the
      *                     root will be searched.
      * @throws LockedException              Raised if this instance is locked while doing
      *                                      some computations.
      * @throws InvalidBracketRangeException Raised if minEvalPoint &lt;
      *                                      maxEvalPoint.
      */
-    public void setBracket(final double minEvalPoint, final double maxEvalPoint) throws LockedException,
+    public void setBracket(final double newMinEvalPoint, final double newMaxEvalPoint) throws LockedException,
             InvalidBracketRangeException {
         if (isLocked()) {
             throw new LockedException();
         }
-        internalSetBracket(minEvalPoint, maxEvalPoint);
+        internalSetBracket(newMinEvalPoint, newMaxEvalPoint);
     }
 
     /**
      * Internal method to set the bracket of values (i.e. range of values) where
      * the root will be searched.
      *
-     * @param minEvalPoint Smallest value inside the bracket of values where the
+     * @param newMinEvalPoint Smallest value inside the bracket of values where the
      *                     root will be searched.
-     * @param maxEvalPoint Largest value inside the bracket of values where the
+     * @param newMaxEvalPoint Largest value inside the bracket of values where the
      *                     root will be searched.
      * @throws InvalidBracketRangeException Raised if minEvalPoint &lt;
      *                                      maxEvalPoint.
      */
-    private void internalSetBracket(final double minEvalPoint, final double maxEvalPoint)
+    private void internalSetBracket(final double newMinEvalPoint, final double newMaxEvalPoint)
             throws InvalidBracketRangeException {
-        if (minEvalPoint >= maxEvalPoint) {
+        if (newMinEvalPoint >= newMaxEvalPoint) {
             throw new InvalidBracketRangeException();
         }
 
-        this.minEvalPoint = minEvalPoint;
-        this.maxEvalPoint = maxEvalPoint;
+        this.minEvalPoint = newMinEvalPoint;
+        this.maxEvalPoint = newMaxEvalPoint;
         bracketAvailable = true;
     }
 
@@ -189,9 +189,9 @@ public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
      * such as Math.pow(x - root, 2.0), will raise a RootEstimationException
      * because the only root present in them does not produce a zero crossing.
      *
-     * @param minEvalPoint Smallest initial value to estimate a new larger
+     * @param newMinEvalPoint Smallest initial value to estimate a new larger
      *                     bracket.
-     * @param maxEvalPoint Largest initial value to estimate a new larger
+     * @param newMaxEvalPoint Largest initial value to estimate a new larger
      *                     bracket.
      * @throws LockedException              Raised if this instance is locked while doing
      *                                      some computations.
@@ -203,7 +203,7 @@ public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
      *                                      inside the provided limits because no zero crossing was present or
      *                                      convergence was not achieved.
      */
-    public void computeBracket(final double minEvalPoint, final double maxEvalPoint)
+    public void computeBracket(final double newMinEvalPoint, final double newMaxEvalPoint)
             throws LockedException, NotReadyException, InvalidBracketRangeException, RootEstimationException {
 
         if (isLocked()) {
@@ -212,15 +212,15 @@ public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
         if (!isReady()) {
             throw new NotReadyException();
         }
-        if (minEvalPoint >= maxEvalPoint) {
+        if (newMinEvalPoint >= newMaxEvalPoint) {
             throw new InvalidBracketRangeException();
         }
 
         locked = true;
 
         // expand initial bracket until function contains a sign change
-        var x1 = minEvalPoint;
-        var x2 = maxEvalPoint;
+        var x1 = newMinEvalPoint;
+        var x2 = newMaxEvalPoint;
         double f1;
         double f2;
         try {

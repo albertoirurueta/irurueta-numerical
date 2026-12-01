@@ -63,7 +63,7 @@ public abstract class DerivativeSingleRootEstimator extends BracketedSingleRootE
     }
 
     /**
-     * Constructor
+     * Constructor.
      *
      * @param listener           Listener to evaluate a single dimension function f(x)
      *                           to find its roots.

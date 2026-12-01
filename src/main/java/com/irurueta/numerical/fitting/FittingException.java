@@ -23,14 +23,14 @@ import com.irurueta.numerical.NumericalException;
 public class FittingException extends NumericalException {
 
     /**
-     * Constructor
+     * Constructor.
      */
     public FittingException() {
         super();
     }
 
     /**
-     * Constructor with String containing message
+     * Constructor with String containing message.
      *
      * @param message message indicating the cause of the exception
      */
@@ -39,7 +39,7 @@ public class FittingException extends NumericalException {
     }
 
     /**
-     * Constructor with message and cause
+     * Constructor with message and cause.
      *
      * @param message message describing the cause of the exception
      * @param cause   instance containing the cause of the exception
@@ -49,7 +49,7 @@ public class FittingException extends NumericalException {
     }
 
     /**
-     * Constructor with cause
+     * Constructor with cause.
      *
      * @param cause instance containing the cause of the exception
      */

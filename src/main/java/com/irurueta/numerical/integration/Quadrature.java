@@ -21,32 +21,32 @@ import com.irurueta.numerical.EvaluationException;
  * Abstract base class for elementary quadrature algorithms used for function integration.
  */
 public abstract class Quadrature {
-   /**
-    * Current level of refinement.
-    */
-   protected int n;
+    /**
+     * Current level of refinement.
+     */
+    protected int n;
 
-   /**
-    * Gets current level of refinement.
-    *
-    * @return current level of refinement.
-    */
-   public int getN() {
-      return n;
-   }
+    /**
+     * Gets current level of refinement.
+     *
+     * @return current level of refinement.
+     */
+    public int getN() {
+        return n;
+    }
 
-   /**
-    * Returns the value of the integral at the nth stage of refinement.
-    *
-    * @return the value of the integral at the nth stage of refinement.
-    * @throws EvaluationException Raised if something failed during the evaluation.
-    */
-   public abstract double next() throws EvaluationException;
+    /**
+     * Returns the value of the integral at the nth stage of refinement.
+     *
+     * @return the value of the integral at the nth stage of refinement.
+     * @throws EvaluationException Raised if something failed during the evaluation.
+     */
+    public abstract double next() throws EvaluationException;
 
-   /**
-    * Gets type of quadrature.
-    *
-    * @return type of quadrature.
-    */
-   public abstract QuadratureType getType();
+    /**
+     * Gets type of quadrature.
+     *
+     * @return type of quadrature.
+     */
+    public abstract QuadratureType getType();
 }

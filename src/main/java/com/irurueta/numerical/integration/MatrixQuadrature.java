@@ -44,7 +44,7 @@ public abstract class MatrixQuadrature {
      *               be stored.
      * @throws EvaluationException Raised if something failed during the evaluation.
      */
-    public abstract void next(final Matrix result) throws EvaluationException;
+    public abstract void next(Matrix result) throws EvaluationException;
 
     /**
      * Gets type of quadrature.

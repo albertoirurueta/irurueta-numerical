@@ -189,7 +189,7 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
      * weights.
      *
      * @param evaluations collection of polynomial evaluations.
-     * @param weights     array containing a weight amount for each polynomial
+     * @param newWeights     array containing a weight amount for each polynomial
      *                    evaluation. The larger the value of a weight, the most significant the
      *                    evaluation will be.
      * @throws LockedException          if estimator is locked.
@@ -197,11 +197,11 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
      *                                  don't have the same size.
      */
     public void setEvaluationsAndWeights(
-            final List<PolynomialEvaluation> evaluations, final double[] weights) throws LockedException {
+            final List<PolynomialEvaluation> evaluations, final double[] newWeights) throws LockedException {
         if (isLocked()) {
             throw new LockedException();
         }
-        internalSetEvaluationsAndWeights(evaluations, weights);
+        internalSetEvaluationsAndWeights(evaluations, newWeights);
     }
 
     /**
@@ -211,7 +211,7 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
      *
      * @param degree      degree of polynomial to be estimated.
      * @param evaluations collection of polynomial evaluations.
-     * @param weights     array containing a weight amount for each polynomial
+     * @param newWeights     array containing a weight amount for each polynomial
      *                    evaluation. The larger the value of a weight, the most significant the
      *                    evaluation will be.
      * @throws IllegalArgumentException if provided degree is less than 1 or
@@ -219,10 +219,10 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
      * @throws LockedException          if this instance is locked.
      */
     public void setDegreeEvaluationsAndWeights(
-            final int degree, final List<PolynomialEvaluation> evaluations, final double[] weights)
+            final int degree, final List<PolynomialEvaluation> evaluations, final double[] newWeights)
             throws LockedException {
         setDegree(degree);
-        setEvaluationsAndWeights(evaluations, weights);
+        setEvaluationsAndWeights(evaluations, newWeights);
     }
 
 
@@ -292,15 +292,15 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
      * Specifies whether weights are sorted by so that largest weighted
      * evaluations are used first.
      *
-     * @param sortWeights true if weights are sorted, false otherwise.
+     * @param newSortWeights true if weights are sorted, false otherwise.
      * @throws LockedException if this instance is locked.
      */
-    public void setSortWeightsEnabled(final boolean sortWeights) throws LockedException {
+    public void setSortWeightsEnabled(final boolean newSortWeights) throws LockedException {
         if (isLocked()) {
             throw new LockedException();
         }
 
-        this.sortWeights = sortWeights;
+        this.sortWeights = newSortWeights;
     }
 
     /**
@@ -432,16 +432,16 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
      * Internal method to set evaluations and weights.
      *
      * @param evaluations evaluations.
-     * @param weights     weights.
+     * @param newWeights     weights.
      * @throws IllegalArgumentException if evaluations or weights are null or
      *                                  don't have the same size.
      */
     private void internalSetEvaluationsAndWeights(
-            final List<PolynomialEvaluation> evaluations, final double[] weights) {
-        if (weights == null || evaluations == null || weights.length != evaluations.size()) {
+            final List<PolynomialEvaluation> evaluations, final double[] newWeights) {
+        if (newWeights == null || evaluations == null || newWeights.length != evaluations.size()) {
             throw new IllegalArgumentException();
         }
         this.evaluations = evaluations;
-        this.weights = weights;
+        this.weights = newWeights;
     }
 }

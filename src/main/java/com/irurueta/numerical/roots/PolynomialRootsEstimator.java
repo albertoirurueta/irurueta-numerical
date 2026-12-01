@@ -65,16 +65,16 @@ public abstract class PolynomialRootsEstimator extends RootEstimator {
      * p(x) = a0 * x^n + a1 * x^(n - 1) + ... a(n-1) * x + an
      * then the array of parameters is [a0, a1, ... a(n - 1), an]
      *
-     * @param polyParams Polynomial parameters.
+     * @param newPolyParams Polynomial parameters.
      * @throws LockedException          Raised if this instance is locked.
      * @throws IllegalArgumentException Raised if the length of the array is not
      *                                  valid depending on the subclass implementation.
      */
-    public void setPolynomialParameters(final Complex[] polyParams) throws LockedException {
+    public void setPolynomialParameters(final Complex[] newPolyParams) throws LockedException {
         if (isLocked()) {
             throw new LockedException();
         }
-        internalSetPolynomialParameters(polyParams);
+        internalSetPolynomialParameters(newPolyParams);
     }
 
     /**
@@ -133,9 +133,9 @@ public abstract class PolynomialRootsEstimator extends RootEstimator {
      * then the array of parameters is [a0, a1, ... a(n - 1), an]
      * This method does not check if this class is locked.
      *
-     * @param polyParams Polynomial parameters.
+     * @param newPolyParams Polynomial parameters.
      * @throws IllegalArgumentException Raised if the length of the array is not
      *                                  valid depending on the subclass implementation.
      */
-    protected abstract void internalSetPolynomialParameters(Complex[] polyParams);
+    protected abstract void internalSetPolynomialParameters(Complex[] newPolyParams);
 }

@@ -33,7 +33,7 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  * This class is based on the implementation of Numerical Recipes 3rd ed.
  * Section 10.4. Page 500.
  */
-public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
+public class DerivativeBrentSingleOptimizer extends ToleranceBracketedSingleOptimizer {
 
     /**
      * Maximum number of iterations to perform. If convergence is not found
@@ -51,12 +51,12 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
      * Default tolerance. Estimated result will be found with an accuracy below
      * or equal to provided tolerance value.
      */
-    public static final double DEFAULT_TOLERANCE = 3e-8;
+    public static final double DEFAULT_TOLERANCE = ToleranceBracketedSingleOptimizer.DEFAULT_TOLERANCE;
 
     /**
      * Minimum allowed tolerance value.
      */
-    public static final double MIN_TOLERANCE = 0.0;
+    public static final double MIN_TOLERANCE = ToleranceBracketedSingleOptimizer.MIN_TOLERANCE;
 
     /**
      * Listener to evaluate the functions derivative. If the function's
@@ -66,17 +66,10 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
     private SingleDimensionFunctionEvaluatorListener derivativeListener;
 
     /**
-     * Tolerance. Estimated result will be found with an accuracy below or equal
-     * to provided tolerance value.
-     */
-    private double tolerance;
-
-    /**
      * Empty constructor.
      */
     protected DerivativeBrentSingleOptimizer() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
     }
 
     /**
@@ -99,9 +92,8 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
             final SingleDimensionFunctionEvaluatorListener derivativeListener, final double minEvalPoint,
             final double middleEvalPoint, final double maxEvalPoint, final double tolerance)
             throws InvalidBracketRangeException {
-        super(listener, minEvalPoint, middleEvalPoint, maxEvalPoint);
+        super(listener, minEvalPoint, middleEvalPoint, maxEvalPoint, tolerance);
         this.derivativeListener = derivativeListener;
-        internalSetTolerance(tolerance);
     }
 
     /**
@@ -143,31 +135,6 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
     }
 
     /**
-     * Returns tolerance value. Estimated result will be found with an accuracy
-     * below or equal to provided tolerance value.
-     *
-     * @return Tolerance value.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Sets tolerance value. Estimated result will be found with an accuracy
-     * below or equal to provided tolerance value.
-     *
-     * @param tolerance Tolerance value.
-     * @throws LockedException          Raised if this instance is locked.
-     * @throws IllegalArgumentException Raised if tolerance is negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
-    }
-
-    /**
      * This function estimates a function minimum within provided or computed
      * bracket of values.
      * Given a function f that computes a function and also its derivative
@@ -197,9 +164,11 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
 
         locked = true;
 
+        final var tolerance = getTolerance();
+
         final var v1 = new double[1];
         final var v2 = new double[2];
-        final var v3 = new double[3];
+        final var v3 = new double[OptimizationConstants.TRIPLET_LENGTH];
 
         try {
             // Will be used as flags for whether proposed steps are acceptable or
@@ -242,10 +211,10 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
             // All out housekeeping chores are doubled by the necessity of moving
             // around derivative values as well as function values
             for (var iter = 0; iter < ITMAX; iter++) {
-                xm = 0.5 * (a + b);
+                xm = OptimizationConstants.HALF * (a + b);
                 tol1 = tolerance * Math.abs(x) + ZEPS;
                 tol2 = 2.0 * tol1;
-                if (Math.abs(x - xm) <= (tol2 - 0.5 * (b - a))) {
+                if (Math.abs(x - xm) <= (tol2 - OptimizationConstants.HALF * (b - a))) {
                     fmin = fx;
                     xmin = x;
 
@@ -288,7 +257,7 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
                             d = d2;
                         }
 
-                        if (Math.abs(d) <= Math.abs(0.5 * olde)) {
+                        if (Math.abs(d) <= Math.abs(OptimizationConstants.HALF * olde)) {
                             u = x + d;
                             if (u - a < tol2 || b - u < tol2) {
                                 d = sign(tol1, xm - x);
@@ -296,16 +265,16 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
                         } else {
                             // Bisect, not golden section.
                             e = tmp;
-                            d = 0.5 * e;
+                            d = OptimizationConstants.HALF * e;
                             // Decide which segment by the sign of the derivative
                         }
                     } else {
                         e = tmp;
-                        d = 0.5 * e;
+                        d = OptimizationConstants.HALF * e;
                     }
                 } else {
                     e = tmp;
-                    d = 0.5 * e;
+                    d = OptimizationConstants.HALF * e;
                 }
 
                 if (Math.abs(d) >= tol1) {
@@ -420,17 +389,4 @@ public class DerivativeBrentSingleOptimizer extends BracketedSingleOptimizer {
         return isListenerAvailable() && isDerivativeListenerAvailable() && isBracketAvailable();
     }
 
-    /**
-     * Internal method to set tolerance. Estimated result will be found with an
-     * accuracy below or equal to provided tolerance value.
-     *
-     * @param tolerance Tolerance value.
-     * @throws IllegalArgumentException Raised if tolerance is negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
-    }
 }

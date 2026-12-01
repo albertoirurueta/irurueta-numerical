@@ -151,30 +151,30 @@ public abstract class SingleDimensionLinearFitter extends SingleDimensionFitter 
      * Sets function evaluator to evaluate function at a given point and obtain
      * the evaluation of function basis at such point.
      *
-     * @param evaluator function evaluator.
+     * @param newEvaluator function evaluator.
      * @throws FittingException if evaluation fails.
      */
     public void setFunctionEvaluator(
-            final LinearFitterSingleDimensionFunctionEvaluator evaluator) throws FittingException {
-        internalSetFunctionEvaluator(evaluator);
+            final LinearFitterSingleDimensionFunctionEvaluator newEvaluator) throws FittingException {
+        internalSetFunctionEvaluator(newEvaluator);
     }
 
     /**
      * Internal method to set function evaluator to evaluate function at a given
      * point and obtain the evaluation of function basis at such point.
      *
-     * @param evaluator function evaluator.
+     * @param newEvaluator function evaluator.
      * @throws FittingException if evaluation fails.
      */
     @SuppressWarnings("DuplicatedCode")
     private void internalSetFunctionEvaluator(
-            final LinearFitterSingleDimensionFunctionEvaluator evaluator) throws FittingException {
+            final LinearFitterSingleDimensionFunctionEvaluator newEvaluator) throws FittingException {
 
         try {
-            this.evaluator = evaluator;
+            this.evaluator = newEvaluator;
 
-            if (evaluator != null) {
-                afunc = evaluator.createResultArray();
+            if (newEvaluator != null) {
+                afunc = newEvaluator.createResultArray();
                 ma = afunc.length;
                 a = new double[ma];
                 covar = new Matrix(ma, ma);

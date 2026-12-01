@@ -30,7 +30,7 @@ public interface MatrixSingleDimensionFunctionEvaluatorListener {
      * @param result matrix where function evaluation will be stored.
      * @throws EvaluationException if something failed during the evaluation.
      */
-    void evaluate(final double point, final Matrix result) throws EvaluationException;
+    void evaluate(double point, Matrix result) throws EvaluationException;
 
     /**
      * Gets number of rows of matrix result of function f.

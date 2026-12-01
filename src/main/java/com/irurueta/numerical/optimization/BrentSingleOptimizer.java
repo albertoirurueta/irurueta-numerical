@@ -34,7 +34,7 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  * The implementation of this class is based on Numerical Recipes 3rd ed.
  * Section 10.3. Page 496.
  */
-public class BrentSingleOptimizer extends BracketedSingleOptimizer {
+public class BrentSingleOptimizer extends ToleranceBracketedSingleOptimizer {
 
     /**
      * Is the maximum allowed number of iterations.
@@ -55,26 +55,18 @@ public class BrentSingleOptimizer extends BracketedSingleOptimizer {
     /**
      * Constant defining the default accuracy of the estimated minimum.
      */
-    public static final double DEFAULT_TOLERANCE = 3e-8;
+    public static final double DEFAULT_TOLERANCE = ToleranceBracketedSingleOptimizer.DEFAULT_TOLERANCE;
 
     /**
      * Minimum allowed tolerance.
      */
-    public static final double MIN_TOLERANCE = 0.0;
-
-    /**
-     * Tolerance value. The algorithm will iterate until the result converges
-     * below this value of accuracy or until the maximum number of iterations is
-     * achieved (and in such case, convergence will be assumed to have failed).
-     */
-    private double tolerance;
+    public static final double MIN_TOLERANCE = ToleranceBracketedSingleOptimizer.MIN_TOLERANCE;
 
     /**
      * Empty constructor.
      */
     public BrentSingleOptimizer() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
     }
 
     /**
@@ -92,8 +84,7 @@ public class BrentSingleOptimizer extends BracketedSingleOptimizer {
     public BrentSingleOptimizer(
             final double minEvalPoint, final double middleEvalPoint, final double maxEvalPoint, final double tolerance)
             throws InvalidBracketRangeException {
-        super(minEvalPoint, middleEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
+        super(minEvalPoint, middleEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -114,41 +105,7 @@ public class BrentSingleOptimizer extends BracketedSingleOptimizer {
             final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
             final double middleEvalPoint, final double maxEvalPoint, final double tolerance)
             throws InvalidBracketRangeException {
-        super(listener, minEvalPoint, middleEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Returns tolerance value, which is the accuracy to be obtained when a
-     * minimum is estimated.
-     * The algorithm will iterate until the result converges below this value of
-     * accuracy or until the maximum number of iterations is achieved (and in
-     * such case, convergence will be assumed to have failed).
-     *
-     * @return Tolerance value.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Sets algorithm's tolerance.
-     * The algorithm will iterate until the result converges below this value of
-     * accuracy or until the maximum number of iterations is achieved (an in
-     * such case, convergence will be assumed to have failed).
-     *
-     * @param tolerance Tolerance or accuracy to be obtained in estimated
-     *                  minimum.
-     * @throws LockedException          Raised if this instance is locked. This instance
-     *                                  will be locked while doing some operations. Attempting to change any
-     *                                  parameter while being locked will raise this exception.
-     * @throws IllegalArgumentException Raised if tolerance is negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
+        super(listener, minEvalPoint, middleEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -179,9 +136,11 @@ public class BrentSingleOptimizer extends BracketedSingleOptimizer {
         }
 
         locked = true;
+
+        final var tolerance = getTolerance();
         final var v1 = new double[1];
         final var v2 = new double[2];
-        final var v3 = new double[3];
+        final var v3 = new double[OptimizationConstants.TRIPLET_LENGTH];
 
         try {
             double a;
@@ -215,11 +174,11 @@ public class BrentSingleOptimizer extends BracketedSingleOptimizer {
 
             for (var iter = 0; iter < ITMAX; iter++) {
                 //Main program loop
-                xm = 0.5 * (a + b);
+                xm = OptimizationConstants.HALF * (a + b);
                 tol1 = tolerance * Math.abs(x) + ZEPS;
                 tol2 = 2.0 * tol1;
 
-                if (Math.abs(x - xm) <= (tol2 - 0.5 * (b - a))) {
+                if (Math.abs(x - xm) <= (tol2 - OptimizationConstants.HALF * (b - a))) {
                     //Test for done here.
                     fmin = fx;
                     xmin = x;
@@ -242,7 +201,7 @@ public class BrentSingleOptimizer extends BracketedSingleOptimizer {
                     etemp = e;
                     e = d;
 
-                    if (Math.abs(p) >= Math.abs(0.5 * q * etemp) ||
+                    if (Math.abs(p) >= Math.abs(OptimizationConstants.HALF * q * etemp) ||
                             p <= q * (a - x) || p >= q * (b - x)) {
                         //noinspection all
                         e = x >= xm ? a - x : b - x;
@@ -338,21 +297,4 @@ public class BrentSingleOptimizer extends BracketedSingleOptimizer {
         return isListenerAvailable() && isBracketAvailable();
     }
 
-    /**
-     * Internal method to set algorithm tolerance. This method does not check
-     * whether this instance is locked or not.
-     * The algorithm will iterate until the result converges below this value of
-     * accuracy or until the maximum number of iterations is achieved (and in
-     * such case, convergence will be assumed to have failed).
-     *
-     * @param tolerance Tolerance or accuracy to be obtained in estimated
-     *                  minimum.
-     * @throws IllegalArgumentException Raised if tolerance is negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
-    }
 }

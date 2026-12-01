@@ -17,7 +17,6 @@ package com.irurueta.numerical.roots;
 
 import com.irurueta.algebra.Complex;
 import com.irurueta.numerical.LockedException;
-import com.irurueta.numerical.NotAvailableException;
 import com.irurueta.numerical.NotReadyException;
 
 /**
@@ -27,7 +26,7 @@ import com.irurueta.numerical.NotReadyException;
  * hence the polynomial can be simply be defined by an array of length 2 [b, a].
  */
 @SuppressWarnings("DuplicatedCode")
-public class FirstDegreePolynomialRootsEstimator extends PolynomialRootsEstimator {
+public class FirstDegreePolynomialRootsEstimator extends RealPolynomialRootsEstimator {
 
     /**
      * Constant defining machine precision.
@@ -40,16 +39,10 @@ public class FirstDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
     public static final int VALID_POLY_PARAMS_LENGTH = 2;
 
     /**
-     * Array containing parameters of a first degree polynomial.
-     */
-    private double[] realPolyParams;
-
-    /**
      * Empty constructor.
      */
     public FirstDegreePolynomialRootsEstimator() {
         super();
-        realPolyParams = null;
     }
 
     /**
@@ -64,96 +57,6 @@ public class FirstDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
         internalSetPolynomialParameters(polyParams);
     }
 
-    /**
-     * Set array of first degree polynomial parameters.
-     * A first degree polynomial is defined by p(x) = a * x + b, and the array
-     * must be provided as [b, a].
-     * Note: This class only supports real polynomial parameters.
-     *
-     * @param polyParams Array containing polynomial parameters.
-     * @throws LockedException          Raised if this instance is locked.
-     * @throws IllegalArgumentException Raised if the length of the provided
-     *                                  array is not valid.
-     */
-    public void setPolynomialParameters(final double[] polyParams) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetPolynomialParameters(polyParams);
-    }
-
-    /**
-     * Internal method to set array of first degree polynomial parameters.
-     * A first degree polynomial is defined by p(x) = a * x + b, and the array
-     * must be provided as [b, a].
-     * Note: This class only supports real polynomial parameters.
-     * This method does not check if this instance is locked.
-     *
-     * @param polyParams Array containing polynomial parameters.
-     * @throws IllegalArgumentException Raised if the length of the provided
-     *                                  array is not valid.
-     */
-    private void internalSetPolynomialParameters(final double[] polyParams) {
-        if (polyParams.length < VALID_POLY_PARAMS_LENGTH) {
-            throw new IllegalArgumentException();
-        }
-        if (!isFirstDegree(polyParams)) {
-            throw new IllegalArgumentException();
-        }
-
-        this.realPolyParams = polyParams;
-    }
-
-    /**
-     * Returns array of first degree polynomial parameters.
-     * A first degree polynomial is defined by p(x) = a * x + b, and the array
-     * is returned as [b, a].
-     * Note: This class only supports real polynomial parameters.
-     *
-     * @return Array of first degree polynomial parameters.
-     * @throws NotAvailableException if parameters are not available for retrieval.
-     */
-    public double[] getRealPolynomialParameters() throws NotAvailableException {
-        if (!arePolynomialParametersAvailable()) {
-            throw new NotAvailableException();
-        }
-        return realPolyParams;
-    }
-
-    /**
-     * Returns boolean indicating whether REAL polynomial parameters have been
-     * provided and is available for retrieval.
-     * Note: This class only supports real polynomial parameters.
-     *
-     * @return True if available, false otherwise.
-     */
-    @Override
-    public boolean arePolynomialParametersAvailable() {
-        return realPolyParams != null;
-    }
-
-    /**
-     * This method will always raise a NotAvailableException because this class
-     * only supports REAL polynomial parameters.
-     *
-     * @return throws NotAvailableException.
-     * @throws NotAvailableException always throws this exception.
-     */
-    @Override
-    public Complex[] getPolynomialParameters() throws NotAvailableException {
-        throw new NotAvailableException();
-    }
-
-
-    /**
-     * This method will always raise an IllegalArgumentException because this
-     * class only supports REAL polynomial parameters.
-     */
-    @Override
-    protected void internalSetPolynomialParameters(final Complex[] polyParams) {
-        // complex values are not supported
-        throw new IllegalArgumentException();
-    }
 
     /**
      * Estimates the root of provided polynomial.
@@ -165,20 +68,12 @@ public class FirstDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
      */
     @Override
     public void estimate() throws LockedException, NotReadyException {
-
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
 
         roots = new Complex[VALID_POLY_PARAMS_LENGTH - 1];
 
-        final var b = realPolyParams[0];
-        final var a = realPolyParams[1];
+        final var b = getRealPolyParams()[0];
+        final var a = getRealPolyParams()[1];
 
         final var x = solveLinear(a, b);
 
@@ -225,7 +120,7 @@ public class FirstDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return isFirstDegree(realPolyParams);
+        return isFirstDegree(getRealPolyParams());
     }
 
     /**
@@ -250,5 +145,17 @@ public class FirstDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
     private double solveLinear(final double a, final double b) {
         //a * x + b = 0
         return -b / a;
+    }
+
+    /**
+     * Indicates whether provided array contains the parameters of a first degree
+     * polynomial.
+     *
+     * @param polyParams Array containing polynomial parameters.
+     * @return True if parameters are valid, false otherwise.
+     */
+    @Override
+    boolean isValidPolynomial(final double[] polyParams) {
+        return polyParams.length >= VALID_POLY_PARAMS_LENGTH && isFirstDegree(polyParams);
     }
 }

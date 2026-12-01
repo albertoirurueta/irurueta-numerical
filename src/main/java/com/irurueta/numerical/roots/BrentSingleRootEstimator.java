@@ -23,7 +23,7 @@ import com.irurueta.numerical.*;
  * The implementation of this class is based on Numerical Recipes 3rd ed.
  * Section 9.3. Page 454.
  */
-public class BrentSingleRootEstimator extends BracketedSingleRootEstimator {
+public class BrentSingleRootEstimator extends ToleranceBracketedSingleRootEstimator {
 
     /**
      * Constant defining maximum number of iterations.
@@ -38,26 +38,18 @@ public class BrentSingleRootEstimator extends BracketedSingleRootEstimator {
     /**
      * Constant defining default accuracy of the estimated root.
      */
-    public static final double DEFAULT_TOLERANCE = 1e-6;
+    public static final double DEFAULT_TOLERANCE = ToleranceBracketedSingleRootEstimator.DEFAULT_TOLERANCE;
 
     /**
      * Constant defining minimum allowed tolerance.
      */
-    public static final double MIN_TOLERANCE = 0.0;
-
-    /**
-     * Tolerance value. The algorithm will iterate until the result converges
-     * below this value of accuracy or until the maximum number of iterations is
-     * achieved (and in such case, convergence will be assumed to have failed).
-     */
-    private double tolerance;
+    public static final double MIN_TOLERANCE = ToleranceBracketedSingleRootEstimator.MIN_TOLERANCE;
 
     /**
      * Empty constructor.
      */
     public BrentSingleRootEstimator() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
     }
 
     /**
@@ -77,56 +69,7 @@ public class BrentSingleRootEstimator extends BracketedSingleRootEstimator {
     public BrentSingleRootEstimator(
             final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
             final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
-        super(listener, minEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Returns tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * the tolerance value.
-     *
-     * @return Tolerance value.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Internal method to set tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * provided tolerance value.
-     * This method does not check whether this instance is locked or not.
-     *
-     * @param tolerance Tolerance value.
-     * @throws IllegalArgumentException Raised if provided tolerance value is
-     *                                  negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
-    }
-
-    /**
-     * Sets tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * provided tolerance value.
-     *
-     * @param tolerance Tolerance value.
-     * @throws LockedException          Raised if this instance is locked.
-     * @throws IllegalArgumentException Raised if provided tolerance value is
-     *                                  negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
+        super(listener, minEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -142,20 +85,12 @@ public class BrentSingleRootEstimator extends BracketedSingleRootEstimator {
      *                                 numerical instability or convergence problems, or no roots are found).
      */
     @Override
-    @SuppressWarnings("Duplicates")
     public void estimate() throws LockedException, NotReadyException, RootEstimationException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
 
         final var x1 = minEvalPoint;
         final var x2 = maxEvalPoint;
-        final var tol = tolerance;
+        final var tol = getTolerance();
         var a = x1;
         var b = x2;
         var c = x2;
@@ -197,8 +132,8 @@ public class BrentSingleRootEstimator extends BracketedSingleRootEstimator {
                 fb = fc;
                 fc = fa;
             }
-            tol1 = 2.0 * EPS * Math.abs(b) + 0.5 * tol;
-            xm = 0.5 * (c - b);
+            tol1 = 2.0 * EPS * Math.abs(b) + RootsConstants.HALF * tol;
+            xm = RootsConstants.HALF * (c - b);
             if (Math.abs(xm) <= tol1 || fb == 0.0) {
                 // root found
                 root = b;

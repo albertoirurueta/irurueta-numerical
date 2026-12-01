@@ -69,8 +69,12 @@ public class LaguerrePolynomialRootsEstimator extends PolynomialRootsEstimator {
     /**
      * Array containing values for Laguerre method.
      */
-    private static final double[] FRAC =
-            {0.0, 0.5, 0.25, 0.75, 0.13, 0.38, 0.62, 0.88, 1.0};
+    private static final double[] FRAC = {0.0, 0.5, 0.25, 0.75, 0.13, 0.38, 0.62, 0.88, 1.0};
+
+    /**
+     * Minus two.
+     */
+    private static final double MINUS_TWO = -2.0;
 
 
     /**
@@ -292,7 +296,7 @@ public class LaguerrePolynomialRootsEstimator extends PolynomialRootsEstimator {
             g = d.divideAndReturnNew(b);
             g2 = g.powAndReturnNew(2.0);
             f.divide(b, h);
-            h.multiplyByScalar(-2.0);
+            h.multiplyByScalar(MINUS_TWO);
             h.add(g2);
 
             h.multiplyByScalar(m, sq);

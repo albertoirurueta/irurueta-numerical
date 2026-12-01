@@ -16,7 +16,7 @@
 package com.irurueta.numerical.robust;
 
 /**
- * Listener to get data samples and residuals for MSAC method
+ * Listener to get data samples and residuals for MSAC method.
  *
  * @param <T> type of object to be estimated
  */

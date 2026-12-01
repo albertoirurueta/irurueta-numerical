@@ -29,7 +29,7 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  * This implementation is based on Numerical Recipes 3rd ed. Section 9.2, page
  * 449
  */
-public class SecantSingleRootEstimator extends BracketedSingleRootEstimator {
+public class SecantSingleRootEstimator extends ToleranceBracketedSingleRootEstimator {
 
     /**
      * Maximum number of iterations.
@@ -39,26 +39,18 @@ public class SecantSingleRootEstimator extends BracketedSingleRootEstimator {
     /**
      * Constant defining default accuracy of the estimated root.
      */
-    public static final double DEFAULT_TOLERANCE = 1e-6;
+    public static final double DEFAULT_TOLERANCE = ToleranceBracketedSingleRootEstimator.DEFAULT_TOLERANCE;
 
     /**
      * Constant defining minimum allowed tolerance.
      */
-    public static final double MIN_TOLERANCE = 0.0;
-
-    /**
-     * Tolerance value. The algorithm will iterate until the result converges
-     * below this value of accuracy or until the maximum number of iterations is
-     * achieved (and in such case, convergence will be assumed to have failed).
-     */
-    private double tolerance;
+    public static final double MIN_TOLERANCE = ToleranceBracketedSingleRootEstimator.MIN_TOLERANCE;
 
     /**
      * Empty constructor.
      */
     public SecantSingleRootEstimator() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
     }
 
     /**
@@ -78,38 +70,7 @@ public class SecantSingleRootEstimator extends BracketedSingleRootEstimator {
     public SecantSingleRootEstimator(
             final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
             final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
-        super(listener, minEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Returns tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * the tolerance value.
-     *
-     * @return Tolerance value.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Sets tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * provided tolerance value.
-     *
-     * @param tolerance Tolerance value.
-     * @throws LockedException          Raised if this instance is locked.
-     * @throws IllegalArgumentException Raised if provided tolerance value is
-     *                                  negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
+        super(listener, minEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -126,20 +87,13 @@ public class SecantSingleRootEstimator extends BracketedSingleRootEstimator {
      */
     @Override
     public void estimate() throws LockedException, NotReadyException, RootEstimationException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
         rootAvailable = false;
 
         try {
             final var x1 = minEvalPoint;
             final var x2 = maxEvalPoint;
-            final var xacc = tolerance;
+            final var xacc = getTolerance();
             double xl;
             double rts;
             var fl = listener.evaluate(x1);
@@ -195,21 +149,4 @@ public class SecantSingleRootEstimator extends BracketedSingleRootEstimator {
         return isListenerAvailable() && isBracketAvailable();
     }
 
-    /**
-     * Internal method to set tolerance value.
-     * Tolerance is the accuracy to be achieved when estimating a root.
-     * If a root is found by this class, it is ensured to have an accuracy below
-     * provided tolerance value.
-     * This method does not check whether this instance is locked or not.
-     *
-     * @param tolerance Tolerance value.
-     * @throws IllegalArgumentException Raised if provided tolerance value is
-     *                                  negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
-    }
 }

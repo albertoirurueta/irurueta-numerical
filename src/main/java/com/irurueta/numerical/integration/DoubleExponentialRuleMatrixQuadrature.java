@@ -203,9 +203,9 @@ public class DoubleExponentialRuleMatrixQuadrature extends MatrixQuadrature {
             int j;
             n++;
             if (n == 1) {
-                fact = 0.25;
+                fact = IntegrationConstants.QUARTER;
                 // s = hmax * 2.0 * (b - a) * fact * listener.evaluate(0.5 * (b + a), 0.5 * (b - a))
-                listener.evaluate(0.5 * (b + a), 0.5 * (b - a), tmpMid);
+                listener.evaluate(IntegrationConstants.HALF * (b + a), IntegrationConstants.HALF * (b - a), tmpMid);
                 s.copyFrom(tmpMid);
                 s.multiplyByScalar(hmax * 2.0 * (b - a) * fact);
                 result.copyFrom(s);
@@ -216,10 +216,10 @@ public class DoubleExponentialRuleMatrixQuadrature extends MatrixQuadrature {
 
                 // Twice the spacing of the points to be added
                 twoh = hmax / it;
-                t = 0.5 * twoh;
+                t = IntegrationConstants.HALF * twoh;
                 sum.initialize(0.0);
                 for (j = 0; j < it; j++) {
-                    q = Math.exp(-2.0 * Math.sinh(t));
+                    q = Math.exp(IntegrationConstants.MINUS_TWO * Math.sinh(t));
                     del = (b - a) * q / (1.0 + q);
                     final var value = 1.0 + q;
                     fact = q / (value * value) * Math.cosh(t);
@@ -235,7 +235,7 @@ public class DoubleExponentialRuleMatrixQuadrature extends MatrixQuadrature {
                 // Replace s by its refined value and return.
                 // s = 0.5 * s + (b - a) * twoh * sum
                 sum.multiplyByScalar((b - a) * twoh);
-                s.multiplyByScalar(0.5);
+                s.multiplyByScalar(IntegrationConstants.HALF);
                 s.add(sum);
                 result.copyFrom(s);
             }

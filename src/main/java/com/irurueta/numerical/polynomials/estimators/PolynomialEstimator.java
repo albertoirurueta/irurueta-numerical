@@ -30,7 +30,7 @@ import java.util.List;
 public abstract class PolynomialEstimator {
 
     /**
-     * Minimum allowed degree to be estimated
+     * Minimum allowed degree to be estimated.
      */
     public static final int MIN_DEGREE = 1;
 
@@ -204,20 +204,20 @@ public abstract class PolynomialEstimator {
      * evaluations and their corresponding point of evaluation used to determine
      * a polynomial of specified degree.
      *
-     * @param degree      degree of polynomial to be estimated.
-     * @param evaluations collection of polynomial evaluations.
+     * @param newDegree      degree of polynomial to be estimated.
+     * @param newEvaluations collection of polynomial evaluations.
      * @throws IllegalArgumentException if provided degree is less than 1.
      * @throws LockedException          if this instance is locked.
      */
     public void setDegreeAndEvaluations(
-            final int degree, final List<PolynomialEvaluation> evaluations) throws LockedException {
-        setDegree(degree);
-        setEvaluations(evaluations);
+            final int newDegree, final List<PolynomialEvaluation> newEvaluations) throws LockedException {
+        setDegree(newDegree);
+        setEvaluations(newEvaluations);
     }
 
     /**
      * Determines whether estimation is ready to start with the given data
-     * and required degree of polynomial to be estimated
+     * and required degree of polynomial to be estimated.
      *
      * @return true if estimator is ready, false otherwise.
      */
@@ -753,13 +753,13 @@ public abstract class PolynomialEstimator {
     /**
      * Internal method to set degree of polynomial to be estimated.
      *
-     * @param degree degree of polynomial to be estimated.
+     * @param newDegree degree of polynomial to be estimated.
      * @throws IllegalArgumentException if provided degree is less than 1.
      */
-    private void internalSetDegree(final int degree) {
-        if (degree < MIN_DEGREE) {
-            throw new IllegalArgumentException("degree must be at least 1");
+    private void internalSetDegree(final int newDegree) {
+        if (newDegree < MIN_DEGREE) {
+            throw new IllegalArgumentException("newDegree must be at least 1");
         }
-        this.degree = degree;
+        this.degree = newDegree;
     }
 }

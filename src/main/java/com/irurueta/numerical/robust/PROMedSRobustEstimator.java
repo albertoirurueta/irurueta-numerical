@@ -49,33 +49,33 @@ import java.util.BitSet;
  * @param <T> type of object to be estimated.
  */
 @SuppressWarnings("Duplicates")
-public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
+public class PROMedSRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
     /**
      * Constant defining default confidence of the estimated result, which is
      * 99%. This means that with a probability of 99% estimation will be
      * accurate because chosen sub-samples will be inliers.
      */
-    public static final double DEFAULT_CONFIDENCE = 0.99;
+    public static final double DEFAULT_CONFIDENCE = ConfidenceRobustEstimator.DEFAULT_CONFIDENCE;
 
     /**
      * Default maximum allowed number of iterations.
      */
-    public static final int DEFAULT_MAX_ITERATIONS = 5000;
+    public static final int DEFAULT_MAX_ITERATIONS = ConfidenceRobustEstimator.DEFAULT_MAX_ITERATIONS;
 
     /**
      * Minimum allowed confidence value.
      */
-    public static final double MIN_CONFIDENCE = 0.0;
+    public static final double MIN_CONFIDENCE = ConfidenceRobustEstimator.MIN_CONFIDENCE;
 
     /**
      * Maximum allowed confidence value.
      */
-    public static final double MAX_CONFIDENCE = 1.0;
+    public static final double MAX_CONFIDENCE = ConfidenceRobustEstimator.MAX_CONFIDENCE;
 
     /**
      * Minimum allowed number of iterations.
      */
-    public static final int MIN_ITERATIONS = 1;
+    public static final int MIN_ITERATIONS = ConfidenceRobustEstimator.MIN_ITERATIONS;
 
     /**
      * Indicates whether the algorithm must stop prematurely when dynamically
@@ -95,36 +95,37 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
      * Default maximum allowed outliers proportion in the input data. This is
      * used do determine the number of required iterations.
      */
-    public static final double DEFAULT_MAX_OUTLIERS_PROPORTION = 0.8;
+    public static final double DEFAULT_MAX_OUTLIERS_PROPORTION =
+            ProgressiveRobustEstimator.DEFAULT_MAX_OUTLIERS_PROPORTION;
 
     /**
      * Minimum allowed value for maximum allowed outliers proportion in the
      * input data.
      */
-    public static final double MIN_MAX_OUTLIERS_PROPORTION = 0.0;
+    public static final double MIN_MAX_OUTLIERS_PROPORTION = ProgressiveRobustEstimator.MIN_MAX_OUTLIERS_PROPORTION;
 
     /**
      * Maximum allowed value for maximum allowed outliers proportion in the
      * input data.
      */
-    public static final double MAX_MAX_OUTLIERS_PROPORTION = 1.0;
+    public static final double MAX_MAX_OUTLIERS_PROPORTION = ProgressiveRobustEstimator.MAX_MAX_OUTLIERS_PROPORTION;
 
     /**
      * Defines the default value for the maximum probability that a solution
      * with more than inliersNStar in U_nStar exist and was not found after k
      * samples.
      */
-    public static final double DEFAULT_ETA0 = 0.05;
+    public static final double DEFAULT_ETA0 = ProgressiveRobustEstimator.DEFAULT_ETA0;
 
     /**
      * Minimum allowed value for eta0.
      */
-    public static final double MIN_ETA0 = 0.0;
+    public static final double MIN_ETA0 = ProgressiveRobustEstimator.MIN_ETA0;
 
     /**
      * Maximum allowed value for eta0.
      */
-    public static final double MAX_ETA0 = 1.0;
+    public static final double MAX_ETA0 = ProgressiveRobustEstimator.MAX_ETA0;
 
     /**
      * Defines the default value for beta, which is the probability that a
@@ -134,17 +135,17 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
      * 1.96*s*2 for epipolar geometry (s is the detection noise), and the total
      * surface is the surface of the image.
      */
-    public static final double DEFAULT_BETA = 0.01;
+    public static final double DEFAULT_BETA = ProgressiveRobustEstimator.DEFAULT_BETA;
 
     /**
      * Minimum allowed value for beta.
      */
-    public static final double MIN_BETA = 0.0;
+    public static final double MIN_BETA = ProgressiveRobustEstimator.MIN_BETA;
 
     /**
      * Maximum allowed value for beta.
      */
-    public static final double MAX_BETA = 1.0;
+    public static final double MAX_BETA = ProgressiveRobustEstimator.MAX_BETA;
 
     /**
      * Default factor to normalize threshold to determine inliers. This factor
@@ -172,67 +173,12 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
      * Constant to estimate standard deviation of residuals based on their
      * median.
      */
-    public static final double STD_CONSTANT = 1.4826;
+    public static final double STD_CONSTANT = RobustEstimatorUtils.STD_CONSTANT;
 
     /**
      * Chi squared.
      */
-    public static final double CHI_SQUARED = 2.706;
-
-    /**
-     * Amount of confidence expressed as a value between 0 and 1.0 (which is
-     * equivalent to 100%). The amount of confidence indicates the probability
-     * that the estimated result is correct. Usually this value will be close
-     * to 1.0, but not exactly 1.0.
-     */
-    private double confidence;
-
-    /**
-     * Maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     */
-    private int maxIterations;
-
-    /**
-     * In this implementation, PROSAC won't stop before having reached the
-     * corresponding inliers rate on the complete data set.
-     * Maximum allowed outliers proportion in the input data: used to compute
-     * nIters (can be as high as 0.95).
-     */
-    private double maxOutliersProportion;
-
-    /**
-     * eta0 is the maximum probability that a solution with more than
-     * inliersNStar inliers in U_nStar exists and was not found after k
-     * samples (typically set to 5%).
-     */
-    private double eta0;
-
-    /**
-     * beta is the probability that a match is declared inlier by mistake,
-     * i.e. the ratio of the "inlier" surface by the total surface. The
-     * inlier surface is a disc with radius 1.96s for homography/displacement
-     * computation, or a band with width 1.96s*2 for epipolar geometry (s is
-     * the detection noise), and the total surface is the surface of the image
-     * YOU MUST ADJUST THIS VALUE, DEPENDING ON YOUR PROBLEM!.
-     */
-    private double beta;
-
-    /**
-     * Instance in charge of picking random subsets of samples.
-     */
-    private SubsetSelector subsetSelector;
-
-    /**
-     * Number of iterations to be done to obtain required confidence.
-     */
-    private int iters;
-
-    /**
-     * Best solution that has been found so far during an estimation.
-     */
-    private T bestResult;
+    public static final double CHI_SQUARED = RobustEstimatorUtils.CHI_SQUARED;
 
     /**
      * Data related to inliers found for best result.
@@ -272,13 +218,6 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
      */
     public PROMedSRobustEstimator() {
         super();
-        confidence = DEFAULT_CONFIDENCE;
-        maxIterations = DEFAULT_MAX_ITERATIONS;
-        maxOutliersProportion = DEFAULT_MAX_OUTLIERS_PROPORTION;
-        eta0 = DEFAULT_ETA0;
-        beta = DEFAULT_BETA;
-        iters = maxIterations;
-        bestResult = null;
         bestInliersData = null;
         stopThresholdEnabled = DEFAULT_STOP_THRESHOLD_ENABLED;
         inlierFactor = DEFAULT_INLIER_FACTOR;
@@ -294,82 +233,10 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
      */
     public PROMedSRobustEstimator(final PROMedSRobustEstimatorListener<T> listener) {
         super(listener);
-        confidence = DEFAULT_CONFIDENCE;
-        maxIterations = DEFAULT_MAX_ITERATIONS;
-        maxOutliersProportion = DEFAULT_MAX_OUTLIERS_PROPORTION;
-        eta0 = DEFAULT_ETA0;
-        beta = DEFAULT_BETA;
-        iters = maxIterations;
-        bestResult = null;
         bestInliersData = null;
         stopThresholdEnabled = DEFAULT_STOP_THRESHOLD_ENABLED;
         inlierFactor = DEFAULT_INLIER_FACTOR;
         useInlierThresholds = DEFAULT_USE_INLIER_THRESHOLD;
-    }
-
-    /**
-     * Returns amount of confidence expressed as a value between 0 and 1.0
-     * (which is equivalent to 100%). The amount of confidence indicates the
-     * probability that the estimated result is correct. Usually this value will
-     * be close to 1.0, but not exactly 1.0.
-     *
-     * @return amount of confidence as a value between 0.0 and 1.0.
-     */
-    public double getConfidence() {
-        return confidence;
-    }
-
-    /**
-     * Sets amount of confidence expressed as a value between 0 and 1.0 (which
-     * is equivalent to 100%). The amount of confidence indicates the
-     * probability that the estimated result is correct. Usually this value will
-     * be close to 1.0, but not exactly 1.0.
-     *
-     * @param confidence confidence to be set as a value between 0.0 and 1.0.
-     * @throws IllegalArgumentException if provided value is not between 0.0 and
-     *                                  1.0.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setConfidence(final double confidence) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (confidence < MIN_CONFIDENCE || confidence > MAX_CONFIDENCE) {
-            throw new IllegalArgumentException();
-        }
-        this.confidence = confidence;
-    }
-
-    /**
-     * Maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     *
-     * @return maximum allowed number of iterations.
-     */
-    public int getMaxIterations() {
-        return maxIterations;
-    }
-
-    /**
-     * Sets maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     *
-     * @param maxIterations maximum allowed number of iterations to be set.
-     * @throws IllegalArgumentException if provided value is less than 1.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setMaxIterations(final int maxIterations) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (maxIterations < MIN_ITERATIONS) {
-            throw new IllegalArgumentException();
-        }
-        this.maxIterations = maxIterations;
     }
 
     /**
@@ -477,138 +344,6 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
     }
 
     /**
-     * Returns maximum allowed outliers proportion in the input data. This is
-     * used to compute number of iterations to be done (nIters). It typically
-     * can be as high as 0.95. Higher values, up to 1 are possible but not
-     * recommended.
-     * In this implementation, PROSAC won't stop before having reached the
-     * corresponding inliers rate on the complete data set.
-     *
-     * @return maximum allowed outliers proportion in the input data.
-     */
-    public double getMaxOutliersProportion() {
-        return maxOutliersProportion;
-    }
-
-    /**
-     * Sets maximum allowed outliers proportion in the input data. This is used
-     * to compute number of iterations to be done (nIters). It typically can be
-     * as high as 0.95. Higher values, up to 1 are possible but not recommended.
-     * In this implementation, PROSAC won't stop before having reached the
-     * corresponding inliers rate on the complete data set.
-     *
-     * @param maxOutliersProportion maximum allowed outliers proportion in the
-     *                              input data.
-     * @throws IllegalArgumentException if provided value is less than 0.0 or
-     *                                  greater than 1.0.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setMaxOutliersProportion(final double maxOutliersProportion) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (maxOutliersProportion < MIN_MAX_OUTLIERS_PROPORTION
-                || maxOutliersProportion > MAX_MAX_OUTLIERS_PROPORTION) {
-            throw new IllegalArgumentException();
-        }
-
-        this.maxOutliersProportion = maxOutliersProportion;
-    }
-
-    /**
-     * Return eta0, which is the maximum probability that a solution with more
-     * than inliersNStar inliers in U_nStar exists and was not found after k
-     * samples (typically set to 5%).
-     *
-     * @return eta0 value.
-     */
-    public double getEta0() {
-        return eta0;
-    }
-
-    /**
-     * Sets eta0, which is the maximum probability that a solution with more
-     * than inliersNStar inliers in U_nStar exists and was not found after k
-     * samples (typically set to 5%).
-     *
-     * @param eta0 eta0 value to be set.
-     * @throws IllegalArgumentException if provided value is less than 0.0 or
-     *                                  greater than 1.0.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setEta0(final double eta0) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (eta0 < MIN_ETA0 || eta0 > MAX_ETA0) {
-            throw new IllegalArgumentException();
-        }
-
-        this.eta0 = eta0;
-    }
-
-    /**
-     * Returns beta, which is the probability that a match is declared inlier by
-     * mistake, i.e. the ratio of the "inlier" surface by the total surface. The
-     * inlier surface is a disc with radius 1.96s for homography/displacement
-     * computation, or a band with width 1.96s*2 for epipolar geometry (s is
-     * the detection noise), and the total surface is the surface of the image
-     * YOU MUST ADJUST THIS VALUE, DEPENDING ON YOUR PROBLEM!
-     *
-     * @return beta value.
-     */
-    public double getBeta() {
-        return beta;
-    }
-
-    /**
-     * Sets beta, which is the probability that a match is declared inlier by
-     * mistake, i.e. the ratio of the "inlier" surface by the total surface. The
-     * inlier surface is a disc with radius 1.96s for homography/displacement
-     * computation, or a band with width 1.96s*2 for epipolar geometry (s is
-     * the detection noise), and the total surface is the surface of the image
-     * YOU MUST ADJUST THIS VALUE, DEPENDING ON YOUR PROBLEM!
-     *
-     * @param beta beta value to be set.
-     * @throws IllegalArgumentException if provided value is less than 0.0 or
-     *                                  greater than 1.0.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setBeta(final double beta) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (beta < MIN_BETA || beta > MAX_BETA) {
-            throw new IllegalArgumentException();
-        }
-
-        this.beta = beta;
-    }
-
-    /**
-     * Returns number of iterations to be done to obtain required confidence.
-     * This does not need to be equal to the actual number of iterations the
-     * algorithm finally required to obtain a solution.
-     *
-     * @return number of iterations to be done to obtain required confidence.
-     */
-    public int getNIters() {
-        return iters;
-    }
-
-    /**
-     * Returns best solution that has been found so far during an estimation.
-     *
-     * @return best solution that has been found so far during an estimation.
-     */
-    public T getBestResult() {
-        return bestResult;
-    }
-
-    /**
      * Returns data related to inliers found for best result.
      *
      * @return data related to inliers found for best result.
@@ -651,6 +386,11 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
 
         try {
             var listener = (PROMedSRobustEstimatorListener<T>) this.listener;
+            final var confidence = getConfidence();
+            final var maxIterations = getMaxIterations();
+            final var maxOutliersProportion = getMaxOutliersProportion();
+            final var eta0 = getEta0();
+            final var beta = getBeta();
 
             locked = true;
 
@@ -672,14 +412,13 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
             }
             // obtain indices referring to original samples position after sorting
             // quality scores in descending order
-            final var sortedIndices = computeSortedQualityIndices(listener.getQualityScores());
+            final var sortedIndices = RobustEstimatorUtils.computeSortedQualityIndices(listener.getQualityScores());
 
             // reusable list that will contain preliminary solutions on each
             // iteration
             final var iterResults = new ArrayList<T>();
-            bestResult = null;
+            setBestResult(null);
             var previousProgress = 0.0f;
-            float progress;
             // subset indices obtained from a subset selector
             final var subsetIndices = new int[subsetSize];
             final var residualsTemp = new double[totalSamples];
@@ -690,14 +429,14 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
             final var inliers = new BitSet(totalSamples);
 
             // T_N
-            iters = Math.min(computeIterations(1.0 - maxOutliersProportion, subsetSize, confidence),
+            final var iters = Math.min(
+                    RobustEstimatorUtils.computeIterations(1.0 - maxOutliersProportion, subsetSize, confidence),
                     maxIterations);
+            setNIters(iters);
 
-            // termination length
-            var sampleSizeStar = totalSamples;
-            // number of inliers found within the first
-            // nStar data points
-            var inliersNStar = 0;
+            // termination state (termination length, number of inliers within it and
+            // number of samples to draw to reach the maximality constraint)
+            final var termination = new ProgressiveTermination(totalSamples, iters);
             // best number of inliers found so far
             // (store the model that goes with it)
             var inliersBest = -1;
@@ -714,25 +453,20 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
             double tn = iters;
             // integer version of Tn
             var tnPrime = 1;
-            // number of samples to draw to reach the
-            // maximality constraint
-            var kNStar = iters;
 
             // initialize Tn
             for (var i = 0; i < subsetSize; i++) {
                 tn *= (double) (sampleSize - i) / (double) (totalSamples - i);
             }
 
-            if (subsetSelector == null) {
-                // create new subset selector
-                subsetSelector = SubsetSelector.create(totalSamples);
-            } else {
-                // set number of samples to current subset selector
-                subsetSelector.setNumSamples(totalSamples);
-            }
+            prepareSubsetSelector(totalSamples);
+            final var subsetSelector = getSubsetSelector();
 
             // data related to inliers
             var inliersData = new PROMedSInliersData(totalSamples);
+            // settings used to determine inliers
+            final var inlierSettings = new InlierSettings(subsetSize, inlierFactor, useInlierThresholds,
+                    inlierThreshold);
             // sorter to compute medians
             final var sorter = Sorter.<Double>create();
 
@@ -743,15 +477,7 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
             // iterate until the expected number of inliers or the estimated
             // number of iterations is reached
             while (continueIteration) {
-                if (kNStar > 0) {
-                    progress = Math.min((float) currentIter / (float) kNStar, 1.0f);
-                } else {
-                    progress = 1.0f;
-                }
-                if (progress - previousProgress > progressDelta) {
-                    previousProgress = progress;
-                    listener.onEstimateProgressChange(this, progress);
-                }
+                previousProgress = notifyProgress(listener, currentIter, termination.getKNStar(), previousProgress);
                 currentIter++;
 
                 // choice of the hypothesis generation set
@@ -759,7 +485,7 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
                 // The growth function is defined as
                 // g(t) = min{n : TnPrime > t} where n is sampleSize
                 // Thus sampleSize should be incremented if currentIter > TnPrime
-                if ((currentIter > tnPrime) && (sampleSize < sampleSizeStar)) {
+                if ((currentIter > tnPrime) && (sampleSize < termination.getSampleSizeStar())) {
                     final var TnPlus1 = tn * (sampleSize + 1) / (sampleSize + 1 - subsetSize);
                     sampleSize++;
                     tnPrime += (int) Math.ceil(TnPlus1 - tn);
@@ -781,7 +507,7 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
                             subsetIndices);
                 }
 
-                transformIndices(subsetIndices, sortedIndices, transformedSubsetIndices);
+                RobustEstimatorUtils.transformIndices(subsetIndices, sortedIndices, transformedSubsetIndices);
 
                 // clear list of preliminary solutions before calling listener
                 iterResults.clear();
@@ -796,15 +522,15 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
                 improved = false;
                 for (final var iterResult : iterResults) {
                     // compute inliers
-                    computeInliers(iterResult, subsetSize, inlierFactor, useInlierThresholds, inlierThreshold,
-                            residualsTemp, listener, sorter, inliersData);
+                    computeInliers(iterResult, inlierSettings, residualsTemp, listener, sorter,
+                            inliersData);
                     inliersCurrent = inliersData.getNumInliers();
 
                     if (inliersData.isMedianResidualImproved()) {
                         improved = true;
 
                         // keep current solution
-                        bestResult = iterResult;
+                        setBestResult(iterResult);
 
                         // update estimated thresholds to be used as stop
                         // criterion
@@ -815,93 +541,16 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
                         // update best number of inliers
                         inliersBest = inliersCurrent;
                         // keep current solution
-                        bestResult = iterResult;
+                        setBestResult(iterResult);
 
-                        keepInliersData(inliersData, totalSamples);
+                        keepInliersData(inliersData);
                         // create new instance after keeping inlier data
                         inliersData = inliersData.createCopy();
 
-                        // select new termination length sampleSizeStar if possible
-                        // only when a new sample is better than the others found
-                        // so far
-
-                        // best value found so far in terms of inliers ratio
-                        var sampleSizeBest = totalSamples;
-                        var inliersSampleSizeBest = inliersCurrent;
-                        // test value for the termination length
-                        int sampleSizeTest;
-                        // number of inliers for that test value
-                        int inliersSampleSizeTest;
-                        var epsilonSampleSizeBest = (double) inliersSampleSizeBest / (double) sampleSizeBest;
-
-                        for (sampleSizeTest = totalSamples, inliersSampleSizeTest = inliersCurrent;
-                             sampleSizeTest > subsetSize; sampleSizeTest--) {
-                            // Loop invariants:
-                            // - inliersSampleSizeTest is the number of inliers
-                            //   for the sampleSizeTest first correspondences
-                            // - sampleSizeBest is the value between
-                            //   sampleSizeTest+1 and totalSamples that maximizes
-                            //   the ratio inliersSampleSizeBest/sampleSizeBest
-
-                            // - Non-randomness: In >= imin(n*)
-                            // - Maximality: the number of samples that were drawn
-                            //   so far must be enough so that the probability of
-                            //   having missed a set of inliers is below eta=0.01.
-                            //   This is the classical RANSAC termination criterion,
-                            //   except that it takes into account only the
-                            //   sampleSize first samples (not the total number
-                            //   of samples)
-                            //   kNStar = log(eta0) / log(1 - (inliersNStar/
-                            //   sampleSizeStar)^subsetSize
-                            //   We have to minimize kNStar, e.g. maximize
-                            //   inliersNStar/sampleSizeStar, a straightforward
-                            //   implementation would use the following test:
-                            //   if(inliersSampleSizeTest > epsilonSampleSizeBest *
-                            //   sampleSizeTest){ ... blah blah blah
-                            //   However, since In is binomial, and in the case of
-                            //   evenly distributed inliers, a better test would be
-                            //   to reduce sampleSizeStar only if there's a
-                            //   significant improvement in epsilon. Thus, we use a
-                            //   Chi-squared test (P=0.10), together with the normal
-                            //   approximation to the binomial (mu =
-                            //   epsilonSampleSizeStart * sampleSizeTest, sigma =
-                            //   sqrt(sampleSizeTest * epsilonSampleSizeStar * (1 -
-                            //   epsilonSampleSizeStar))).
-                            //   There is a significant difference between the two
-                            //   tests (e.g. with the computeInliers function
-                            //   provided)
-                            //   We do the cheap test first, and the expensive test
-                            //   only if the cheap one passes
-                            if ((inliersSampleSizeTest * sampleSizeBest > inliersSampleSizeBest * sampleSizeTest)
-                                    && (inliersSampleSizeTest > epsilonSampleSizeBest * sampleSizeTest
-                                    + Math.sqrt(sampleSizeTest * epsilonSampleSizeBest
-                                    * (1.0 - epsilonSampleSizeBest) * CHI_SQUARED))) {
-
-                                if (inliersSampleSizeTest < imin(subsetSize, sampleSizeTest, beta)) {
-                                    // equation not satisfied, no need to test for
-                                    // smaller sampleSizeTest values anyway
-
-                                    // jump out of the for sampleSizeTest loop
-                                    break;
-                                }
-                                sampleSizeBest = sampleSizeTest;
-                                inliersSampleSizeBest = inliersSampleSizeTest;
-                                epsilonSampleSizeBest = (double) inliersSampleSizeBest / (double) sampleSizeBest;
-                            }
-
-                            // prepare for next loop iteration
-                            inliersSampleSizeTest -= inliers.get(sortedIndices[sampleSizeTest - 1]) ? 1 : 0;
-                        }
-
-                        // is the best one we found even better than sampleSizeStar?
-                        if (inliersSampleSizeBest * sampleSizeStar > inliersNStar * sampleSizeBest) {
-
-                            // update all values
-                            sampleSizeStar = sampleSizeBest;
-                            inliersNStar = inliersSampleSizeBest;
-                            kNStar = computeIterations((double) inliersNStar
-                                            / (double) sampleSizeStar, subsetSize, 1.0 - eta0);
-                        }
+                        // select new termination length if possible only when a new
+                        // sample is better than the others found so far
+                        termination.update(
+                                totalSamples, subsetSize, inliersCurrent, inliers, sortedIndices, beta, eta0);
                     }
                 }
 
@@ -915,7 +564,7 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
                 }
 
                 if (!improved) {
-                    continueIteration &= ((inliersBest < inliersMin) || (currentIter < kNStar))
+                    continueIteration &= ((inliersBest < inliersMin) || (currentIter < termination.getKNStar()))
                             && (currentIter < iters);
                 }
 
@@ -923,6 +572,7 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
             }
 
             // no solution could be found after completing all iterations
+            final var bestResult = getBestResult();
             if (bestResult == null) {
                 throw new RobustEstimatorException();
             }
@@ -958,37 +608,12 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
     }
 
     /**
-     * Transforms indices picked by the subset selector into the indices where
-     * samples are actually localed by taking into account their original
-     * position before sorting quality scores.
-     *
-     * @param subsetIndices            indices picked by the subset selector. These are
-     *                                 positions after sorting. Must have the subset length.
-     * @param sortedIndices            indices relating sorted positions to their original
-     *                                 positions. Each position i-th in the array refers to the original
-     *                                 position before sorting. Must have the number of samples length.
-     * @param transformedSubsetIndices array where result is stored. Must have
-     *                                 the subset length.
-     */
-    private static void transformIndices(
-            final int[] subsetIndices, final int[] sortedIndices, final int[] transformedSubsetIndices) {
-        final var length = transformedSubsetIndices.length;
-        for (var i = 0; i < length; i++) {
-            transformedSubsetIndices[i] = sortedIndices[subsetIndices[i]];
-        }
-    }
-
-    /**
      * Computes inliers data for current iteration.
      *
      * @param <T>                 type of result to be estimated.
      * @param iterResult          result to be tested on current iteration.
-     * @param subsetSize          subset sample size to be picked on each iteration.
-     * @param inlierFactor        factor to adjust threshold to determine whether
-     *                            samples are inliers or not.
-     * @param useInlierThresholds true to use thresholds to determine inliers,
-     *                            false otherwise.
-     * @param inlierThreshold     threshold to determine which samples are inliers.
+     * @param settings            settings used to determine inliers (subset size, inlier
+     *                            factor and thresholds).
      * @param residualsTemp       temporal array to store residuals, since median
      *                            computation requires modifying the original array.
      * @param listener            listener to obtain residuals for samples.
@@ -996,9 +621,14 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
      * @param inliersData         inliers data to be reused on each iteration
      */
     private static <T> void computeInliers(
-            final T iterResult, final int subsetSize, final double inlierFactor, final boolean useInlierThresholds,
-            final double inlierThreshold, final double[] residualsTemp, final LMedSRobustEstimatorListener<T> listener,
-            final Sorter<Double> sorter, final PROMedSInliersData inliersData) {
+            final T iterResult, final InlierSettings settings, final double[] residualsTemp,
+            final LMedSRobustEstimatorListener<T> listener, final Sorter<Double> sorter,
+            final PROMedSInliersData inliersData) {
+
+        final var subsetSize = settings.subsetSize;
+        final var inlierFactor = settings.inlierFactor;
+        final var useInlierThresholds = settings.useInlierThresholds;
+        final var inlierThreshold = settings.inlierThreshold;
 
         final var residuals = inliersData.getResiduals();
         final var lmedsInliers = inliersData.getInliersLMedS();
@@ -1008,19 +638,16 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
 
         final var totalSamples = residuals.length;
 
-        for (var i = 0; i < totalSamples; i++) {
-            residuals[i] = Math.abs(listener.computeResidual(iterResult, i));
-        }
+        RobustEstimatorUtils.computeAbsoluteResiduals(iterResult, listener, residuals);
 
-        System.arraycopy(residuals, 0, residualsTemp, 0, residuals.length);
-        final var medianResidual = sorter.median(residualsTemp);
+        final var medianResidual = RobustEstimatorUtils.median(residuals, residualsTemp, sorter);
         if (medianResidual < bestMedianResidual) {
             bestMedianResidual = medianResidual;
             medianResidualImproved = true;
         }
 
-        final var standardDeviation = STD_CONSTANT * (1.0 + 5.0 / (totalSamples - subsetSize))
-                * Math.sqrt(medianResidual);
+        final var standardDeviation = RobustEstimatorUtils.standardDeviation(totalSamples, subsetSize,
+                medianResidual);
         final var normEstimatedThreshold = inlierFactor * medianResidual;
 
         // determine which points are inliers
@@ -1063,124 +690,21 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
         // store values in inliers data, only if residuals improve
         if (medianResidualImproved) {
             inliersData.update(bestMedianResidual, standardDeviation, lmedsInlierModelEnabled, residuals, numInliers,
-                    medianResidual, normEstimatedThreshold, true);
+                    medianResidual, normEstimatedThreshold);
         } else {
             inliersData.medianResidualImproved = false;
         }
     }
 
     /**
-     * Obtains indices of samples corresponding to samples ordered in descending
-     * quality scores.
+     * Keeps inliers data stored.
      *
-     * @param qualityScores quality scores associated to each sample to be used
-     *                      to obtain indices to sort samples in descending order of quality values.
-     * @return indices to sort samples in descending order of quality values.
-     * @throws SortingException if sorting fails.
+     * @param inliersData inliers data to be stored.
      */
-    private static int[] computeSortedQualityIndices(double[] qualityScores) throws SortingException {
-        final var sorter = Sorter.<Double>create();
-        final var qualityScoresCopy = Arrays.copyOf(qualityScores, qualityScores.length);
-        // this method modifies quality scores copy array because it gets sorted
-        // in ascending order. Indices contains indices of samples corresponding
-        // to quality scores ordered in ascending order
-        final var indices = sorter.sortWithIndices(qualityScoresCopy);
-
-        // reverse indices so we have indices of samples ordered in descending
-        // order of quality
-        reverse(indices);
-
-        return indices;
-    }
-
-    /**
-     * Reverses provided array.
-     *
-     * @param array array to be reversed.
-     */
-    private static void reverse(final int[] array) {
-        var length = array.length;
-        for (var i = 0; i < length / 2; i++) {
-            var temp = array[i];
-            var pos = length - 1 - i;
-            array[i] = array[pos];
-            array[pos] = temp;
-        }
-    }
-
-    /**
-     * Computes number of required iterations to achieve required confidence
-     * with current probability of inlier and sample subset size.
-     *
-     * @param probInlier probability of inlier.
-     * @param subsetSize sample subset size.
-     * @param confidence required confidence of result.
-     * @return number of required iterations.
-     */
-    private static int computeIterations(final double probInlier, final int subsetSize, final double confidence) {
-
-        // compute number of times the algorithm needs to be executed depending
-        // on number of inliers respect total points to achieve with probability
-        // confidence that we have all inliers and probability 1 - confidence
-        // that we have some outliers
-        final var probSubsetAllInliers = Math.pow(probInlier, subsetSize);
-        if (Math.abs(probSubsetAllInliers) < Double.MIN_VALUE || Double.isNaN(probSubsetAllInliers)) {
-            return Integer.MAX_VALUE;
-        } else {
-            final var logProbSomeOutliers = Math.log(1.0 - probSubsetAllInliers);
-            if (Math.abs(logProbSomeOutliers) < Double.MIN_VALUE || Double.isNaN(logProbSomeOutliers)) {
-                return Integer.MAX_VALUE;
-            } else {
-                return (int) Math.ceil(Math.abs(Math.log(1.0 - confidence) / logProbSomeOutliers));
-            }
-        }
-    }
-
-    /**
-     * Non randomness states that i-m (where i is the cardinal of the set of
-     * inliers for a wrong model) follows the binomial distribution B(n,beta).
-     * For n big enough, B(n,beta) approximates to normal distribution N(mu,
-     * sigma^2) by the central limit theorem, with mu = n*beta and sigma =
-     * sqrt(n*beta*(1 - beta)).
-     * Psi, the probability that In_star out of n_star data points are by chance
-     * inliers to an arbitrary incorrect model, is set to 0.05 (5%, as in the
-     * original paper), and you must change the Chi2 value if you chose a
-     * different value for psi.
-     *
-     * @param subsetSize sample subset size.
-     * @param sampleSize total number of samples.
-     * @param beta       beta value.
-     * @return i-m.
-     */
-    private static int imin(final int subsetSize, final int sampleSize, final double beta) {
-        final var mu = sampleSize * beta;
-        final var sigma = Math.sqrt(sampleSize * beta * (1.0 - beta));
-
-        return (int) Math.ceil(subsetSize + mu + sigma * Math.sqrt(CHI_SQUARED));
-    }
-
-    /**
-     * Keeps inliers data stored and initializes a new one with proper
-     * initial values.
-     *
-     * @param inliersData  inliers data to be stored.
-     * @param totalSamples total number of samples.
-     */
-    private void keepInliersData(PROMedSInliersData inliersData, final int totalSamples) {
+    private void keepInliersData(final PROMedSInliersData inliersData) {
         // keep the best inliers data corresponding to best solution,
         // in case it can be useful along with the result
         bestInliersData = inliersData;
-
-        // create new inliers data instance until a new best solution
-        // is found
-        final var bestMedianResidual = inliersData.getBestMedianResidual();
-        inliersData = new PROMedSInliersData(totalSamples);
-        // update the best median residual on new instance so that
-        // only better solutions that are found later can update
-        // inliers data
-        inliersData.update(bestMedianResidual, inliersData.getStandardDeviation(),
-                inliersData.isLMedSInlierModelEnabled(), inliersData.getResiduals(), inliersData.getNumInliers(),
-                bestMedianResidual, inliersData.getEstimatedThreshold(), false);
     }
 
     /**
@@ -1352,36 +876,74 @@ public class PROMedSRobustEstimator<T> extends RobustEstimator<T> {
         }
 
         /**
-         * Updates data contained in this instance.
+         * Updates data contained in this instance when median residual has improved.
          *
-         * @param bestMedianResidual      best median of error found so far taking
-         *                                into account all provided samples.
-         * @param standardDeviation       standard deviation of error among all
-         *                                provided samples respect to currently estimated result.
-         * @param lmedsInlierModelEnabled indicates whether the LMedS or MSAC
-         *                                inlier model is used.
-         * @param residuals               residuals obtained for each sample of data.
-         * @param numInliers              number of inliers found on current iteration.
-         * @param medianResidual          median of error found on current iteration
-         *                                among all provided samples.
-         * @param estimatedThreshold      estimated threshold to determine whether
-         *                                samples are inliers or not.
-         * @param medianResidualImproved  indicates whether median residual
-         *                                computed in current iteration has improved respect to previous
-         *                                iteration.
+         * @param newBestMedianResidual      best median of error found so far taking
+         *                                   into account all provided samples.
+         * @param newStandardDeviation       standard deviation of error among all
+         *                                   provided samples respect to currently estimated result.
+         * @param newLmedsInlierModelEnabled indicates whether the LMedS or MSAC
+         *                                   inlier model is used.
+         * @param residuals                  residuals obtained for each sample of data.
+         * @param numInliers                 number of inliers found on current iteration.
+         * @param newMedianResidual          median of error found on current iteration
+         *                                   among all provided samples.
+         * @param newEstimatedThreshold      estimated threshold to determine whether
+         *                                   samples are inliers or not.
          */
-        protected void update(
-                final double bestMedianResidual, final double standardDeviation, final boolean lmedsInlierModelEnabled,
-                final double[] residuals, final int numInliers, final double medianResidual,
-                final double estimatedThreshold, final boolean medianResidualImproved) {
-            this.bestMedianResidual = bestMedianResidual;
-            this.standardDeviation = standardDeviation;
-            this.lmedsInlierModelEnabled = lmedsInlierModelEnabled;
+        private void update(
+                final double newBestMedianResidual, final double newStandardDeviation,
+                final boolean newLmedsInlierModelEnabled, final double[] residuals, final int numInliers,
+                final double newMedianResidual, final double newEstimatedThreshold) {
+            this.bestMedianResidual = newBestMedianResidual;
+            this.standardDeviation = newStandardDeviation;
+            this.lmedsInlierModelEnabled = newLmedsInlierModelEnabled;
             this.residuals = residuals;
             this.numInliers = numInliers;
-            this.medianResidual = medianResidual;
-            this.estimatedThreshold = estimatedThreshold;
-            this.medianResidualImproved = medianResidualImproved;
+            this.medianResidual = newMedianResidual;
+            this.estimatedThreshold = newEstimatedThreshold;
+            this.medianResidualImproved = true;
+        }
+    }
+
+    /**
+     * Settings used to determine inliers on each iteration.
+     */
+    private static final class InlierSettings {
+        /**
+         * Subset sample size to be picked on each iteration.
+         */
+        private final int subsetSize;
+
+        /**
+         * Factor to adjust threshold to determine whether samples are inliers or not.
+         */
+        private final double inlierFactor;
+
+        /**
+         * True to use thresholds to determine inliers, false otherwise.
+         */
+        private final boolean useInlierThresholds;
+
+        /**
+         * Threshold to determine which samples are inliers.
+         */
+        private final double inlierThreshold;
+
+        /**
+         * Constructor.
+         *
+         * @param subsetSize          subset sample size to be picked on each iteration.
+         * @param inlierFactor        factor to adjust threshold to determine whether samples are inliers or not.
+         * @param useInlierThresholds true to use thresholds to determine inliers, false otherwise.
+         * @param inlierThreshold     threshold to determine which samples are inliers.
+         */
+        private InlierSettings(final int subsetSize, final double inlierFactor, final boolean useInlierThresholds,
+                               final double inlierThreshold) {
+            this.subsetSize = subsetSize;
+            this.inlierFactor = inlierFactor;
+            this.useInlierThresholds = useInlierThresholds;
+            this.inlierThreshold = inlierThreshold;
         }
     }
 

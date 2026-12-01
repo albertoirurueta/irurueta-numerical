@@ -25,5 +25,5 @@ public interface RadialBasisFunction {
      * @param r distance between two points.
      * @return result of evaluating RBF.
      */
-    double evaluate(final double r);
+    double evaluate(double r);
 }

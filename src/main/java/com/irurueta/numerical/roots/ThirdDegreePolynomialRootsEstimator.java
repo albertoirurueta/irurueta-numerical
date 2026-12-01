@@ -17,7 +17,6 @@ package com.irurueta.numerical.roots;
 
 import com.irurueta.algebra.Complex;
 import com.irurueta.numerical.LockedException;
-import com.irurueta.numerical.NotAvailableException;
 import com.irurueta.numerical.NotReadyException;
 
 /**
@@ -30,7 +29,7 @@ import com.irurueta.numerical.NotReadyException;
  * <a href="http://en.wikipedia.org/wiki/Cubic_function">http://en.wikipedia.org/wiki/Cubic_function</a>
  */
 @SuppressWarnings("DuplicatedCode")
-public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimator {
+public class ThirdDegreePolynomialRootsEstimator extends RealPolynomialRootsEstimator {
 
     /**
      * Constant defining machine precision.
@@ -53,16 +52,25 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
     public static final int VALID_POLY_PARAMS_LENGTH = 4;
 
     /**
-     * Array containing parameters of a second degree polynomial.
+     * Index of the cubic term coefficient in the polynomial parameters.
      */
-    private double[] realPolyParams;
+    private static final int CUBIC_COEFFICIENT_INDEX = 3;
+
+    /**
+     * Constant value eighteen.
+     */
+    private static final double EIGHTEEN = 18.0;
+
+    /**
+     * Constant value twenty seven.
+     */
+    private static final double TWENTY_SEVEN = 27.0;
 
     /**
      * Empty constructor.
      */
     public ThirdDegreePolynomialRootsEstimator() {
         super();
-        realPolyParams = null;
     }
 
     /**
@@ -78,87 +86,6 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
     }
 
     /**
-     * Set array of third degree polynomial parameters.
-     * A third degree polynomial is defined by p(x) = a * x^3 + b * x^2 + c * x
-     * + d, and the array must be provided as [d, c, b, a].
-     * Note: This class only supports real polynomial parameters
-     *
-     * @param polyParams Array containing polynomial parameters
-     * @throws LockedException          Raised if this instance is locked
-     * @throws IllegalArgumentException Raised if the length of the provided
-     *                                  array is not valid.
-     */
-    public void setPolynomialParameters(final double[] polyParams) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetPolynomialParameters(polyParams);
-    }
-
-    /**
-     * Internal method to set array of third degree polynomial parameters.
-     * A third degree polynomial is defined by p(x) = a * x^3 + b * x^2 + c * d
-     * + d, and the array must be provided as [d, c, b, a].
-     * Note: This class only supports real polynomial parameters
-     * This method does not check if this instance is locked.
-     *
-     * @param polyParams Array containing polynomial parameters
-     * @throws IllegalArgumentException Raised if the length of the provided
-     *                                  array is not valid.
-     */
-    private void internalSetPolynomialParameters(final double[] polyParams) {
-        if (polyParams.length < VALID_POLY_PARAMS_LENGTH) {
-            throw new IllegalArgumentException();
-        }
-        if (!isThirdDegree(polyParams)) {
-            throw new IllegalArgumentException();
-        }
-
-        this.realPolyParams = polyParams;
-    }
-
-    /**
-     * Returns array of third degree polynomial parameters.
-     * A third degree polynomial is defined by p(x) = a * x^3 + b * x^2 + c * x
-     * + d, and the array is returned as [d, c, b, a].
-     * Note: This class only supports real polynomial parameters.
-     *
-     * @return Array of first degree polynomial parameters.
-     * @throws NotAvailableException Raised if polynomial parameter have not yet
-     *                               been provided.
-     */
-    public double[] getRealPolynomialParameters() throws NotAvailableException {
-        if (!arePolynomialParametersAvailable()) {
-            throw new NotAvailableException();
-        }
-        return realPolyParams;
-    }
-
-    /**
-     * Returns boolean indicating whether REAL polynomial parameters have been
-     * provided and is available for retrieval.
-     * Note: This class only supports real polynomial parameters.
-     *
-     * @return True if available, false otherwise.
-     */
-    @Override
-    public boolean arePolynomialParametersAvailable() {
-        return realPolyParams != null;
-    }
-
-    /**
-     * This method will always raise a NotAvailableException because this class
-     * only supports REAL polynomial parameters.
-     *
-     * @return this method always throws an exception.
-     * @throws com.irurueta.numerical.NotAvailableException always thrown
-     */
-    @Override
-    public Complex[] getPolynomialParameters() throws NotAvailableException {
-        throw new NotAvailableException();
-    }
-
-    /**
      * Estimates the roots of provided polynomial.
      *
      * @throws LockedException         Raised if this instance is locked estimating
@@ -170,21 +97,14 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
      */
     @Override
     public void estimate() throws LockedException, NotReadyException, RootEstimationException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
 
         roots = new Complex[VALID_POLY_PARAMS_LENGTH - 1];
 
-        final var d = realPolyParams[0];
-        final var c = realPolyParams[1];
-        final var b = realPolyParams[2];
-        final var a = realPolyParams[3];
+        final var d = getRealPolyParams()[0];
+        final var c = getRealPolyParams()[1];
+        final var b = getRealPolyParams()[2];
+        final var a = getRealPolyParams()[CUBIC_COEFFICIENT_INDEX];
 
         final var x1 = new Complex();
         final var x2 = new Complex();
@@ -277,7 +197,7 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return isThirdDegree(realPolyParams);
+        return isThirdDegree(getRealPolyParams());
     }
 
     /**
@@ -312,7 +232,7 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return hasThreeDistinctRealRoots(realPolyParams);
+        return hasThreeDistinctRealRoots(getRealPolyParams());
     }
 
     /**
@@ -345,7 +265,7 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return hasMultipleRealRoot(realPolyParams);
+        return hasMultipleRealRoot(getRealPolyParams());
     }
 
     /**
@@ -376,19 +296,7 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return hasOneRealRootAndTwoComplexConjugateRoots(realPolyParams);
-    }
-
-    /**
-     * This method will always raise an IllegalArgumentException because this
-     * class only supports REAL polynomial parameters.
-     *
-     * @throws IllegalArgumentException always thrown.
-     */
-    @Override
-    protected void internalSetPolynomialParameters(final Complex[] polyParams) {
-        // complex values are not supported
-        throw new IllegalArgumentException();
+        return hasOneRealRootAndTwoComplexConjugateRoots(getRealPolyParams());
     }
 
     /**
@@ -403,17 +311,17 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
         final var d = polyParams[0];
         final var c = polyParams[1];
         final var b = polyParams[2];
-        final var a = polyParams[3];
+        final var a = polyParams[CUBIC_COEFFICIENT_INDEX];
 
-        return 18.0 * a * b * c * d
-                - 4.0 * b * b * b * d
+        return EIGHTEEN * a * b * c * d
+                - RootsConstants.FOUR * b * b * b * d
                 + b * b * c * c
-                - 4.0 * a * c * c * c
-                - 27.0 * a * a * d * d;
+                - RootsConstants.FOUR * a * c * c * c
+                - TWENTY_SEVEN * a * a * d * d;
     }
 
     /**
-     * Computes the cube root or x^(1/3) of provided value x
+     * Computes the cube root or x^(1/3) of provided value x.
      *
      * @param x Provided value
      * @return Cube root
@@ -427,7 +335,7 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
     }
 
     /**
-     * Finds 3rd degree polynomial roots
+     * Finds 3rd degree polynomial roots.
      *
      * @param a  1st parameter
      * @param b  2nd parameter
@@ -491,5 +399,17 @@ public class ThirdDegreePolynomialRootsEstimator extends PolynomialRootsEstimato
             x2.setImaginary(imag);
             x3.setImaginary(imag);
         }
+    }
+
+    /**
+     * Indicates whether provided array contains the parameters of a third degree
+     * polynomial.
+     *
+     * @param polyParams Array containing polynomial parameters.
+     * @return True if parameters are valid, false otherwise.
+     */
+    @Override
+    boolean isValidPolynomial(final double[] polyParams) {
+        return polyParams.length >= VALID_POLY_PARAMS_LENGTH && isThirdDegree(polyParams);
     }
 }

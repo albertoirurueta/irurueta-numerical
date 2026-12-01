@@ -26,7 +26,7 @@ public class DirectionalDerivativeEvaluator extends DirectionalEvaluator {
     /**
      * Array containing gradient at point p. This is used internally.
      */
-    final double[] dft;
+    private final double[] dft;
 
     /**
      * Listener to evaluate a multidimensional function's gradient.

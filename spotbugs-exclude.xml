@@ -46,7 +46,7 @@
 
     <!-- Listeners must never abort the robust search: a failed subset simply yields no solution. -->
     <Match>
-        <Class name="~com\.irurueta\.numerical\.polynomials\.estimators\.(LMedS|MSAC|PROMedS|PROSAC|RANSAC)PolynomialRobustEstimator\$1"/>
+        <Class name="com.irurueta.numerical.polynomials.estimators.InnerPolynomialListener"/>
         <Method name="estimatePreliminarSolutions"/>
         <Bug pattern="REC_CATCH_EXCEPTION,DE_MIGHT_IGNORE"/>
     </Match>
