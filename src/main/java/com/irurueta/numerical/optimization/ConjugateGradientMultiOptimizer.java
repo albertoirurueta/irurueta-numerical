@@ -166,7 +166,7 @@ public class ConjugateGradientMultiOptimizer extends LineMultiOptimizer {
     @Override
     public void minimize() throws LockedException, NotReadyException, OptimizationException {
         xi = ConjugateGradientHelper.start(this, p, xi, isDirectionAvailable());
-        helper.minimize(this, gradientListener, p, xi, this::linmin, false);
+        helper.minimize(this, gradientListener, p, xi, this::linmin);
     }
 
     /**
@@ -201,8 +201,7 @@ public class ConjugateGradientMultiOptimizer extends LineMultiOptimizer {
      *                                  negative.
      */
     public void setTolerance(final double tolerance) throws LockedException {
-        ConjugateGradientHelper.checkNotLocked(this);
-        helper.setTolerance(tolerance);
+        helper.setTolerance(this, tolerance);
     }
 
     /**
@@ -264,8 +263,7 @@ public class ConjugateGradientMultiOptimizer extends LineMultiOptimizer {
      * @throws LockedException Raised if this instance is locked.
      */
     public void setUsePolakRibiere(final boolean useIt) throws LockedException {
-        ConjugateGradientHelper.checkNotLocked(this);
-        helper.setUsePolakRibiere(useIt);
+        helper.setUsePolakRibiere(this, useIt);
     }
 
     /**

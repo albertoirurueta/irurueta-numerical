@@ -131,20 +131,7 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
     @Override
     public void minimize() throws LockedException, NotReadyException, OptimizationException {
         xi = ConjugateGradientHelper.start(this, p, xi, isDirectionAvailable());
-        helper.minimize(this, gradientListener, p, xi, this::linmin, true);
-    }
-
-    /**
-     * Returns boolean indicating whether this instance is ready to start the
-     * estimation of a local minimum.
-     * An instance is ready once a listener, a gradient listener and a start
-     * point are provided.
-     *
-     * @return True if this instance is ready, false otherwise.
-     */
-    @Override
-    public boolean isReady() {
-        return isListenerAvailable() && isGradientListenerAvailable() && isStartPointAvailable();
+        helper.minimize(this, gradientListener, p, xi, this::linmin);
     }
 
     /**
@@ -166,8 +153,7 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
      *                                  negative.
      */
     public void setTolerance(final double tolerance) throws LockedException {
-        ConjugateGradientHelper.checkNotLocked(this);
-        helper.setTolerance(tolerance);
+        helper.setTolerance(this, tolerance);
     }
 
     /**
@@ -191,8 +177,7 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
      * @throws LockedException Raised if this instance is locked.
      */
     public void setUsePolakRibiere(final boolean useIt) throws LockedException {
-        ConjugateGradientHelper.checkNotLocked(this);
-        helper.setUsePolakRibiere(useIt);
+        helper.setUsePolakRibiere(this, useIt);
     }
 
     /**
@@ -213,6 +198,19 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
      */
     public int getIterations() {
         return helper.getIterations();
+    }
+
+    /**
+     * Returns boolean indicating whether this instance is ready to start the
+     * estimation of a local minimum.
+     * An instance is ready once a listener, a gradient listener and a start
+     * point are provided.
+     *
+     * @return True if this instance is ready, false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+        return isListenerAvailable() && isGradientListenerAvailable() && isStartPointAvailable();
     }
 
     /**

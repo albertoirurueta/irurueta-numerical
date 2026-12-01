@@ -130,6 +130,32 @@ final class ConjugateGradientHelper {
     }
 
     /**
+     * Sets tolerance of provided optimizer, checking first that it is not locked.
+     *
+     * @param optimizer    optimizer owning this helper.
+     * @param newTolerance tolerance to be set.
+     * @throws LockedException          if optimizer is locked.
+     * @throws IllegalArgumentException if provided tolerance is negative.
+     */
+    void setTolerance(final Optimizer optimizer, final double newTolerance) throws LockedException {
+        checkNotLocked(optimizer);
+        setTolerance(newTolerance);
+    }
+
+    /**
+     * Sets whether provided optimizer uses Polak-Ribiere or Fletcher-Reeves,
+     * checking first that it is not locked.
+     *
+     * @param optimizer optimizer owning this helper.
+     * @param useIt     true to use Polak-Ribiere, false to use Fletcher-Reeves.
+     * @throws LockedException if optimizer is locked.
+     */
+    void setUsePolakRibiere(final Optimizer optimizer, final boolean useIt) throws LockedException {
+        checkNotLocked(optimizer);
+        setUsePolakRibiere(useIt);
+    }
+
+    /**
      * Returns number of iterations that were needed to estimate a minimum.
      *
      * @return number of iterations.
@@ -201,14 +227,12 @@ final class ConjugateGradientHelper {
      * @param p                    start point, updated with the minimum found.
      * @param xi                   direction, updated during the minimization.
      * @param linmin               line minimization along the current point and direction.
-     * @param useDerivativeFormula true to use the Polak-Ribiere formula of the derivative variant, false to use
-     *                             the one of the non-derivative variant.
      * @throws OptimizationException if the function or its gradient cannot be evaluated, or if too many iterations
      *                               were needed.
      */
     void minimize(
             final MultiOptimizer optimizer, final GradientFunctionEvaluatorListener gradientListener,
-            final double[] p, final double[] xi, final DoubleSupplier linmin, final boolean useDerivativeFormula)
+            final double[] p, final double[] xi, final DoubleSupplier linmin)
             throws OptimizationException {
         try {
             final boolean validResult;
@@ -217,7 +241,7 @@ final class ConjugateGradientHelper {
                     if (optimizer.iterationCompletedListener != null) {
                         optimizer.iterationCompletedListener.onIterationCompleted(optimizer, its, ITMAX);
                     }
-                }, useDerivativeFormula);
+                });
             } catch (final EvaluationException e) {
                 throw new OptimizationException(e);
             }
@@ -245,14 +269,13 @@ final class ConjugateGradientHelper {
      * @param xi                   direction, updated during the minimization.
      * @param linmin               line minimization along the current point and direction.
      * @param notifier             notified with the iteration number each time an iteration completes.
-     * @param useDerivativeFormula true to use the Polak-Ribiere formula of the derivative variant.
      * @return true if a minimum was found, false if too many iterations were done.
      * @throws EvaluationException if the function or its gradient cannot be evaluated.
      */
     private boolean iterate(
             final MultiDimensionFunctionEvaluatorListener listener,
             final GradientFunctionEvaluatorListener gradientListener, final double[] p, final double[] xi,
-            final DoubleSupplier linmin, final IntConsumer notifier, final boolean useDerivativeFormula)
+            final DoubleSupplier linmin, final IntConsumer notifier)
             throws EvaluationException {
         final var n = p.length;
         var validResult = false;
@@ -306,12 +329,9 @@ final class ConjugateGradientHelper {
                 gg += g[j] * g[j];
 
                 if (usePolakRibiere) {
-                    // This statement for Polak-Ribiere
-                    if (useDerivativeFormula) {
-                        dgg += xi[j] + g[j] * xi[j];
-                    } else {
-                        dgg += (xi[j] + g[j]) * xi[j];
-                    }
+                    // This statement for Polak-Ribiere: (gradNew - gradOld) . gradNew,
+                    // since xi holds the new gradient and g the negated old one
+                    dgg += (xi[j] + g[j]) * xi[j];
                 } else {
                     // This statement for Fletcher-Reeves
                     dgg += xi[j] * xi[j];
