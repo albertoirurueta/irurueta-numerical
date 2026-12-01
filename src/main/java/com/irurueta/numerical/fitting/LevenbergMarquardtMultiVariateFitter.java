@@ -420,7 +420,7 @@ public class LevenbergMarquardtMultiVariateFitter extends MultiVariateFitter {
     private void internalSetFunctionEvaluator(final LevenbergMarquardtMultiVariateFunctionEvaluator newEvaluator)
             throws FittingException {
 
-        this.evaluator = newEvaluator;
+        evaluator = newEvaluator;
 
         if (newEvaluator != null) {
             a = newEvaluator.createInitialParametersArray();

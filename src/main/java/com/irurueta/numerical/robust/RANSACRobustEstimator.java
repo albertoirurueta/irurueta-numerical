@@ -145,7 +145,7 @@ public class RANSACRobustEstimator<T> extends ConfidenceRobustEstimator<T> {
      */
     public void setComputeAndKeepInliersEnabled(final boolean newComputeAndKeepInliers) throws LockedException {
         checkNotLocked();
-        this.computeAndKeepInliers = newComputeAndKeepInliers;
+        computeAndKeepInliers = newComputeAndKeepInliers;
     }
 
     /**
@@ -167,7 +167,7 @@ public class RANSACRobustEstimator<T> extends ConfidenceRobustEstimator<T> {
      */
     public void setComputeAndKeepResidualsEnabled(final boolean newComputeAndKeepResiduals) throws LockedException {
         checkNotLocked();
-        this.computeAndKeepResiduals = newComputeAndKeepResiduals;
+        computeAndKeepResiduals = newComputeAndKeepResiduals;
     }
 
     /**

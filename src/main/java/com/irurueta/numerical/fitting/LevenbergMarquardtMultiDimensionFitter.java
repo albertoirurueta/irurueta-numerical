@@ -404,7 +404,7 @@ public class LevenbergMarquardtMultiDimensionFitter extends MultiDimensionFitter
     private void internalSetFunctionEvaluator(final LevenbergMarquardtMultiDimensionFunctionEvaluator newEvaluator)
             throws FittingException {
 
-        this.evaluator = newEvaluator;
+        evaluator = newEvaluator;
 
         if (newEvaluator != null) {
             a = newEvaluator.createInitialParametersArray();

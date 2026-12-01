@@ -171,9 +171,9 @@ public class StraightLineFitter extends Fitter {
             throw new IllegalArgumentException();
         }
 
-        this.x = newX;
-        this.y = newY;
-        this.sig = null;
+        x = newX;
+        y = newY;
+        sig = null;
     }
 
     /**
@@ -194,9 +194,9 @@ public class StraightLineFitter extends Fitter {
                 throw new IllegalArgumentException();
             }
 
-            this.x = newX;
-            this.y = newY;
-            this.sig = newSig;
+            x = newX;
+            y = newY;
+            sig = newSig;
         } else {
             setInputData(newX, newY);
         }

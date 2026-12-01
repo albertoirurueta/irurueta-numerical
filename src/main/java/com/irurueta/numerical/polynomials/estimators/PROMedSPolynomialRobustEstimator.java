@@ -323,6 +323,6 @@ public class PROMedSPolynomialRobustEstimator extends PolynomialRobustEstimator 
             throw new IllegalArgumentException();
         }
 
-        this.qualityScores = newQualityScores;
+        qualityScores = newQualityScores;
     }
 }

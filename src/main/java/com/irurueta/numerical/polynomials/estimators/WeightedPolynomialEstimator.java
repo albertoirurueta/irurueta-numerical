@@ -300,7 +300,7 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
             throw new LockedException();
         }
 
-        this.sortWeights = newSortWeights;
+        sortWeights = newSortWeights;
     }
 
     /**
@@ -442,6 +442,6 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
             throw new IllegalArgumentException();
         }
         this.evaluations = evaluations;
-        this.weights = newWeights;
+        weights = newWeights;
     }
 }

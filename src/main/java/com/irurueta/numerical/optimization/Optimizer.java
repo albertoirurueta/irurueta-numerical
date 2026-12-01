@@ -61,7 +61,7 @@ public abstract class Optimizer {
         if (locked) {
             throw new LockedException();
         }
-        this.iterationCompletedListener = newIterationCompletedListener;
+        iterationCompletedListener = newIterationCompletedListener;
     }
 
     /**

@@ -206,7 +206,7 @@ abstract class ConfidenceRobustEstimator<T> extends RobustEstimator<T> {
      * @param newNIters number of iterations.
      */
     void setNIters(final int newNIters) {
-        this.nIters = newNIters;
+        nIters = newNIters;
     }
 
     /**

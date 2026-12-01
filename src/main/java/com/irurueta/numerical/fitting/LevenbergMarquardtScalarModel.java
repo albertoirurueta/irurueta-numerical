@@ -63,7 +63,7 @@ final class LevenbergMarquardtScalarModel implements LevenbergMarquardtSolver.Mo
      */
     LevenbergMarquardtScalarModel(final double[] y, final int numberOfParameters, final Function function) {
         this.y = y;
-        this.dyda = new double[numberOfParameters];
+        dyda = new double[numberOfParameters];
         this.function = function;
     }
 

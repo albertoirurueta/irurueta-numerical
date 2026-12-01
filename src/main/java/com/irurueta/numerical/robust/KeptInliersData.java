@@ -76,21 +76,21 @@ abstract class KeptInliersData extends InliersData {
             totalSamples = newResiduals.length;
         }
 
-        if (this.inliers != null && newInliers != null && this.residuals != null && newResiduals != null) {
+        if (inliers != null && newInliers != null && residuals != null && newResiduals != null) {
             // update inliers and residuals
             for (var i = 0; i < totalSamples; i++) {
-                this.inliers.set(i, newInliers.get(i));
-                this.residuals[i] = newResiduals[i];
+                inliers.set(i, newInliers.get(i));
+                residuals[i] = newResiduals[i];
             }
-        } else if (this.inliers != null && newInliers != null) {
+        } else if (inliers != null && newInliers != null) {
             // update inliers but not the residuals
             for (var i = 0; i < totalSamples; i++) {
-                this.inliers.set(i, newInliers.get(i));
+                inliers.set(i, newInliers.get(i));
             }
-        } else if (this.residuals != null && newResiduals != null) {
+        } else if (residuals != null && newResiduals != null) {
             // update residuals but not inliers
-            System.arraycopy(newResiduals, 0, this.residuals, 0, totalSamples);
+            System.arraycopy(newResiduals, 0, residuals, 0, totalSamples);
         }
-        this.numInliers = newNumInliers;
+        numInliers = newNumInliers;
     }
 }

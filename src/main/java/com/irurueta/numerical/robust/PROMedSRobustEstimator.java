@@ -895,14 +895,14 @@ public class PROMedSRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
                 final double newBestMedianResidual, final double newStandardDeviation,
                 final boolean newLmedsInlierModelEnabled, final double[] residuals, final int numInliers,
                 final double newMedianResidual, final double newEstimatedThreshold) {
-            this.bestMedianResidual = newBestMedianResidual;
-            this.standardDeviation = newStandardDeviation;
-            this.lmedsInlierModelEnabled = newLmedsInlierModelEnabled;
+            bestMedianResidual = newBestMedianResidual;
+            standardDeviation = newStandardDeviation;
+            lmedsInlierModelEnabled = newLmedsInlierModelEnabled;
             this.residuals = residuals;
             this.numInliers = numInliers;
-            this.medianResidual = newMedianResidual;
-            this.estimatedThreshold = newEstimatedThreshold;
-            this.medianResidualImproved = true;
+            medianResidual = newMedianResidual;
+            estimatedThreshold = newEstimatedThreshold;
+            medianResidualImproved = true;
         }
     }
 

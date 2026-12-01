@@ -165,7 +165,7 @@ public class PadeApproximantEstimator {
                 throw new IllegalArgumentException("Wrong numerator or denominator array length");
             }
 
-            if (this.n != newN) {
+            if (n != newN) {
                 initialize(newN);
             }
             int j;
@@ -251,7 +251,7 @@ public class PadeApproximantEstimator {
             improvedX = new Matrix(newN, 1);
         }
 
-        this.n = newN;
+        n = newN;
     }
 
     /**

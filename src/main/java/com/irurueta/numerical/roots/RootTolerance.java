@@ -66,6 +66,6 @@ final class RootTolerance {
         if (newValue < MIN_TOLERANCE) {
             throw new IllegalArgumentException();
         }
-        this.value = newValue;
+        value = newValue;
     }
 }

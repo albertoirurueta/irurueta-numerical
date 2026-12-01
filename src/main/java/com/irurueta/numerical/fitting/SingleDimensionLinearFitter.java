@@ -171,7 +171,7 @@ public abstract class SingleDimensionLinearFitter extends SingleDimensionFitter 
             final LinearFitterSingleDimensionFunctionEvaluator newEvaluator) throws FittingException {
 
         try {
-            this.evaluator = newEvaluator;
+            evaluator = newEvaluator;
 
             if (newEvaluator != null) {
                 afunc = newEvaluator.createResultArray();

@@ -220,7 +220,7 @@ final class LevenbergMarquardtSolver {
      * @param newAdjustCovariance true if covariance must be adjusted, false otherwise.
      */
     void setCovarianceAdjusted(final boolean newAdjustCovariance) {
-        this.adjustCovariance = newAdjustCovariance;
+        adjustCovariance = newAdjustCovariance;
     }
 
     /**

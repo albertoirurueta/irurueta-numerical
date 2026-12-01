@@ -370,9 +370,9 @@ public class Polynomial implements Serializable {
                 // greater degree
 
                 // copy real parameters into complex values
-                final var params = new Complex[this.polyParams.length];
-                for (int i = 0; i < this.polyParams.length; i++) {
-                    params[i] = new Complex(this.polyParams[i]);
+                final var params = new Complex[polyParams.length];
+                for (int i = 0; i < polyParams.length; i++) {
+                    params[i] = new Complex(polyParams[i]);
                 }
                 estimator = new LaguerrePolynomialRootsEstimator(params);
                 break;

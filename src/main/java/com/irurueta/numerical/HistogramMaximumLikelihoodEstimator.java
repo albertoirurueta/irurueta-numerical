@@ -299,6 +299,6 @@ public class HistogramMaximumLikelihoodEstimator extends MaximumLikelihoodEstima
             throw new IllegalArgumentException();
         }
 
-        this.numberOfBins = newNumberOfBins;
+        numberOfBins = newNumberOfBins;
     }
 }

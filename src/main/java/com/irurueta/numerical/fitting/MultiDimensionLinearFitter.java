@@ -171,7 +171,7 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
             final LinearFitterMultiDimensionFunctionEvaluator newEvaluator) throws FittingException {
 
         try {
-            this.evaluator = newEvaluator;
+            evaluator = newEvaluator;
 
             if (newEvaluator != null) {
                 afunc = newEvaluator.createResultArray();

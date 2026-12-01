@@ -432,11 +432,11 @@ public class MSACRobustEstimator<T> extends ConfidenceRobustEstimator<T> {
          */
         protected void update(final double newBestMedianResidual, final BitSet newInliers,
                               final double[] residuals, final int numInliers, final boolean newMedianResidualImproved) {
-            this.bestMedianResidual = newBestMedianResidual;
-            this.inliers = newInliers;
+            bestMedianResidual = newBestMedianResidual;
+            inliers = newInliers;
             this.residuals = residuals;
             this.numInliers = numInliers;
-            this.medianResidualImproved = newMedianResidualImproved;
+            medianResidualImproved = newMedianResidualImproved;
         }
     }
 }

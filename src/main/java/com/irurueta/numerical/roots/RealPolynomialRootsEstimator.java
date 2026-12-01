@@ -137,6 +137,6 @@ abstract class RealPolynomialRootsEstimator extends PolynomialRootsEstimator {
             throw new IllegalArgumentException();
         }
 
-        this.realPolyParams = polyParams;
+        realPolyParams = polyParams;
     }
 }

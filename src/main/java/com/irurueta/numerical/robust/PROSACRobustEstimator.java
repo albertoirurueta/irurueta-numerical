@@ -216,7 +216,7 @@ public class PROSACRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
      */
     public void setComputeAndKeepInliersEnabled(final boolean newComputeAndKeepInliers) throws LockedException {
         checkNotLocked();
-        this.computeAndKeepInliers = newComputeAndKeepInliers;
+        computeAndKeepInliers = newComputeAndKeepInliers;
     }
 
     /**
@@ -238,7 +238,7 @@ public class PROSACRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
      */
     public void setComputeAndKeepResidualsEnabled(final boolean newComputeAndKeepResiduals) throws LockedException {
         checkNotLocked();
-        this.computeAndKeepResiduals = newComputeAndKeepResiduals;
+        computeAndKeepResiduals = newComputeAndKeepResiduals;
     }
 
     /**

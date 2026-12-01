@@ -278,6 +278,6 @@ public class PROSACPolynomialRobustEstimator extends PolynomialRobustEstimator {
             throw new IllegalArgumentException();
         }
 
-        this.qualityScores = newQualityScores;
+        qualityScores = newQualityScores;
     }
 }

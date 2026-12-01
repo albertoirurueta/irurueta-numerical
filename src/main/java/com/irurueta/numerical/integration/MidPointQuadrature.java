@@ -64,10 +64,10 @@ public class MidPointQuadrature extends Quadrature {
      */
     public MidPointQuadrature(
             final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener) {
-        this.n = 0;
+        n = 0;
         this.a = a;
         this.b = b;
-        this.s = 0;
+        s = 0;
         this.listener = listener;
     }
 

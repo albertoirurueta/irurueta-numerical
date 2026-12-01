@@ -107,7 +107,7 @@ final class ConjugateGradientHelper {
         if (newTolerance < MIN_TOLERANCE) {
             throw new IllegalArgumentException();
         }
-        this.tolerance = newTolerance;
+        tolerance = newTolerance;
     }
 
     /**
@@ -126,7 +126,7 @@ final class ConjugateGradientHelper {
      * @param useIt true to use Polak-Ribiere, false to use Fletcher-Reeves.
      */
     void setUsePolakRibiere(final boolean useIt) {
-        this.usePolakRibiere = useIt;
+        usePolakRibiere = useIt;
     }
 
     /**

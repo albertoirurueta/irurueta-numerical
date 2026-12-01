@@ -274,7 +274,7 @@ public abstract class MaximumLikelihoodEstimator {
     public void setInputData(final double[] newInputData, final double newMinValue, final double newMaxValue)
             throws LockedException {
         setMinMaxValues(newMinValue, newMaxValue);
-        this.inputData = newInputData;
+        inputData = newInputData;
     }
 
     /**
@@ -542,8 +542,8 @@ public abstract class MaximumLikelihoodEstimator {
             throw new IllegalArgumentException();
         }
 
-        this.minValue = newMinValue;
-        this.maxValue = newMaxValue;
+        minValue = newMinValue;
+        maxValue = newMaxValue;
         areMinMaxAvailable = true;
     }
 
@@ -559,6 +559,6 @@ public abstract class MaximumLikelihoodEstimator {
         if (newGaussianSigma <= MIN_GAUSSIAN_SIGMA) {
             throw new IllegalArgumentException();
         }
-        this.gaussianSigma = newGaussianSigma;
+        gaussianSigma = newGaussianSigma;
     }
 }

@@ -218,7 +218,7 @@ public class PowellMultiOptimizer extends LineMultiOptimizer {
         if (newTolerance < MIN_TOLERANCE) {
             throw new IllegalArgumentException();
         }
-        this.tolerance = newTolerance;
+        tolerance = newTolerance;
     }
 
     /**

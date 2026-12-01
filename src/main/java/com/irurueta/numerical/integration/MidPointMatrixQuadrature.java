@@ -91,7 +91,7 @@ public class MidPointMatrixQuadrature extends MatrixQuadrature {
     public MidPointMatrixQuadrature(
             final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener)
             throws WrongSizeException {
-        this.n = 0;
+        n = 0;
         this.a = a;
         this.b = b;
 

@@ -97,7 +97,7 @@ public class LaguerrePolynomialRootsEstimator extends PolynomialRootsEstimator {
      */
     public LaguerrePolynomialRootsEstimator() {
         super();
-        this.polishRoots = DEFAULT_POLISH_ROOTS;
+        polishRoots = DEFAULT_POLISH_ROOTS;
     }
 
     /**
@@ -123,7 +123,7 @@ public class LaguerrePolynomialRootsEstimator extends PolynomialRootsEstimator {
      */
     public LaguerrePolynomialRootsEstimator(final Complex[] polyParams) {
         super();
-        this.polishRoots = DEFAULT_POLISH_ROOTS;
+        polishRoots = DEFAULT_POLISH_ROOTS;
         internalSetPolynomialParameters(polyParams);
     }
 

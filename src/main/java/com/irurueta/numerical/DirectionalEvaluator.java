@@ -122,8 +122,8 @@ public class DirectionalEvaluator {
             throw new IllegalArgumentException();
         }
 
-        this.point = newPoint;
-        this.direction = newDirection;
+        point = newPoint;
+        direction = newDirection;
     }
 
     /**

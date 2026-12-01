@@ -151,9 +151,9 @@ public abstract class MultiVariateFitter extends Fitter {
             throw new IllegalArgumentException();
         }
 
-        this.x = newX;
-        this.y = newY;
-        this.sig = newSig;
+        x = newX;
+        y = newY;
+        sig = newSig;
 
         ndat = newSig.length;
     }
@@ -178,12 +178,12 @@ public abstract class MultiVariateFitter extends Fitter {
             throw new IllegalArgumentException();
         }
 
-        this.x = newX;
-        this.y = newY;
+        x = newX;
+        y = newY;
 
         ndat = newY.getRows();
-        this.sig = new double[ndat];
-        Arrays.fill(this.sig, newSig);
+        sig = new double[ndat];
+        Arrays.fill(sig, newSig);
     }
 
     /**

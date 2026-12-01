@@ -211,7 +211,7 @@ public class ExponentialMatrixEstimator {
      * @throws AlgebraException if an error occurs during instantiation.
      */
     private void initialize(final int newRows) throws AlgebraException {
-        if (newRows != this.rows) {
+        if (newRows != rows) {
             as = new Matrix(newRows, newRows);
             d = Matrix.identity(newRows, newRows);
             n = Matrix.identity(newRows, newRows);
@@ -222,7 +222,7 @@ public class ExponentialMatrixEstimator {
 
             f = new Matrix(newRows, newRows);
 
-            this.rows = newRows;
+            rows = newRows;
         } else {
             as.initialize(0.0);
             Matrix.identity(d);

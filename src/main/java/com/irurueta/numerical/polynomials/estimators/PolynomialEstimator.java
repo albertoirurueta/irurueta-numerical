@@ -760,6 +760,6 @@ public abstract class PolynomialEstimator {
         if (newDegree < MIN_DEGREE) {
             throw new IllegalArgumentException("newDegree must be at least 1");
         }
-        this.degree = newDegree;
+        degree = newDegree;
     }
 }

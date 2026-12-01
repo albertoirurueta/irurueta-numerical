@@ -50,7 +50,7 @@ public abstract class BaseRadialBasisFunctionInterpolator {
      *              Matrix will have n points (rows) having a dimension (columns) equal to dim.
      */
     protected BaseRadialBasisFunctionInterpolator(final Matrix ptss) {
-        this.dim = ptss.getColumns();
+        dim = ptss.getColumns();
         n = ptss.getRows();
         pts = ptss;
 

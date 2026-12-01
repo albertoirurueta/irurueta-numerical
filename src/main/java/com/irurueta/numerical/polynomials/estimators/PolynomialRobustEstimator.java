@@ -990,6 +990,6 @@ public abstract class PolynomialRobustEstimator {
         if (newEvaluations == null || newEvaluations.size() < getMinNumberOfEvaluations()) {
             throw new IllegalArgumentException();
         }
-        this.evaluations = newEvaluations;
+        evaluations = newEvaluations;
     }
 }

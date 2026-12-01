@@ -377,7 +377,7 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
         if (newTolerance < MIN_TOLERANCE) {
             throw new IllegalArgumentException();
         }
-        this.tolerance = newTolerance;
+        tolerance = newTolerance;
     }
 
     /**

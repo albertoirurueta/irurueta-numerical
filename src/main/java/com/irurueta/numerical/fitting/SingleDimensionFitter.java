@@ -138,9 +138,9 @@ public abstract class SingleDimensionFitter extends Fitter {
             throw new IllegalArgumentException();
         }
 
-        this.x = newX;
-        this.y = newY;
-        this.sig = newSig;
+        x = newX;
+        y = newY;
+        sig = newSig;
 
         ndat = newX.length;
     }
@@ -163,11 +163,11 @@ public abstract class SingleDimensionFitter extends Fitter {
             throw new IllegalArgumentException();
         }
 
-        this.x = newX;
-        this.y = newY;
+        x = newX;
+        y = newY;
 
-        this.sig = new double[newX.length];
-        Arrays.fill(this.sig, newSig);
+        sig = new double[newX.length];
+        Arrays.fill(sig, newSig);
 
         ndat = newX.length;
     }

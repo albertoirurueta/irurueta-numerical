@@ -388,7 +388,7 @@ public class LevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitt
     private void internalSetFunctionEvaluator(LevenbergMarquardtSingleDimensionFunctionEvaluator newEvaluator)
             throws FittingException {
 
-        this.evaluator = newEvaluator;
+        evaluator = newEvaluator;
 
         if (newEvaluator != null) {
             a = newEvaluator.createInitialParametersArray();

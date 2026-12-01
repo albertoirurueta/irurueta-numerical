@@ -138,8 +138,8 @@ public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
             throw new InvalidBracketRangeException();
         }
 
-        this.minEvalPoint = newMinEvalPoint;
-        this.maxEvalPoint = newMaxEvalPoint;
+        minEvalPoint = newMinEvalPoint;
+        maxEvalPoint = newMaxEvalPoint;
         bracketAvailable = true;
     }
 
@@ -246,8 +246,8 @@ public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
                 throw new RootEstimationException();
             }
 
-            this.minEvalPoint = x1;
-            this.maxEvalPoint = x2;
+            minEvalPoint = x1;
+            maxEvalPoint = x2;
             bracketAvailable = true;
 
         } catch (final EvaluationException e) {

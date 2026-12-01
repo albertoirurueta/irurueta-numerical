@@ -92,7 +92,7 @@ public class AccurateMaximumLikelihoodEstimator extends MaximumLikelihoodEstimat
      */
     public AccurateMaximumLikelihoodEstimator() {
         super();
-        this.useHistogramInitialSolution = DEFAULT_USE_HISTOGRAM_INITIAL_SOLUTION;
+        useHistogramInitialSolution = DEFAULT_USE_HISTOGRAM_INITIAL_SOLUTION;
         internalEstimator = null;
         optimizer = null;
     }
@@ -244,8 +244,8 @@ public class AccurateMaximumLikelihoodEstimator extends MaximumLikelihoodEstimat
             maxEvalPoint = middleEvalPoint + delta;
 
             if (!areMinMaxAvailable) {
-                this.minValue = localMinValue;
-                this.maxValue = localMaxValue;
+                minValue = localMinValue;
+                maxValue = localMaxValue;
                 areMinMaxAvailable = true;
             }
         } else {
