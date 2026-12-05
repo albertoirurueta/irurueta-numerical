@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RANSACRobustEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.robust</a> &gt; <span class="el_source">RANSACRobustEstimator.java</span></div><h1>RANSACRobustEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2013 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.robust;
+
+import com.irurueta.numerical.LockedException;
+import com.irurueta.numerical.NotReadyException;
+import java.util.ArrayList;
+import java.util.BitSet;
+
+/**
+ * This class implements RANSAC (RANdom SAmple Consensus) algorithm to robustly
+ * estimate a data model.
+ * RANSAC is based on the idea that given a proportion of outliers (that is
+ * estimated while the algorithm is run), it is needed a certain number of
+ * random sub-samples to obtain required data with a certain level of confidence.
+ * To determine whether a sample is an outlier or not, provided constant
+ * threshold is used. If a threshold cannot be determined beforehand, then it
+ * is better to use LMedS algorithm, at the expense of slightly less accurate
+ * results.
+ *
+ * @param &lt;T&gt; type of object to be estimated.
+ */
+@SuppressWarnings(&quot;DuplicatedCode&quot;)
+public class RANSACRobustEstimator&lt;T&gt; extends ConfidenceRobustEstimator&lt;T&gt; {
+
+    /**
+     * Constant defining default confidence of the estimated result, which is
+     * 99%. This means that with a probability of 99% estimation will be
+     * accurate because chosen sub-samples will be inliers.
+     */
+    public static final double DEFAULT_CONFIDENCE = ConfidenceRobustEstimator.DEFAULT_CONFIDENCE;
+
+    /**
+     * Default maximum allowed number of iterations.
+     */
+    public static final int DEFAULT_MAX_ITERATIONS = ConfidenceRobustEstimator.DEFAULT_MAX_ITERATIONS;
+
+    /**
+     * Minimum allowed confidence value.
+     */
+    public static final double MIN_CONFIDENCE = ConfidenceRobustEstimator.MIN_CONFIDENCE;
+
+    /**
+     * Maximum allowed confidence value.
+     */
+    public static final double MAX_CONFIDENCE = ConfidenceRobustEstimator.MAX_CONFIDENCE;
+
+    /**
+     * Minimum allowed number of iterations.
+     */
+    public static final int MIN_ITERATIONS = ConfidenceRobustEstimator.MIN_ITERATIONS;
+
+    /**
+     * Minimum allowed threshold to determine inliers.
+     */
+    public static final double MIN_THRESHOLD = 0.0;
+
+    /**
+     * Indicates that by default inliers will only be computed but not kept.
+     */
+    public static final boolean DEFAULT_COMPUTE_AND_KEEP_INLIERS = false;
+
+    /**
+     * Indicates that by default residuals will only be computed but not kept.
+     */
+    public static final boolean DEFAULT_COMPUTE_AND_KEEP_RESIDUALS = false;
+
+    /**
+     * Data related to inliers found for best result.
+     */
+    private RANSACInliersData bestInliersData;
+
+    /**
+     * Indicates whether inliers must be computed and kept.
+     */
+    private boolean computeAndKeepInliers;
+
+    /**
+     * Indicates whether residuals must be computed and kept.
+     */
+    private boolean computeAndKeepResiduals;
+
+    /**
+     * Constructor.
+     */
+    public RANSACRobustEstimator() {
+<span class="fc" id="L100">        super();</span>
+<span class="fc" id="L101">        bestInliersData = null;</span>
+<span class="fc" id="L102">        computeAndKeepInliers = DEFAULT_COMPUTE_AND_KEEP_INLIERS;</span>
+<span class="fc" id="L103">        computeAndKeepResiduals = DEFAULT_COMPUTE_AND_KEEP_RESIDUALS;</span>
+<span class="fc" id="L104">    }</span>
+
+    /**
+     * Constructor with listener.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes, as well as in charge
+     *                 of picking samples and doing per-iteration estimations.
+     */
+    public RANSACRobustEstimator(final RANSACRobustEstimatorListener&lt;T&gt; listener) {
+<span class="fc" id="L114">        super(listener);</span>
+<span class="fc" id="L115">        bestInliersData = null;</span>
+<span class="fc" id="L116">        computeAndKeepInliers = DEFAULT_COMPUTE_AND_KEEP_INLIERS;</span>
+<span class="fc" id="L117">        computeAndKeepResiduals = DEFAULT_COMPUTE_AND_KEEP_RESIDUALS;</span>
+<span class="fc" id="L118">    }</span>
+
+    /**
+     * Gets data related to inliers found for best result.
+     *
+     * @return data related to inliers found for best result.
+     */
+    public RANSACInliersData getBestInliersData() {
+<span class="fc" id="L126">        return bestInliersData;</span>
+    }
+
+    /**
+     * Indicates whether inliers must be computed and kept.
+     *
+     * @return true if inliers must be computed and kept, false if inliers
+     * only need to be computed but not kept.
+     */
+    public boolean isComputeAndKeepInliersEnabled() {
+<span class="fc" id="L136">        return computeAndKeepInliers;</span>
+    }
+
+    /**
+     * Specifies whether inliers must be computed and kept.
+     *
+     * @param newComputeAndKeepInliers true if inliers must be computed and kept,
+     *                              false if inliers only need to be computed but not kept.
+     * @throws LockedException if estimator is locked.
+     */
+    public void setComputeAndKeepInliersEnabled(final boolean newComputeAndKeepInliers) throws LockedException {
+<span class="fc" id="L147">        checkNotLocked();</span>
+<span class="fc" id="L148">        computeAndKeepInliers = newComputeAndKeepInliers;</span>
+<span class="fc" id="L149">    }</span>
+
+    /**
+     * Indicates whether residuals must be computed and kept.
+     *
+     * @return true if residuals must be computed and kept, false if residuals
+     * only need to be computed but not kept.
+     */
+    public boolean isComputeAndKeepResidualsEnabled() {
+<span class="fc" id="L158">        return computeAndKeepResiduals;</span>
+    }
+
+    /**
+     * Specifies whether residuals must be computed and kept.
+     *
+     * @param newComputeAndKeepResiduals true if residuals must be computed and
+     *                                kept, false if residuals only need to be computed but not kept.
+     * @throws LockedException if estimator is locked.
+     */
+    public void setComputeAndKeepResidualsEnabled(final boolean newComputeAndKeepResiduals) throws LockedException {
+<span class="fc" id="L169">        checkNotLocked();</span>
+<span class="fc" id="L170">        computeAndKeepResiduals = newComputeAndKeepResiduals;</span>
+<span class="fc" id="L171">    }</span>
+
+    /**
+     * Indicates if estimator is ready to start the estimation process.
+     *
+     * @return true if ready, false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (!super.isReady()) {</span>
+<span class="fc" id="L181">            return false;</span>
+        }
+<span class="fc" id="L183">        return listener instanceof RANSACRobustEstimatorListener;</span>
+    }
+
+    /**
+     * Robustly estimates an instance of T.
+     *
+     * @return estimated object.
+     * @throws LockedException          if robust estimator is locked.
+     * @throws NotReadyException        if provided input data is not enough to start
+     *                                  the estimation.
+     * @throws RobustEstimatorException if estimation fails for any reason
+     *                                  (i.e. numerical instability, no solution available, etc).
+     */
+    @Override
+    public T estimate() throws LockedException, NotReadyException, RobustEstimatorException {
+<span class="fc" id="L198">        checkNotLocked();</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        if (!isReady()) {</span>
+<span class="fc" id="L200">            throw new NotReadyException();</span>
+        }
+
+        try {
+<span class="fc" id="L204">            final var listener = (RANSACRobustEstimatorListener&lt;T&gt;) this.listener;</span>
+
+<span class="fc" id="L206">            locked = true;</span>
+
+<span class="fc" id="L208">            listener.onEstimateStart(this);</span>
+
+<span class="fc" id="L210">            final var totalSamples = listener.getTotalSamples();</span>
+<span class="fc" id="L211">            final var subsetSize = listener.getSubsetSize();</span>
+<span class="fc" id="L212">            final var threshold = listener.getThreshold();</span>
+            // only positive thresholds are allowed
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">            if (threshold &lt; MIN_THRESHOLD) {</span>
+<span class="nc" id="L215">                throw new RobustEstimatorException();</span>
+            }
+
+<span class="fc" id="L218">            var bestNumInliers = 0;</span>
+<span class="fc" id="L219">            setNIters(Integer.MAX_VALUE);</span>
+<span class="fc" id="L220">            var currentIter = 0;</span>
+            // reusable list that will contain preliminary solutions on each
+            // iteration
+<span class="fc" id="L223">            final var iterResults = new ArrayList&lt;T&gt;();</span>
+<span class="fc" id="L224">            setBestResult(null);</span>
+            int currentInliers;
+<span class="fc" id="L226">            var previousProgress = 0.0f;</span>
+<span class="fc" id="L227">            final var subsetIndices = new int[subsetSize];</span>
+
+<span class="fc" id="L229">            BitSet inliers = null;</span>
+<span class="fc" id="L230">            double[] residuals = null;</span>
+<span class="pc bpc" id="L231" title="1 of 4 branches missed.">            if (computeAndKeepInliers || computeAndKeepResiduals) {</span>
+<span class="fc" id="L232">                bestInliersData = new RANSACInliersData(totalSamples, computeAndKeepInliers, computeAndKeepResiduals);</span>
+
+<span class="pc bpc" id="L234" title="1 of 2 branches missed.">                if (computeAndKeepInliers) {</span>
+<span class="fc" id="L235">                    inliers = new BitSet(totalSamples);</span>
+                }
+<span class="pc bpc" id="L237" title="1 of 2 branches missed.">                if (computeAndKeepResiduals) {</span>
+<span class="fc" id="L238">                    residuals = new double[totalSamples];</span>
+                }
+            }
+
+<span class="fc" id="L242">            prepareSubsetSelector(totalSamples);</span>
+<span class="fc" id="L243">            final var subsetSelector = getSubsetSelector();</span>
+<span class="fc" id="L244">            final var maxIterations = getMaxIterations();</span>
+
+<span class="pc bpc" id="L246" title="1 of 4 branches missed.">            while ((getNIters() &gt; currentIter) &amp;&amp; (currentIter &lt; maxIterations)) {</span>
+                // generate a random subset of samples
+<span class="fc" id="L248">                subsetSelector.computeRandomSubsets(subsetSize, subsetIndices);</span>
+
+                // clear list of preliminary solutions before calling listener
+<span class="fc" id="L251">                iterResults.clear();</span>
+                // compute solution for current iteration
+<span class="fc" id="L253">                listener.estimatePreliminarSolutions(subsetIndices, iterResults);</span>
+
+<span class="fc bfc" id="L255" title="All 2 branches covered.">                for (final var iterResult : iterResults) {</span>
+                    // compute number of inliers
+<span class="fc" id="L257">                    currentInliers = 0;</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">                    for (var i = 0; i &lt; totalSamples; i++) {</span>
+<span class="fc" id="L259">                        final var error = listener.computeResidual(iterResult, i);</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">                        if (error &lt;= threshold) {</span>
+<span class="fc" id="L261">                            currentInliers++;</span>
+                            // keep inlier data if needed
+<span class="fc bfc" id="L263" title="All 2 branches covered.">                            if (inliers != null) {</span>
+<span class="fc" id="L264">                                inliers.set(i);</span>
+                            }
+                        } else {
+                            // outlier
+<span class="fc bfc" id="L268" title="All 2 branches covered.">                            if (inliers != null) {</span>
+<span class="fc" id="L269">                                inliers.clear(i);</span>
+                            }
+                        }
+
+<span class="fc bfc" id="L273" title="All 2 branches covered.">                        if (residuals != null) {</span>
+<span class="fc" id="L274">                            residuals[i] = error;</span>
+                        }
+                    }
+
+                    // save result that produces the largest number of inliers
+                    // and update number of iterations
+<span class="fc bfc" id="L280" title="All 2 branches covered.">                    if (currentInliers &gt; bestNumInliers) {</span>
+                        // update best number of inliers
+<span class="fc" id="L282">                        bestNumInliers = currentInliers;</span>
+                        // keep current result
+<span class="fc" id="L284">                        setBestResult(iterResult);</span>
+
+                        // update best inlier data
+<span class="fc bfc" id="L287" title="All 2 branches covered.">                        if (bestInliersData != null) {</span>
+<span class="fc" id="L288">                            bestInliersData.update(inliers, residuals, bestNumInliers);</span>
+                        }
+
+                        // recompute number of times the algorithm needs to be
+                        // executed depending on current number of inliers to
+                        // achieve with probability mConfidence that we have
+                        // inliers and probability 1 - mConfidence that we have
+                        // outliers
+<span class="fc" id="L296">                        final var newNIters = RobustEstimatorUtils.computeIterations(</span>
+<span class="fc" id="L297">                                (double) bestNumInliers / (double) totalSamples, subsetSize, getConfidence());</span>
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">                        if (newNIters &lt; getNIters()) {</span>
+<span class="fc" id="L299">                            setNIters(newNIters);</span>
+                        }
+                    }
+<span class="fc" id="L302">                }</span>
+
+<span class="fc" id="L304">                previousProgress = notifyProgress(listener, currentIter, getNIters(), previousProgress);</span>
+<span class="fc" id="L305">                currentIter++;</span>
+
+<span class="fc" id="L307">                listener.onEstimateNextIteration(this, currentIter);</span>
+            }
+
+            // no solution could be found after completing all iterations
+<span class="fc" id="L311">            final var bestResult = getBestResult();</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">            if (bestResult == null) {</span>
+<span class="nc" id="L313">                throw new RobustEstimatorException();</span>
+            }
+
+<span class="fc" id="L316">            listener.onEstimateEnd(this);</span>
+
+<span class="fc" id="L318">            return bestResult;</span>
+<span class="nc" id="L319">        } catch (final SubsetSelectorException e) {</span>
+<span class="nc" id="L320">            throw new RobustEstimatorException(e);</span>
+        } finally {
+<span class="fc" id="L322">            locked = false;</span>
+        }
+    }
+
+    /**
+     * Returns data about inliers once estimation has been done.
+     *
+     * @return data about inliers or null if estimation has not been done.
+     */
+    @Override
+    public InliersData getInliersData() {
+<span class="fc" id="L333">        return getBestInliersData();</span>
+    }
+
+
+    /**
+     * Returns method being used for robust estimation.
+     *
+     * @return method being used for robust estimation.
+     */
+    @Override
+    public RobustEstimatorMethod getMethod() {
+<span class="fc" id="L344">        return RobustEstimatorMethod.RANSAC;</span>
+    }
+
+    /**
+     * Contains data related to estimated inliers.
+     */
+    public static class RANSACInliersData extends KeptInliersData {
+
+        /**
+         * Constructor.
+         *
+         * @param totalSamples  total number of samples.
+         * @param keepInliers   true to keep inliers, false otherwise.
+         * @param keepResiduals true to keep residuals, false otherwise.
+         */
+        protected RANSACInliersData(final int totalSamples, final boolean keepInliers, final boolean keepResiduals) {
+<span class="fc" id="L360">            super(totalSamples, keepInliers, keepResiduals);</span>
+<span class="fc" id="L361">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

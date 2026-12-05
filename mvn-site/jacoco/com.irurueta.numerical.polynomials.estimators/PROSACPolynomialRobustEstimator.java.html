@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PROSACPolynomialRobustEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.polynomials.estimators</a> &gt; <span class="el_source">PROSACPolynomialRobustEstimator.java</span></div><h1>PROSACPolynomialRobustEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2016 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.polynomials.estimators;
+
+import com.irurueta.numerical.LockedException;
+import com.irurueta.numerical.NotReadyException;
+import com.irurueta.numerical.polynomials.Polynomial;
+import com.irurueta.numerical.robust.PROSACRobustEstimator;
+import com.irurueta.numerical.robust.RobustEstimatorException;
+import com.irurueta.numerical.robust.RobustEstimatorMethod;
+import java.util.List;
+
+/**
+ * Finds the best polynomial using PROSAC algorithm.
+ */
+public class PROSACPolynomialRobustEstimator extends PolynomialRobustEstimator {
+
+    /**
+     * Constant defining default threshold to determine whether polynomials are
+     * inliers or not.
+     * Threshold will be used to compare either algebraic or geometric distance
+     * of estimated polynomial respect each provided evaluation.
+     */
+    public static final double DEFAULT_THRESHOLD = 1e-6;
+
+    /**
+     * Minimum value that can be set as threshold.
+     * Threshold must be strictly greater than 0.0.
+     */
+    public static final double MIN_THRESHOLD = 0.0;
+
+    /**
+     * Threshold to determine whether polynomial evaluations are inlers or not
+     * when testing possible estimation solutions.
+     */
+    private double threshold;
+
+    /**
+     * Quality scores corresponding to each provided polynomial evaluation.
+     * The larger the score value the better the quality of the sample.
+     */
+    private double[] qualityScores;
+
+    /**
+     * Constructor.
+     */
+    public PROSACPolynomialRobustEstimator() {
+<span class="fc" id="L61">        super();</span>
+<span class="fc" id="L62">        threshold = DEFAULT_THRESHOLD;</span>
+<span class="fc" id="L63">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param degree degree of polynomial to be estimated.
+     * @throws IllegalArgumentException if provided degree is less than 1.
+     */
+    public PROSACPolynomialRobustEstimator(final int degree) {
+<span class="fc" id="L72">        super(degree);</span>
+<span class="fc" id="L73">        threshold = DEFAULT_THRESHOLD;</span>
+<span class="fc" id="L74">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param evaluations collection of polynomial evaluations.
+     * @throws IllegalArgumentException if provided number of evaluations is
+     *                                  less than the required minimum.
+     */
+    public PROSACPolynomialRobustEstimator(final List&lt;PolynomialEvaluation&gt; evaluations) {
+<span class="fc" id="L84">        super(evaluations);</span>
+<span class="fc" id="L85">        threshold = DEFAULT_THRESHOLD;</span>
+<span class="fc" id="L86">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes.
+     */
+    public PROSACPolynomialRobustEstimator(final PolynomialRobustEstimatorListener listener) {
+<span class="fc" id="L95">        super(listener);</span>
+<span class="fc" id="L96">        threshold = DEFAULT_THRESHOLD;</span>
+<span class="fc" id="L97">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param degree      degree of polynomial to be estimated.
+     * @param evaluations collection of polynomial evaluations.
+     * @throws IllegalArgumentException if provided degree is less than 1 or if
+     *                                  provided number of evaluations is less than the required minimum for
+     *                                  provided degree.
+     */
+    public PROSACPolynomialRobustEstimator(final int degree, final List&lt;PolynomialEvaluation&gt; evaluations) {
+<span class="fc" id="L109">        super(degree, evaluations);</span>
+<span class="fc" id="L110">        threshold = DEFAULT_THRESHOLD;</span>
+<span class="fc" id="L111">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param degree   degree of polynomial to be estimated.
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes.
+     * @throws IllegalArgumentException if provided degree is less than 1.
+     */
+    public PROSACPolynomialRobustEstimator(final int degree, final PolynomialRobustEstimatorListener listener) {
+<span class="fc" id="L122">        super(degree, listener);</span>
+<span class="fc" id="L123">        threshold = DEFAULT_THRESHOLD;</span>
+<span class="fc" id="L124">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param evaluations collection of polynomial evaluations.
+     * @param listener    listener to be notified of events such as when estimation
+     *                    starts, ends or its progress significantly changes.
+     * @throws IllegalArgumentException if provided number of evaluations is
+     *                                  less than the required minimum.
+     */
+    public PROSACPolynomialRobustEstimator(
+            final List&lt;PolynomialEvaluation&gt; evaluations, final PolynomialRobustEstimatorListener listener) {
+<span class="fc" id="L137">        super(evaluations, listener);</span>
+<span class="fc" id="L138">        threshold = DEFAULT_THRESHOLD;</span>
+<span class="fc" id="L139">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param degree      degree of polynomial to be estimated.
+     * @param evaluations collection of polynomial evaluations.
+     * @param listener    listener to be notified of events such as when estimation
+     *                    starts, ends or its progress significantly changes.
+     * @throws IllegalArgumentException if provided degree is less than 1 or if
+     *                                  provided number of evaluations is less than the required minimum for
+     *                                  provided degree.
+     */
+    public PROSACPolynomialRobustEstimator(
+            final int degree, final List&lt;PolynomialEvaluation&gt; evaluations,
+            final PolynomialRobustEstimatorListener listener) {
+<span class="fc" id="L155">        super(degree, evaluations, listener);</span>
+<span class="fc" id="L156">        threshold = DEFAULT_THRESHOLD;</span>
+<span class="fc" id="L157">    }</span>
+
+    /**
+     * Returns threshold to determine whether polynomials are inliers or not
+     * when testing possible estimation solutions.
+     *
+     * @return threshold to determine whether polynomials are inliers or not
+     * when testing possible estimation solutions.
+     */
+    public double getThreshold() {
+<span class="fc" id="L167">        return threshold;</span>
+    }
+
+    /**
+     * Sets threshold to determine whether polynomials are inliers or not when
+     * testing possible estimation solutions.
+     *
+     * @param threshold threshold to determine whether polynomials are inliers
+     *                  or not when testing possible estimation solutions.
+     * @throws IllegalArgumentException if provided value is equal or less than
+     *                                  zero.
+     * @throws LockedException          if robust estimator is locked.
+     */
+    public void setThreshold(final double threshold) throws LockedException {
+<span class="fc" id="L181">        checkNotLocked();</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        if (threshold &lt;= MIN_THRESHOLD) {</span>
+<span class="fc" id="L183">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L185">        this.threshold = threshold;</span>
+<span class="fc" id="L186">    }</span>
+
+    /**
+     * Returns quality scores corresponding to each provided point.
+     * The larger the score value the betther the quality of the sampled point
+     *
+     * @return quality scores corresponding to each point
+     */
+    @Override
+    public double[] getQualityScores() {
+<span class="fc" id="L196">        return qualityScores;</span>
+    }
+
+    /**
+     * Sets quality scores corresponding to each provided point.
+     * The larger the score value the better the quality of the sampled point.
+     *
+     * @param qualityScores quality scores corresponding to each point.
+     * @throws LockedException          if robust estimator is locked because an
+     *                                  estimation is already in progress.
+     * @throws IllegalArgumentException if provided quality scores length is
+     *                                  smaller than required minimum size.
+     */
+    @Override
+    public void setQualityScores(final double[] qualityScores) throws LockedException {
+<span class="fc" id="L211">        checkNotLocked();</span>
+<span class="fc" id="L212">        internalSetQualityScores(qualityScores);</span>
+<span class="fc" id="L213">    }</span>
+
+    /**
+     * Indicates if estimator is ready to start the polynomial estimation.
+     * This is true when input data (i.e. polynomial evaluations and quality
+     * scores) are provided and enough data is available.
+     *
+     * @return true if estimator is ready, false otherwise
+     */
+    @Override
+    public boolean isReady() {
+<span class="pc bpc" id="L224" title="1 of 6 branches missed.">        return super.isReady() &amp;&amp; qualityScores != null &amp;&amp; qualityScores.length == evaluations.size();</span>
+    }
+
+
+    /**
+     * Estimates polynomial.
+     *
+     * @return estimated polynomial.
+     * @throws LockedException          if robust estimator is locked because an
+     *                                  estimation is already in progress.
+     * @throws NotReadyException        if provided input data is not enough to start
+     *                                  the estimation.
+     * @throws RobustEstimatorException if estimation fails for any other reason
+     *                                  (i.e. numerical instability, no solution available, etc).
+     */
+    @Override
+    public Polynomial estimate() throws LockedException, NotReadyException, RobustEstimatorException {
+<span class="fc" id="L241">        checkCanEstimate();</span>
+
+<span class="fc" id="L243">        final PROSACRobustEstimator&lt;Polynomial&gt; innerEstimator = new PROSACRobustEstimator&lt;&gt;(</span>
+                new InnerPolynomialListener(this, threshold, qualityScores));
+
+        try {
+<span class="fc" id="L247">            locked = true;</span>
+<span class="fc" id="L248">            innerEstimator.setConfidence(confidence);</span>
+<span class="fc" id="L249">            innerEstimator.setMaxIterations(maxIterations);</span>
+<span class="fc" id="L250">            innerEstimator.setProgressDelta(progressDelta);</span>
+<span class="fc" id="L251">            return innerEstimator.estimate();</span>
+        } finally {
+<span class="fc" id="L253">            locked = false;</span>
+        }
+    }
+
+    /**
+     * Returns method being used for robust estimation.
+     *
+     * @return method being used for robust estimation.
+     */
+    @Override
+    public RobustEstimatorMethod getMethod() {
+<span class="fc" id="L264">        return RobustEstimatorMethod.PROSAC;</span>
+    }
+
+    /**
+     * Sets quality scores corresponding to each provided polynomial evaluation.
+     * This method is used internally and does not check whether instance is
+     * locked or not
+     *
+     * @param newQualityScores quality scores to be set
+     * @throws IllegalArgumentException if provided quality scores length is
+     *                                  smaller than required minimum size.
+     */
+    private void internalSetQualityScores(final double[] newQualityScores) {
+<span class="fc bfc" id="L277" title="All 2 branches covered.">        if (newQualityScores.length &lt; polynomialEstimator.getMinNumberOfEvaluations()) {</span>
+<span class="fc" id="L278">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L281">        qualityScores = newQualityScores;</span>
+<span class="fc" id="L282">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

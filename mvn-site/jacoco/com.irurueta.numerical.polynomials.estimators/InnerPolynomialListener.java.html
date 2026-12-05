@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InnerPolynomialListener.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.polynomials.estimators</a> &gt; <span class="el_source">InnerPolynomialListener.java</span></div><h1>InnerPolynomialListener.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2016 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.polynomials.estimators;
+
+import com.irurueta.numerical.polynomials.Polynomial;
+import com.irurueta.numerical.robust.MSACRobustEstimatorListener;
+import com.irurueta.numerical.robust.PROMedSRobustEstimatorListener;
+import com.irurueta.numerical.robust.RobustEstimator;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Listener used by the polynomial robust estimators to drive the generic robust
+ * estimators (RANSAC, LMedS, MSAC, PROSAC and PROMedS) they delegate to.
+ * It picks subsets of evaluations, estimates preliminary polynomials from them,
+ * computes residuals and forwards progress notifications to the listener of the
+ * polynomial robust estimator.
+ * Since the PROMedS and MSAC listeners extend the listeners of all the other
+ * methods, this single implementation can be used with any of them; each method
+ * only uses the parts of the listener it needs.
+ */
+final class InnerPolynomialListener
+        implements PROMedSRobustEstimatorListener&lt;Polynomial&gt;, MSACRobustEstimatorListener&lt;Polynomial&gt; {
+
+    /**
+     * Polynomial robust estimator that owns this listener.
+     */
+    private final PolynomialRobustEstimator estimator;
+
+    /**
+     * Threshold to determine whether polynomial evaluations are inliers or not
+     * (only used by methods requiring a threshold).
+     */
+    private final double threshold;
+
+    /**
+     * Quality scores of each evaluation (only used by progressive methods).
+     */
+    private final double[] qualityScores;
+
+    /**
+     * Subset of evaluations picked on each iteration.
+     */
+<span class="fc" id="L57">    private final List&lt;PolynomialEvaluation&gt; subsetEvaluations = new ArrayList&lt;&gt;();</span>
+
+    /**
+     * Constructor.
+     *
+     * @param estimator     polynomial robust estimator that owns this listener.
+     * @param threshold     threshold to determine whether polynomial evaluations
+     *                      are inliers or not.
+     * @param qualityScores quality scores of each evaluation, or null if not
+     *                      used.
+     */
+    InnerPolynomialListener(
+<span class="fc" id="L69">            final PolynomialRobustEstimator estimator, final double threshold, final double[] qualityScores) {</span>
+<span class="fc" id="L70">        this.estimator = estimator;</span>
+<span class="fc" id="L71">        this.threshold = threshold;</span>
+<span class="fc" id="L72">        this.qualityScores = qualityScores;</span>
+<span class="fc" id="L73">    }</span>
+
+    /**
+     * Returns threshold to determine whether polynomial evaluations are inliers
+     * or not.
+     *
+     * @return threshold to determine inliers.
+     */
+    @Override
+    public double getThreshold() {
+<span class="fc" id="L83">        return threshold;</span>
+    }
+
+    /**
+     * Returns quality scores of each evaluation.
+     *
+     * @return quality scores of each evaluation.
+     */
+    @Override
+    public double[] getQualityScores() {
+<span class="fc" id="L93">        return qualityScores;</span>
+    }
+
+    /**
+     * Returns total number of evaluations.
+     *
+     * @return total number of evaluations.
+     */
+    @Override
+    public int getTotalSamples() {
+<span class="fc" id="L103">        return estimator.evaluations.size();</span>
+    }
+
+    /**
+     * Returns number of evaluations on each subset.
+     *
+     * @return number of evaluations on each subset.
+     */
+    @Override
+    public int getSubsetSize() {
+<span class="fc" id="L113">        return estimator.polynomialEstimator.getMinNumberOfEvaluations();</span>
+    }
+
+    /**
+     * Estimates polynomials from a subset of evaluations.
+     *
+     * @param samplesIndices indices of evaluations of the subset.
+     * @param solutions      list where estimated polynomials are stored.
+     */
+    @Override
+    public void estimatePreliminarSolutions(final int[] samplesIndices, final List&lt;Polynomial&gt; solutions) {
+<span class="fc" id="L124">        subsetEvaluations.clear();</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        for (final var samplesIndex : samplesIndices) {</span>
+<span class="fc" id="L126">            subsetEvaluations.add(estimator.evaluations.get(samplesIndex));</span>
+        }
+
+        try {
+<span class="fc" id="L130">            estimator.polynomialEstimator.setLMSESolutionAllowed(false);</span>
+<span class="fc" id="L131">            estimator.polynomialEstimator.setEvaluations(subsetEvaluations);</span>
+
+<span class="fc" id="L133">            final var polynomial = estimator.polynomialEstimator.estimate();</span>
+<span class="fc" id="L134">            solutions.add(polynomial);</span>
+<span class="fc" id="L135">        } catch (final Exception ignored) {</span>
+            // if anything fails, no solution is added
+<span class="fc" id="L137">        }</span>
+<span class="fc" id="L138">    }</span>
+
+    /**
+     * Computes residual of an evaluation respect a polynomial.
+     *
+     * @param currentEstimation polynomial being tested.
+     * @param i                 index of evaluation.
+     * @return residual.
+     */
+    @Override
+    public double computeResidual(final Polynomial currentEstimation, final int i) {
+<span class="fc" id="L149">        final var eval = estimator.evaluations.get(i);</span>
+<span class="fc" id="L150">        return estimator.getDistance(eval, currentEstimation);</span>
+    }
+
+    /**
+     * Indicates whether the polynomial robust estimator is ready.
+     *
+     * @return true if ready, false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+<span class="fc" id="L160">        return estimator.isReady();</span>
+    }
+
+    /**
+     * Notifies that estimation starts.
+     *
+     * @param robustEstimator generic robust estimator.
+     */
+    @Override
+    public void onEstimateStart(final RobustEstimator&lt;Polynomial&gt; robustEstimator) {
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">        if (estimator.listener != null) {</span>
+<span class="fc" id="L171">            estimator.listener.onEstimateStart(estimator);</span>
+        }
+<span class="fc" id="L173">    }</span>
+
+    /**
+     * Notifies that estimation ends.
+     *
+     * @param robustEstimator generic robust estimator.
+     */
+    @Override
+    public void onEstimateEnd(final RobustEstimator&lt;Polynomial&gt; robustEstimator) {
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (estimator.listener != null) {</span>
+<span class="fc" id="L183">            estimator.listener.onEstimateEnd(estimator);</span>
+        }
+<span class="fc" id="L185">    }</span>
+
+    /**
+     * Notifies that estimation moves to its next iteration.
+     *
+     * @param robustEstimator generic robust estimator.
+     * @param iteration       iteration number.
+     */
+    @Override
+    public void onEstimateNextIteration(final RobustEstimator&lt;Polynomial&gt; robustEstimator, final int iteration) {
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">        if (estimator.listener != null) {</span>
+<span class="fc" id="L196">            estimator.listener.onEstimateNextIteration(estimator, iteration);</span>
+        }
+<span class="fc" id="L198">    }</span>
+
+    /**
+     * Notifies that estimation progress has changed.
+     *
+     * @param robustEstimator generic robust estimator.
+     * @param progress        progress between 0.0 and 1.0.
+     */
+    @Override
+    public void onEstimateProgressChange(final RobustEstimator&lt;Polynomial&gt; robustEstimator, final float progress) {
+<span class="pc bpc" id="L208" title="1 of 2 branches missed.">        if (estimator.listener != null) {</span>
+<span class="fc" id="L209">            estimator.listener.onEstimateProgressChange(estimator, progress);</span>
+        }
+<span class="fc" id="L211">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

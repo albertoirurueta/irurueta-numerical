@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LevenbergMarquardtSingleDimensionFitter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.fitting</a> &gt; <span class="el_source">LevenbergMarquardtSingleDimensionFitter.java</span></div><h1>LevenbergMarquardtSingleDimensionFitter.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2015 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.fitting;
+
+import com.irurueta.algebra.Matrix;
+import com.irurueta.numerical.NotReadyException;
+import com.irurueta.statistics.ChiSqDist;
+import com.irurueta.statistics.MaxIterationsExceededException;
+
+/**
+ * Fits provided data (x,y) to a generic non-linear function using
+ * Levenberg-Marquardt iterative algorithm.
+ * This class is based on the implementation available at Numerical Recipes 3rd
+ * Ed, page 801.
+ */
+public class LevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitter {
+
+    /**
+     * Default convergence parameter. Number of times that tolerance is assumed
+     * to be reached to consider that algorithm has finished iterating.
+     */
+    public static final int DEFAULT_NDONE = LevenbergMarquardtSolver.DEFAULT_NDONE;
+
+    /**
+     * Default maximum number of iterations.
+     */
+    public static final int DEFAULT_ITMAX = LevenbergMarquardtSolver.DEFAULT_ITMAX;
+
+    /**
+     * Default tolerance to reach convergence.
+     */
+    public static final double DEFAULT_TOL = LevenbergMarquardtSolver.DEFAULT_TOL;
+
+    /**
+     * Indicates whether covariance must be adjusted or not after fitting is finished.
+     */
+    public static final boolean DEFAULT_ADJUST_COVARIANCE = LevenbergMarquardtSolver.DEFAULT_ADJUST_COVARIANCE;
+
+    /**
+     * Levenberg-Marquardt iteration shared with other fitters.
+     */
+<span class="fc" id="L55">    private final LevenbergMarquardtSolver solver = new LevenbergMarquardtSolver();</span>
+
+    /**
+     * Evaluator of functions.
+     */
+    private LevenbergMarquardtSingleDimensionFunctionEvaluator evaluator;
+
+    /**
+     * Constructor.
+     */
+    public LevenbergMarquardtSingleDimensionFitter() {
+<span class="fc" id="L66">        super();</span>
+<span class="fc" id="L67">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param x   input points x where function f(x) is evaluated.
+     * @param y   result of evaluation of linear single dimensional function f(x)
+     *            at provided x points.
+     * @param sig standard deviations of each pair of points (x, y).
+     * @throws IllegalArgumentException if provided arrays don't have the same
+     *                                  length.
+     */
+    public LevenbergMarquardtSingleDimensionFitter(final double[] x, final double[] y, final double[] sig) {
+<span class="fc" id="L80">        super(x, y, sig);</span>
+<span class="fc" id="L81">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param x   input points x where function f(x) is evaluated.
+     * @param y   result of evaluation of linear single dimensional function f(x)
+     *            at provided x points.
+     * @param sig standard deviation of all pair of points assuming that
+     *            standard deviations are constant.
+     * @throws IllegalArgumentException if provided arrays don't have the same
+     *                                  length.
+     */
+    public LevenbergMarquardtSingleDimensionFitter(final double[] x, final double[] y, final double sig) {
+<span class="fc" id="L95">        super(x, y, sig);</span>
+<span class="fc" id="L96">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param evaluator evaluator to evaluate function at provided point and
+     *                  obtain the evaluation of function basis at such point.
+     * @throws FittingException if evaluation fails.
+     */
+    public LevenbergMarquardtSingleDimensionFitter(
+            final LevenbergMarquardtSingleDimensionFunctionEvaluator evaluator) throws FittingException {
+<span class="fc" id="L107">        this();</span>
+<span class="fc" id="L108">        setFunctionEvaluator(evaluator);</span>
+<span class="fc" id="L109">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param evaluator evaluator to evaluate function at provided point and
+     *                  obtain the evaluation of function basis at such point.
+     * @param x         input points x where function f(x) is evaluated.
+     * @param y         result of evaluation of linear single dimensional function f(x)
+     *                  at provided x points.
+     * @param sig       standard deviations of each pair of points (x, y).
+     * @throws IllegalArgumentException if provided arrays don't have the same
+     *                                  length.
+     * @throws FittingException         if evaluation fails.
+     */
+    public LevenbergMarquardtSingleDimensionFitter(
+            final LevenbergMarquardtSingleDimensionFunctionEvaluator evaluator, final double[] x, final double[] y,
+            final double[] sig) throws FittingException {
+<span class="fc" id="L127">        this(x, y, sig);</span>
+<span class="fc" id="L128">        setFunctionEvaluator(evaluator);</span>
+<span class="fc" id="L129">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param evaluator evaluator to evaluate function at provided point and
+     *                  obtain the evaluation of function basis at such point.
+     * @param x         input points x where function f(x) is evaluated.
+     * @param y         result of evaluation of linear single dimensional function f(x)
+     *                  at provided x points.
+     * @param sig       standard deviation of all pair of points assuming that
+     *                  standard deviations are constant.
+     * @throws IllegalArgumentException if provided arrays don't have the same
+     *                                  length.
+     * @throws FittingException         if evaluation fails.
+     */
+    public LevenbergMarquardtSingleDimensionFitter(
+            final LevenbergMarquardtSingleDimensionFunctionEvaluator evaluator, final double[] x, final double[] y,
+            final double sig) throws FittingException {
+<span class="fc" id="L148">        this(x, y, sig);</span>
+<span class="fc" id="L149">        setFunctionEvaluator(evaluator);</span>
+<span class="fc" id="L150">    }</span>
+
+    /**
+     * Returns function evaluator to evaluate function at a given point and
+     * obtain function derivatives respect to each provided parameter.
+     *
+     * @return function evaluator
+     */
+    public LevenbergMarquardtSingleDimensionFunctionEvaluator getFunctionEvaluator() {
+<span class="fc" id="L159">        return evaluator;</span>
+    }
+
+    /**
+     * Returns convergence parameter.
+     *
+     * @return convergence parameter.
+     */
+    public int getNdone() {
+<span class="fc" id="L168">        return solver.getNdone();</span>
+    }
+
+    /**
+     * Sets convergence parameter.
+     *
+     * @param ndone convergence parameter.
+     * @throws IllegalArgumentException if provided value is less than 1.
+     */
+    public void setNdone(final int ndone) {
+<span class="fc" id="L178">        solver.setNdone(ndone);</span>
+<span class="fc" id="L179">    }</span>
+
+    /**
+     * Returns maximum number of iterations.
+     *
+     * @return maximum number of iterations.
+     */
+    public int getItmax() {
+<span class="fc" id="L187">        return solver.getItmax();</span>
+    }
+
+    /**
+     * Sets maximum number of iterations.
+     *
+     * @param itmax maximum number of iterations.
+     * @throws IllegalArgumentException if provided value is zero or negative.
+     */
+    public void setItmax(final int itmax) {
+<span class="fc" id="L197">        solver.setItmax(itmax);</span>
+<span class="fc" id="L198">    }</span>
+
+    /**
+     * Sets function evaluator to evaluate function at a given point and obtain
+     * function derivatives respect to each provided parameter.
+     *
+     * @param newEvaluator function evaluator
+     * @throws FittingException if evaluation fails
+     */
+    public final void setFunctionEvaluator(
+            final LevenbergMarquardtSingleDimensionFunctionEvaluator newEvaluator) throws FittingException {
+<span class="fc" id="L209">        internalSetFunctionEvaluator(newEvaluator);</span>
+<span class="fc" id="L210">    }</span>
+
+    /**
+     * Returns tolerance to reach convergence.
+     *
+     * @return tolerance to reach convergence.
+     */
+    public double getTol() {
+<span class="fc" id="L218">        return solver.getTol();</span>
+    }
+
+    /**
+     * Sets tolerance to reach convergence.
+     *
+     * @param tol tolerance to reach convergence.
+     * @throws IllegalArgumentException if provided value is zero or negative.
+     */
+    public void setTol(final double tol) {
+<span class="fc" id="L228">        solver.setTol(tol);</span>
+<span class="fc" id="L229">    }</span>
+
+    /**
+     * Returns curvature matrix.
+     * Curvature matrix is an indicatiion o fht curvature of the error of the
+     * function being fitted on parameters dimensions.
+     * The larger the curvatures are, the more likely that parameters can be correctly
+     * fitted because a deep enough valley has been found to converge to an optimal
+     * solution.
+     * Typically, curvature is proportional to the inverse of the covariance matrix.
+     *
+     * @return curvature matrix.
+     */
+    public Matrix getAlpha() {
+<span class="fc" id="L243">        return solver.getAlpha();</span>
+    }
+
+    /**
+     * Indicates whether provided instance has enough data to start the function
+     * fitting.
+     *
+     * @return true if this instance is ready to start the function fitting,
+     * false otherwise
+     */
+    @Override
+    public boolean isReady() {
+<span class="pc bpc" id="L255" title="2 of 8 branches missed.">        return evaluator != null &amp;&amp; x != null &amp;&amp; y != null &amp;&amp; x.length == y.length;</span>
+    }
+
+    /**
+     * Returns degrees of freedom of computed chi square value.
+     * Degrees of fredom is equal to the number of sampled data minus the
+     * number of estimated parameters.
+     *
+     * @return degrees of freedom of computed chi square value.
+     */
+    public int getChisqDegreesOfFreedom() {
+<span class="fc" id="L266">        return ndat - solver.getMa();</span>
+    }
+
+    /**
+     * Gets mean square error produced by estimated parameters respect to
+     * provided sample data.
+     *
+     * @return mean square error.
+     */
+    public double getMse() {
+<span class="fc" id="L276">        return solver.getMse();</span>
+    }
+
+    /**
+     * Gets a measure of quality of estimated fit as a value between 0.0 and 1.0.
+     * The larger the quality value is, the better the fit that has been estimated.
+     *
+     * @return measure of quality of estimated fit.
+     * @throws MaxIterationsExceededException if convergence of incomplete
+     *                                        gamma function cannot be reached. This is rarely thrown and happens
+     *                                        usually for numerically unstable input values.
+     */
+    public double getQ() throws MaxIterationsExceededException {
+<span class="fc" id="L289">        return 1.0 - getP();</span>
+    }
+
+    /**
+     * Gets the probability of finding a smaller chi square value.
+     * The smaller the found chi square value is, the better the fit of the estimated
+     * parameters to the actual parameter.
+     * Thus, the smaller the chance of finding a smaller chi square value, then the
+     * better the estimated fit is.
+     *
+     * @return probability of finding a smaller chi square value (better fit), expressed
+     * as a value between 0.0 and 1.0.
+     * @throws MaxIterationsExceededException if convergence of incomplete
+     *                                        gamma function cannot be reached. This is rarely thrown and happens
+     *                                        usually for numerically unstable input values.
+     */
+    public double getP() throws MaxIterationsExceededException {
+<span class="fc" id="L306">        return ChiSqDist.cdf(getChisq(), getChisqDegreesOfFreedom());</span>
+    }
+
+    /**
+     * Indicates whether covariance must be adjusted or not.
+     * When covariance adjustment is enabled, then covariance is recomputed taking
+     * into account input samples, input standard deviations of the samples and
+     * jacobians of the model function overestimated parameters using the following
+     * expression: Cov = (J'*W*J)^-1 where:
+     * Cov is the covariance of estimated parameters
+     * J is a matrix containing the Jacobians of the function overestimated parameters
+     * for each input parameter x. Each row of J matrix contains an evaluation of
+     * the model function Jacobian for i-th input parameter x. Each column of J matrix
+     * contains the partial derivative of model function over j-th estimated parameter.
+     * W is the inverse of input variances. It's a diagonal matrix containing the
+     * reciprocal of the input variances (squared input standard deviations). That is:
+     * W = diag(w) where k element of w is wk = 1 / sigmak^2, which corresponds to
+     * the k-th standard deviation of input sample k.
+     * By default, covariance is adjusted after fitting finishes.
+     * More info about confidence os estimated parameters can be found here:
+     * &lt;a href=&quot;http://people.duke.edu/~hpgavin/ce281/lm.pdf&quot;&gt;http://people.duke.edu/~hpgavin/ce281/lm.pdf&lt;/a&gt;
+     * &lt;a href=&quot;https://www8.cs.umu.se/kurser/5DA001/HT07/lectures/lsq-handouts.pdf&quot;&gt;https://www8.cs.umu.se/kurser/5DA001/HT07/lectures/lsq-handouts.pdf&lt;/a&gt;
+     * Numerical Recipes 3rd Ed, page 812
+     *
+     * @return true if covariance must be adjusted, false otherwise.
+     */
+    public boolean isCovarianceAdjusted() {
+<span class="fc" id="L333">        return solver.isCovarianceAdjusted();</span>
+    }
+
+    /**
+     * Specifies whether covariance must be adjusted or not.
+     * When covariance adjustment is enabled, then covariance is recomputed taking
+     * into account input samples, input standard deviations of the samples and
+     * jacobians of the model function overestimated parameters using the following
+     * expression: Cov = (J'*W*J)^-1 where:
+     * Cov is the covariance of estimated parameters
+     * J is a matrix containing the Jacobians of the function overestimated parameters
+     * for each input parameter x. Each row of J matrix contains an evaluation of
+     * the model function Jacobian for i-th input parameter x. Each column of J matrix
+     * contains the partial derivative of model function over j-th estimated parameter.
+     * W is the inverse of input variances. It's a diagonal matrix containing the
+     * reciprocal of the input variances (squared input standard deviations). That is:
+     * W = diag(w) where k element of w is wk = 1 / sigmak^2, which corresponds to
+     * the k-th standard deviation of input sample k.
+     * By default, covariance is adjusted after fitting finishes.
+     *
+     * @param newAdjustCovariance true if covariance must be adjusted, false otherwise.
+     */
+    public void setCovarianceAdjusted(final boolean newAdjustCovariance) {
+<span class="fc" id="L356">        solver.setCovarianceAdjusted(newAdjustCovariance);</span>
+<span class="fc" id="L357">    }</span>
+
+    /**
+     * Prevents parameter at position i of linear combination of basis functions
+     * to be modified during function fitting.
+     *
+     * @param i   position of parameter to be retained.
+     * @param val value to be set for parameter at position i.
+     */
+    public void hold(final int i, final double val) {
+<span class="fc" id="L367">        solver.hold(i);</span>
+<span class="fc" id="L368">        a[i] = val;</span>
+<span class="fc" id="L369">    }</span>
+
+    /**
+     * Releases parameter at position i of linear combination of basis functions,
+     * so it can be modified again if needed.
+     *
+     * @param i position of parameter to be released.
+     */
+    public void free(final int i) {
+<span class="fc" id="L378">        solver.free(i);</span>
+<span class="fc" id="L379">    }</span>
+
+    /**
+     * Internal method to set function evaluator to evaluate function at a given
+     * point and obtain function derivatives respect to each provided parameter.
+     *
+     * @param newEvaluator function evaluator
+     * @throws FittingException if evaluation fails
+     */
+    private void internalSetFunctionEvaluator(LevenbergMarquardtSingleDimensionFunctionEvaluator newEvaluator)
+            throws FittingException {
+
+<span class="fc" id="L391">        evaluator = newEvaluator;</span>
+
+<span class="pc bpc" id="L393" title="1 of 2 branches missed.">        if (newEvaluator != null) {</span>
+<span class="fc" id="L394">            a = newEvaluator.createInitialParametersArray();</span>
+<span class="fc" id="L395">            covar = solver.setNumberOfParameters(a.length);</span>
+        }
+<span class="fc" id="L397">    }</span>
+
+    /**
+     * Fits a function to provided data so that parameters associated to that
+     * function can be estimated along with their covariance matrix and chi
+     * square value.
+     * If chi square value is close to 1, the fit is usually good.
+     * If it is much larger, then error cannot be properly fitted.
+     * If it is close to zero, then the model overfits the error.
+     * Methods {@link #getP()} and {@link #getQ()} can also be used to determine
+     * the quality of the fit.
+     *
+     * @throws FittingException  if fitting fails.
+     * @throws NotReadyException if enough input data has not yet been provided.
+     */
+    @Override
+    public void fit() throws FittingException, NotReadyException {
+<span class="pc bpc" id="L414" title="1 of 2 branches missed.">        if (!isReady()) {</span>
+<span class="nc" id="L415">            throw new NotReadyException();</span>
+        }
+
+<span class="fc" id="L418">        resultAvailable = false;</span>
+        try {
+<span class="fc" id="L420">            covar = solver.fit(new LevenbergMarquardtScalarModel(y, solver.getMa(),</span>
+<span class="fc" id="L421">                    (i, params, derivatives) -&gt; evaluator.evaluate(i, x[i], params, derivatives)),</span>
+                    a, covar, sig, ndat);
+<span class="fc" id="L423">            resultAvailable = true;</span>
+        } finally {
+<span class="fc" id="L425">            chisq = solver.getChisq();</span>
+        }
+<span class="fc" id="L427">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

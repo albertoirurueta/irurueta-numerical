@@ -1,0 +1,517 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PROSACRobustEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.robust</a> &gt; <span class="el_source">PROSACRobustEstimator.java</span></div><h1>PROSACRobustEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2015 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.robust;
+
+import com.irurueta.numerical.LockedException;
+import com.irurueta.numerical.NotReadyException;
+import com.irurueta.sorting.SortingException;
+import java.util.ArrayList;
+import java.util.BitSet;
+
+/**
+ * This class implements PROSAC (PROgressive random SAmple Consensus) algorithm
+ * to robustly estimate a data model.
+ * This algorithm is an improvement over RANSAC that can be used whenever a
+ * certain measure of quality is known for each sample of data.
+ * The measure of quality does not need to be precise, only needs to give a
+ * certain idea whether a given sample is likely to be better than another one
+ * (by having a higher quality score).
+ * Whenever RANSAC is being used but quality of measures is known, PROSAC should
+ * be used instead, since this algorithm offers a result with a comparable
+ * precision to that obtained with RANSAC but having a much smaller
+ * computational cost.
+ * The large improvement in computational cost is achieved thanks to the fact
+ * that by taking into account the quality measures, sub-samples can be
+ * prioritized so that more likely to be inliers are picked first.
+ * &lt;p&gt;
+ * This implementation is based on:
+ * &lt;a href=&quot;http://devernay.free.fr/vision/src/prosac.c&quot;&gt;http://devernay.free.fr/vision/src/prosac.c&lt;/a&gt;
+ *
+ * @param &lt;T&gt; type of object to be estimated.
+ */
+@SuppressWarnings(&quot;Duplicates&quot;)
+public class PROSACRobustEstimator&lt;T&gt; extends ProgressiveRobustEstimator&lt;T&gt; {
+
+    /**
+     * Constant defining default confidence of the estimated result, which is
+     * 99%. This means that with a probability of 99% estimation will be
+     * accurate because chosen sub-samples will be inliers.
+     */
+    public static final double DEFAULT_CONFIDENCE = ConfidenceRobustEstimator.DEFAULT_CONFIDENCE;
+
+    /**
+     * Default maximum allowed number of iterations.
+     */
+    public static final int DEFAULT_MAX_ITERATIONS = ConfidenceRobustEstimator.DEFAULT_MAX_ITERATIONS;
+
+    /**
+     * Minimum allowed confidence value.
+     */
+    public static final double MIN_CONFIDENCE = ConfidenceRobustEstimator.MIN_CONFIDENCE;
+
+    /**
+     * Maximum allowed confidence value.
+     */
+    public static final double MAX_CONFIDENCE = ConfidenceRobustEstimator.MAX_CONFIDENCE;
+
+    /**
+     * Minimum allowed number of iterations.
+     */
+    public static final int MIN_ITERATIONS = ConfidenceRobustEstimator.MIN_ITERATIONS;
+
+    /**
+     * Minimum allowed threshold to determine inliers.
+     */
+    public static final double MIN_THRESHOLD = 0.0;
+
+    /**
+     * Default maximum allowed outliers proportion in the input data. This is
+     * used do determine the number of required iterations.
+     */
+    public static final double DEFAULT_MAX_OUTLIERS_PROPORTION =
+            ProgressiveRobustEstimator.DEFAULT_MAX_OUTLIERS_PROPORTION;
+
+    /**
+     * Minimum allowed value for maximum allowed outliers proportion in the
+     * input data.
+     */
+    public static final double MIN_MAX_OUTLIERS_PROPORTION = ProgressiveRobustEstimator.MIN_MAX_OUTLIERS_PROPORTION;
+
+    /**
+     * Maximum allowed value for maximum allowed outliers proportion in the
+     * input data.
+     */
+    public static final double MAX_MAX_OUTLIERS_PROPORTION = ProgressiveRobustEstimator.MAX_MAX_OUTLIERS_PROPORTION;
+
+    /**
+     * Defines the default value for the maximum probability that a solution
+     * with more than inliersNStar in U_nStar exist and was not found after k
+     * samples.
+     */
+    public static final double DEFAULT_ETA0 = ProgressiveRobustEstimator.DEFAULT_ETA0;
+
+    /**
+     * Minimum allowed value for eta0.
+     */
+    public static final double MIN_ETA0 = ProgressiveRobustEstimator.MIN_ETA0;
+
+    /**
+     * Maximum allowed value for eta0.
+     */
+    public static final double MAX_ETA0 = ProgressiveRobustEstimator.MAX_ETA0;
+
+    /**
+     * Defines the default value for beta, which is the probability that a
+     * match is declared inlier by mistake, i.e. the ratio of the &quot;inlier&quot;
+     * surface by the total surface. The inlier surface is a disc with radius
+     * 1.96s for homography/displacement computation, or a band with width
+     * 1.96*s*2 for epipolar geometry (s is the detection noise), and the total
+     * surface is the surface of the image.
+     */
+    public static final double DEFAULT_BETA = ProgressiveRobustEstimator.DEFAULT_BETA;
+
+    /**
+     * Minimum allowed value for beta.
+     */
+    public static final double MIN_BETA = ProgressiveRobustEstimator.MIN_BETA;
+
+    /**
+     * Maximum allowed value for beta.
+     */
+    public static final double MAX_BETA = ProgressiveRobustEstimator.MAX_BETA;
+
+    /**
+     * Chi squared.
+     */
+    public static final double CHI_SQUARED = RobustEstimatorUtils.CHI_SQUARED;
+
+    /**
+     * Indicates that by default inliers will only be computed but not kept.
+     */
+    public static final boolean DEFAULT_COMPUTE_AND_KEEP_INLIERS = false;
+
+    /**
+     * Indicates that by default residuals will only be computed but not kept.
+     */
+    public static final boolean DEFAULT_COMPUTE_AND_KEEP_RESIDUALS = false;
+
+    /**
+     * Data related to inliers found for best result.
+     */
+    private PROSACInliersData bestInliersData;
+
+    /**
+     * Indicates whether inliers must be computed and kept.
+     */
+    private boolean computeAndKeepInliers;
+
+    /**
+     * Indicates whether residuals must be computed and kept.
+     */
+    private boolean computeAndKeepResiduals;
+
+
+    /**
+     * Constructor.
+     */
+    public PROSACRobustEstimator() {
+<span class="fc" id="L171">        super();</span>
+<span class="fc" id="L172">        bestInliersData = null;</span>
+<span class="fc" id="L173">        computeAndKeepInliers = DEFAULT_COMPUTE_AND_KEEP_INLIERS;</span>
+<span class="fc" id="L174">        computeAndKeepResiduals = DEFAULT_COMPUTE_AND_KEEP_RESIDUALS;</span>
+<span class="fc" id="L175">    }</span>
+
+    /**
+     * Constructor with listener.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes, as well as in charge
+     *                 of picking samples and doing per-iteration estimations.
+     */
+    public PROSACRobustEstimator(final PROSACRobustEstimatorListener&lt;T&gt; listener) {
+<span class="fc" id="L185">        super(listener);</span>
+<span class="fc" id="L186">        bestInliersData = null;</span>
+<span class="fc" id="L187">        computeAndKeepInliers = DEFAULT_COMPUTE_AND_KEEP_INLIERS;</span>
+<span class="fc" id="L188">        computeAndKeepResiduals = DEFAULT_COMPUTE_AND_KEEP_RESIDUALS;</span>
+<span class="fc" id="L189">    }</span>
+
+    /**
+     * Gets data related to inliers found for best result.
+     *
+     * @return data related to inliers found for best result.
+     */
+    public PROSACInliersData getBestInliersData() {
+<span class="fc" id="L197">        return bestInliersData;</span>
+    }
+
+    /**
+     * Indicates whether inliers must be computed and kept.
+     *
+     * @return true if inliers must be computed and kept, false if inliers
+     * only need to be computed but not kept.
+     */
+    public boolean isComputeAndKeepInliersEnabled() {
+<span class="fc" id="L207">        return computeAndKeepInliers;</span>
+    }
+
+    /**
+     * Specifies whether inliers must be computed and kept.
+     *
+     * @param newComputeAndKeepInliers true if inliers must be computed and kept,
+     *                              false if inliers only need to be computed but not kept.
+     * @throws LockedException if estimator is locked.
+     */
+    public void setComputeAndKeepInliersEnabled(final boolean newComputeAndKeepInliers) throws LockedException {
+<span class="fc" id="L218">        checkNotLocked();</span>
+<span class="fc" id="L219">        computeAndKeepInliers = newComputeAndKeepInliers;</span>
+<span class="fc" id="L220">    }</span>
+
+    /**
+     * Indicates whether residuals must be computed and kept.
+     *
+     * @return true if residuals must be computed and kept, false if residuals
+     * only need to be computed but not kept.
+     */
+    public boolean isComputeAndKeepResidualsEnabled() {
+<span class="fc" id="L229">        return computeAndKeepResiduals;</span>
+    }
+
+    /**
+     * Specifies whether residuals must be computed and kept.
+     *
+     * @param newComputeAndKeepResiduals true if residuals must be computed and
+     *                                kept, false if residuals only need to be computed but not kept.
+     * @throws LockedException if estimator is locked.
+     */
+    public void setComputeAndKeepResidualsEnabled(final boolean newComputeAndKeepResiduals) throws LockedException {
+<span class="fc" id="L240">        checkNotLocked();</span>
+<span class="fc" id="L241">        computeAndKeepResiduals = newComputeAndKeepResiduals;</span>
+<span class="fc" id="L242">    }</span>
+
+    /**
+     * Indicates if estimator is ready to start the estimation process.
+     *
+     * @return true if ready, false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        if (!super.isReady()) {</span>
+<span class="fc" id="L252">            return false;</span>
+        }
+<span class="fc" id="L254">        return listener instanceof PROSACRobustEstimatorListener;</span>
+    }
+
+    /**
+     * Robustly estimates an instance of T.
+     *
+     * @return estimated object.
+     * @throws LockedException          if robust estimator is locked.
+     * @throws NotReadyException        if provided input data is not enough to start
+     *                                  the estimation.
+     * @throws RobustEstimatorException if estimation fails for any reason
+     *                                  (i.e. numerical instability, no solution available, etc).
+     */
+    @Override
+    public T estimate() throws LockedException, NotReadyException, RobustEstimatorException {
+<span class="fc" id="L269">        checkNotLocked();</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">        if (!isReady()) {</span>
+<span class="fc" id="L271">            throw new NotReadyException();</span>
+        }
+
+        try {
+<span class="fc" id="L275">            final var listener = (PROSACRobustEstimatorListener&lt;T&gt;) this.listener;</span>
+<span class="fc" id="L276">            final var confidence = getConfidence();</span>
+<span class="fc" id="L277">            final var maxIterations = getMaxIterations();</span>
+<span class="fc" id="L278">            final var maxOutliersProportion = getMaxOutliersProportion();</span>
+<span class="fc" id="L279">            final var eta0 = getEta0();</span>
+<span class="fc" id="L280">            final var beta = getBeta();</span>
+
+<span class="fc" id="L282">            locked = true;</span>
+
+<span class="fc" id="L284">            listener.onEstimateStart(this);</span>
+
+            // N = CORRESPONDENCES
+<span class="fc" id="L287">            final var totalSamples = listener.getTotalSamples();</span>
+<span class="fc" id="L288">            final var subsetSize = listener.getSubsetSize();</span>
+<span class="fc" id="L289">            final var threshold = listener.getThreshold();</span>
+            // only positive thresholds are allowed
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">            if (threshold &lt; MIN_THRESHOLD) {</span>
+<span class="nc" id="L292">                throw new RobustEstimatorException();</span>
+            }
+
+<span class="fc" id="L295">            final var qualityScores = listener.getQualityScores();</span>
+            // check for invalid quality scores length
+<span class="pc bpc" id="L297" title="1 of 2 branches missed.">            if (qualityScores.length != totalSamples) {</span>
+<span class="nc" id="L298">                throw new RobustEstimatorException();</span>
+            }
+            // obtain indices referring to original samples position after sorting
+            // quality scores in descending order
+<span class="fc" id="L302">            final var sortedIndices = RobustEstimatorUtils.computeSortedQualityIndices(listener.getQualityScores());</span>
+
+            // reusable list that will contain preliminary solutions on each
+            // iteration
+<span class="fc" id="L306">            final var iterResults = new ArrayList&lt;T&gt;();</span>
+<span class="fc" id="L307">            setBestResult(null);</span>
+<span class="fc" id="L308">            var previousProgress = 0.0f;</span>
+            // subset indices obtained from a subset selector
+<span class="fc" id="L310">            final var subsetIndices = new int[subsetSize];</span>
+            // subset indices referred to the real samples positions after taking
+            // into account the sorted indices obtained from quality scores
+<span class="fc" id="L313">            final var transformedSubsetIndices = new int[subsetSize];</span>
+            // array containing inliers efficiently
+<span class="fc" id="L315">            final var inliers = new BitSet(totalSamples);</span>
+
+            // T_N
+<span class="fc" id="L318">            final var nIters = Math.min(</span>
+<span class="fc" id="L319">                    RobustEstimatorUtils.computeIterations(1.0 - maxOutliersProportion, subsetSize, confidence),</span>
+                    maxIterations);
+<span class="fc" id="L321">            setNIters(nIters);</span>
+
+            // termination state (termination length, number of inliers within it and
+            // number of samples to draw to reach the maximality constraint)
+<span class="fc" id="L325">            final var termination = new ProgressiveTermination(totalSamples, nIters);</span>
+            // best number of inliers found so far
+            // (store the model that goes with it)
+<span class="fc" id="L328">            var inliersBest = 0;</span>
+<span class="fc" id="L329">            final var inliersMin = (int) ((1.0 - maxOutliersProportion) * totalSamples);</span>
+            // iteration number (t)
+<span class="fc" id="L331">            var currentIter = 0;</span>
+            // (n) we draw samples from the set U_n
+            // of the top n (sampleSize) data points
+<span class="fc" id="L334">            var sampleSize = subsetSize;</span>
+            // average number of samples &quot;{M_i}_{i=1}^{tn}&quot;
+            // that contains samples from U_n only
+<span class="fc" id="L337">            double tn = nIters;</span>
+            // integer version of tn
+<span class="fc" id="L339">            var tnPrime = 1;</span>
+
+<span class="fc" id="L341">            double[] residuals = null;</span>
+<span class="pc bpc" id="L342" title="1 of 4 branches missed.">            if (computeAndKeepInliers || computeAndKeepResiduals) {</span>
+<span class="fc" id="L343">                bestInliersData = new PROSACInliersData(totalSamples, computeAndKeepInliers, computeAndKeepResiduals);</span>
+
+<span class="pc bpc" id="L345" title="1 of 2 branches missed.">                if (computeAndKeepResiduals) {</span>
+<span class="fc" id="L346">                    residuals = new double[totalSamples];</span>
+                }
+            }
+
+            // initialize tn
+<span class="fc bfc" id="L351" title="All 2 branches covered.">            for (var i = 0; i &lt; subsetSize; i++) {</span>
+<span class="fc" id="L352">                tn *= (double) (sampleSize - i) / (double) (totalSamples - i);</span>
+            }
+
+<span class="fc" id="L355">            prepareSubsetSelector(totalSamples);</span>
+<span class="fc" id="L356">            final var subsetSelector = getSubsetSelector();</span>
+
+<span class="pc bpc" id="L358" title="2 of 8 branches missed.">            while (((inliersBest &lt; inliersMin) || (currentIter &lt; termination.getKNStar())) &amp;&amp; (nIters &gt; currentIter)</span>
+                    &amp;&amp; (currentIter &lt; maxIterations)) {
+<span class="fc" id="L360">                previousProgress = notifyProgress(listener, currentIter, termination.getKNStar(), previousProgress);</span>
+<span class="fc" id="L361">                currentIter++;</span>
+
+                // choice of the hypothesis generation set
+
+                // The growth function is defined as
+                // g(t) = min{n : tnPrime &gt; t} where n is sampleSize
+                // Thus sampleSize should be incremented if currentIter &gt; tnPrime
+<span class="pc bpc" id="L368" title="1 of 4 branches missed.">                if ((currentIter &gt; tnPrime) &amp;&amp; (sampleSize &lt; termination.getSampleSizeStar())) {</span>
+<span class="fc" id="L369">                    var tnPlus1 = tn * (sampleSize + 1) / (sampleSize + 1 - subsetSize);</span>
+<span class="fc" id="L370">                    sampleSize++;</span>
+<span class="fc" id="L371">                    tnPrime += (int) Math.ceil(tnPlus1 - tn);</span>
+<span class="fc" id="L372">                    tn = tnPlus1;</span>
+                }
+
+                // Draw semi-random sample
+<span class="pc bpc" id="L376" title="1 of 2 branches missed.">                if (currentIter &gt; tnPrime) {</span>
+                    // during the finishing stage (sampleSize == sampleSizeStar &amp;&amp;
+                    // currentIter &gt; tnPrime), draw a standard RANSAC sample
+                    // The sample contains subsetSize points selected from U_n at
+                    // random
+<span class="nc" id="L381">                    subsetSelector.computeRandomSubsets(subsetSize, subsetIndices);</span>
+                } else {
+                    // The sample contains subsetSize-1 points selected from
+                    // U_sampleSize_1 at random and u_sampleSize
+
+<span class="fc" id="L386">                    subsetSelector.computeRandomSubsetsInRange(0, sampleSize, subsetSize, true,</span>
+                            subsetIndices);
+                }
+
+<span class="fc" id="L390">                RobustEstimatorUtils.transformIndices(subsetIndices, sortedIndices, transformedSubsetIndices);</span>
+
+                // clear list of preliminary solutions before calling listener
+<span class="fc" id="L393">                iterResults.clear();</span>
+                // compute solution for current iteration
+<span class="fc" id="L395">                listener.estimatePreliminarSolutions(transformedSubsetIndices, iterResults);</span>
+
+                // total number of inliers for a
+                // given result
+                int inliersCurrent;
+<span class="fc bfc" id="L400" title="All 2 branches covered.">                for (final var iterResult : iterResults) {</span>
+                    // compute inliers
+<span class="fc" id="L402">                    inliersCurrent = computeInliers(iterResult, threshold, inliers, totalSamples, listener, residuals);</span>
+
+<span class="fc bfc" id="L404" title="All 2 branches covered.">                    if (inliersCurrent &gt; inliersBest) {</span>
+                        // update best number of inliers
+<span class="fc" id="L406">                        inliersBest = inliersCurrent;</span>
+                        // keep current result
+<span class="fc" id="L408">                        setBestResult(iterResult);</span>
+
+                        // update best inlier data
+<span class="fc bfc" id="L411" title="All 2 branches covered.">                        if (bestInliersData != null) {</span>
+<span class="fc" id="L412">                            bestInliersData.update(inliers, residuals, inliersBest);</span>
+                        }
+
+                        // select new termination length if possible only when a new
+                        // sample is better than the others found so far
+<span class="fc" id="L417">                        termination.update(</span>
+                                totalSamples, subsetSize, inliersCurrent, inliers, sortedIndices, beta, eta0);
+                    }
+<span class="fc" id="L420">                }</span>
+
+<span class="fc" id="L422">                listener.onEstimateNextIteration(this, currentIter);</span>
+            }
+
+            // no solution could be found after completing all iterations
+<span class="fc" id="L426">            final var bestResult = getBestResult();</span>
+<span class="pc bpc" id="L427" title="1 of 2 branches missed.">            if (bestResult == null) {</span>
+<span class="nc" id="L428">                throw new RobustEstimatorException();</span>
+            }
+
+<span class="fc" id="L431">            listener.onEstimateEnd(this);</span>
+
+<span class="fc" id="L433">            return bestResult;</span>
+<span class="nc" id="L434">        } catch (final SubsetSelectorException | SortingException e) {</span>
+<span class="nc" id="L435">            throw new RobustEstimatorException(e);</span>
+        } finally {
+<span class="fc" id="L437">            locked = false;</span>
+        }
+
+    }
+
+    /**
+     * Returns data about inliers once estimation has been done.
+     *
+     * @return data about inliers or null if estimation has not been done.
+     */
+    @Override
+    public InliersData getInliersData() {
+<span class="fc" id="L449">        return getBestInliersData();</span>
+    }
+
+    /**
+     * Returns method being used for robust estimation.
+     *
+     * @return method being used for robust estimation.
+     */
+    @Override
+    public RobustEstimatorMethod getMethod() {
+<span class="fc" id="L459">        return RobustEstimatorMethod.PROSAC;</span>
+    }
+
+
+    /**
+     * Computes inliers data for current iteration.
+     *
+     * @param &lt;T&gt;          type of result to be estimated.
+     * @param iterResult   result to be tested on current iteration.
+     * @param threshold    threshold to determine whether samples are inliers or
+     *                     not.
+     * @param inliers      bitset indicating which samples are inliers. This is
+     *                     indicated in their original position before sorting.
+     * @param totalSamples total number of samples.
+     * @param listener     listener to obtain residuals for samples.
+     * @param residuals    array where residuals must be stored (if provided).
+     * @return inliers data.
+     */
+    private static &lt;T&gt; int computeInliers(
+            final T iterResult, final double threshold, final BitSet inliers, final int totalSamples,
+            final PROSACRobustEstimatorListener&lt;T&gt; listener, final double[] residuals) {
+
+<span class="fc" id="L481">        var numInliers = 0;</span>
+        double residual;
+<span class="fc bfc" id="L483" title="All 2 branches covered.">        for (var i = 0; i &lt; totalSamples; i++) {</span>
+<span class="fc" id="L484">            residual = Math.abs(listener.computeResidual(iterResult, i));</span>
+<span class="fc bfc" id="L485" title="All 2 branches covered.">            if (residual &lt; threshold) {</span>
+<span class="fc" id="L486">                numInliers++;</span>
+<span class="fc" id="L487">                inliers.set(i);</span>
+            } else {
+<span class="fc" id="L489">                inliers.clear(i);</span>
+            }
+<span class="fc bfc" id="L491" title="All 2 branches covered.">            if (residuals != null) {</span>
+<span class="fc" id="L492">                residuals[i] = residual;</span>
+            }
+        }
+
+<span class="fc" id="L496">        return numInliers;</span>
+    }
+
+
+    /**
+     * Contains data related to estimated inliers.
+     */
+    public static class PROSACInliersData extends KeptInliersData {
+
+        /**
+         * Constructor.
+         *
+         * @param totalSamples  total number of samples.
+         * @param keepInliers   true to keep inliers, false otherwise.
+         * @param keepResiduals true to keep residuals, false otherwise.
+         */
+        public PROSACInliersData(final int totalSamples, final boolean keepInliers, final boolean keepResiduals) {
+<span class="fc" id="L513">            super(totalSamples, keepInliers, keepResiduals);</span>
+<span class="fc" id="L514">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

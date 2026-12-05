@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BrentSingleOptimizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.optimization</a> &gt; <span class="el_source">BrentSingleOptimizer.java</span></div><h1>BrentSingleOptimizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2012 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.optimization;
+
+import com.irurueta.numerical.EvaluationException;
+import com.irurueta.numerical.InvalidBracketRangeException;
+import com.irurueta.numerical.LockedException;
+import com.irurueta.numerical.NotReadyException;
+import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
+
+/**
+ * This class uses Brent algorithm to determine a local function minimum for
+ * single dimension functions.
+ * Brent's algorithm will search for a local minimum inside the provided or
+ * computed bracket of values.
+ * Brent's algorithm is not the fastest among all optimization algorithms, but
+ * it is usually one that provides good convergence for most continuous
+ * functions.
+ * It 's recommended to always set or compute a bracket of values, as the search
+ * range is reduced and results usually become more accurate.
+ * The implementation of this class is based on Numerical Recipes 3rd ed.
+ * Section 10.3. Page 496.
+ */
+public class BrentSingleOptimizer extends ToleranceBracketedSingleOptimizer {
+
+    /**
+     * Is the maximum allowed number of iterations.
+     */
+    public static final int ITMAX = 100;
+
+    /**
+     * Is the golden ratio.
+     */
+    public static final double CGOLD = 0.3819660;
+
+    /**
+     * Small number that protects against trying to achieve fractional accuracy
+     * for a minimum that happens to be exactly zero.
+     */
+    public static final double ZEPS = 1e-10;
+
+    /**
+     * Constant defining the default accuracy of the estimated minimum.
+     */
+    public static final double DEFAULT_TOLERANCE = ToleranceBracketedSingleOptimizer.DEFAULT_TOLERANCE;
+
+    /**
+     * Minimum allowed tolerance.
+     */
+    public static final double MIN_TOLERANCE = ToleranceBracketedSingleOptimizer.MIN_TOLERANCE;
+
+    /**
+     * Empty constructor.
+     */
+    public BrentSingleOptimizer() {
+<span class="fc" id="L69">        super();</span>
+<span class="fc" id="L70">    }</span>
+
+    /**
+     * Constructor. Creates an instance with provided bracket of values.
+     *
+     * @param minEvalPoint    Minimum bracket evaluation point.
+     * @param middleEvalPoint Middle bracket evaluation point.
+     * @param maxEvalPoint    Maximum bracket evaluation point.
+     * @param tolerance       Tolerance or accuracy to be obtained in estimated
+     *                        minimum.
+     * @throws InvalidBracketRangeException Raised if the following condition is
+     *                                      not met: minEvalPoint &amp;lt;= middleEvalPoint &amp;lt;= maxEvalPoint.
+     * @throws IllegalArgumentException     Raised if tolerance is negative.
+     */
+    public BrentSingleOptimizer(
+            final double minEvalPoint, final double middleEvalPoint, final double maxEvalPoint, final double tolerance)
+            throws InvalidBracketRangeException {
+<span class="fc" id="L87">        super(minEvalPoint, middleEvalPoint, maxEvalPoint, tolerance);</span>
+<span class="fc" id="L88">    }</span>
+
+    /**
+     * Constructor. Creates an instance with provided bracket of values and a
+     * listener to get single dimension function evaluations.
+     *
+     * @param listener        Listener to evaluate a function.
+     * @param minEvalPoint    Minimum bracket evaluation point.
+     * @param middleEvalPoint Middle bracket evaluation point.
+     * @param maxEvalPoint    Maximum bracket evaluation point.
+     * @param tolerance       Tolerance or accuracy to be obtained in estimated
+     *                        minimum.
+     * @throws InvalidBracketRangeException Raised if the following condition is
+     *                                      not met: minEvalPoint &amp;lt;= middleEvalPoint &amp;lt;= maxEvalPoint.
+     * @throws IllegalArgumentException     Raised if tolerance is negative.
+     */
+    public BrentSingleOptimizer(
+            final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
+            final double middleEvalPoint, final double maxEvalPoint, final double tolerance)
+            throws InvalidBracketRangeException {
+<span class="fc" id="L108">        super(listener, minEvalPoint, middleEvalPoint, maxEvalPoint, tolerance);</span>
+<span class="fc" id="L109">    }</span>
+
+    /**
+     * This function estimates a function minimum within provided or computed
+     * bracket of values.
+     * Given a function f, and given a bracketing triplet of abscissas &quot;ax&quot;, &quot;bx&quot;,
+     * &quot;cx&quot; (such that bx is between ax and cx, and f(bx) is less than both f(ax)
+     * and f(cx), this routine isolates the minimum to a fractional prevision of
+     * about tolerance using Brent's method. The abscissa of the minimum is
+     * returned as &quot;xmin&quot;, and the function value of the minimum is returned as
+     * &quot;fmin&quot;, the returned function value.
+     *
+     * @throws LockedException       Raised if this instance is locked, because
+     *                               estimation is being computed.
+     * @throws NotReadyException     Raised if this instance is not ready because
+     *                               either a listener or a bracket has not yet been provided or computed.
+     * @throws OptimizationException Raised if the algorithm failed because of
+     *                               lack of convergence or because function couldn't be evaluated.
+     */
+    @Override
+    @SuppressWarnings(&quot;Duplicates&quot;)
+    public void minimize() throws LockedException, NotReadyException, OptimizationException {
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (isLocked()) {</span>
+<span class="nc" id="L132">            throw new LockedException();</span>
+        }
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        if (!isReady()) {</span>
+<span class="nc" id="L135">            throw new NotReadyException();</span>
+        }
+
+<span class="fc" id="L138">        locked = true;</span>
+
+<span class="fc" id="L140">        final var tolerance = getTolerance();</span>
+<span class="fc" id="L141">        final var v1 = new double[1];</span>
+<span class="fc" id="L142">        final var v2 = new double[2];</span>
+<span class="fc" id="L143">        final var v3 = new double[OptimizationConstants.TRIPLET_LENGTH];</span>
+
+        try {
+            double a;
+            double b;
+<span class="fc" id="L148">            var d = 0.0;</span>
+            double etemp;
+            double fu;
+            double fv;
+            double fw;
+            double fx;
+            double p;
+            double q;
+            double r;
+            double tol1;
+            double tol2;
+            double u;
+            double v;
+            double w;
+            double x;
+            double xm;
+            //This will be the distance moved on the step before last.
+<span class="fc" id="L165">            var e = 0.0;</span>
+
+            //a and b must be in ascending order, but input abscissas need not
+            //be.
+<span class="fc" id="L169">            a = Math.min(ax, cx);</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">            b = (bx &gt; cx ? ax : cx);</span>
+            //Initializations...
+<span class="fc" id="L172">            x = w = v = bx;</span>
+<span class="fc" id="L173">            fw = fv = fx = listener.evaluate(x);</span>
+
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">            for (var iter = 0; iter &lt; ITMAX; iter++) {</span>
+                //Main program loop
+<span class="fc" id="L177">                xm = OptimizationConstants.HALF * (a + b);</span>
+<span class="fc" id="L178">                tol1 = tolerance * Math.abs(x) + ZEPS;</span>
+<span class="fc" id="L179">                tol2 = 2.0 * tol1;</span>
+
+<span class="fc bfc" id="L181" title="All 2 branches covered.">                if (Math.abs(x - xm) &lt;= (tol2 - OptimizationConstants.HALF * (b - a))) {</span>
+                    //Test for done here.
+<span class="fc" id="L183">                    fmin = fx;</span>
+<span class="fc" id="L184">                    xmin = x;</span>
+
+<span class="fc" id="L186">                    resultAvailable = true;</span>
+<span class="fc" id="L187">                    locked = false;</span>
+<span class="fc" id="L188">                    return;</span>
+                }
+<span class="fc bfc" id="L190" title="All 2 branches covered.">                if (Math.abs(e) &gt; tol1) {</span>
+                    //Construct a trial parabolic fit.
+<span class="fc" id="L192">                    r = (x - w) * (fx - fv);</span>
+<span class="fc" id="L193">                    q = (x - v) * (fx - fw);</span>
+<span class="fc" id="L194">                    p = (x - v) * q - (x - w) * r;</span>
+<span class="fc" id="L195">                    q = 2.0 * (q - r);</span>
+
+<span class="fc bfc" id="L197" title="All 2 branches covered.">                    if (q &gt; 0.0) {</span>
+<span class="fc" id="L198">                        p = -p;</span>
+                    }
+<span class="fc" id="L200">                    q = Math.abs(q);</span>
+<span class="fc" id="L201">                    etemp = e;</span>
+<span class="fc" id="L202">                    e = d;</span>
+
+<span class="fc bfc" id="L204" title="All 6 branches covered.">                    if (Math.abs(p) &gt;= Math.abs(OptimizationConstants.HALF * q * etemp) ||</span>
+                            p &lt;= q * (a - x) || p &gt;= q * (b - x)) {
+                        //noinspection all
+<span class="fc bfc" id="L207" title="All 2 branches covered.">                        e = x &gt;= xm ? a - x : b - x;</span>
+<span class="fc" id="L208">                        d = CGOLD * e;</span>
+                        //The above conditions determine the acceptability of
+                        //the parabolic fit. Here we take the golden section 
+                        //step into the larger of the two segments.
+                    } else {
+                        //Take the parabolic step
+<span class="fc" id="L214">                        d = p / q;</span>
+<span class="fc" id="L215">                        u = x + d;</span>
+
+<span class="fc bfc" id="L217" title="All 4 branches covered.">                        if (u - a &lt; tol2 || b - u &lt; tol2) {</span>
+<span class="fc" id="L218">                            d = sign(tol1, xm - x);</span>
+                        }
+                    }
+                } else {
+                    //noinspection all
+<span class="fc bfc" id="L223" title="All 2 branches covered.">                    e = x &gt;= xm ? a - x : b - x;</span>
+<span class="fc" id="L224">                    d = CGOLD * e;</span>
+                }
+
+<span class="fc bfc" id="L227" title="All 2 branches covered.">                u = Math.abs(d) &gt;= tol1 ? x + d : x + sign(tol1, d);</span>
+<span class="fc" id="L228">                fu = listener.evaluate(u);</span>
+
+                //This is the one function evaluation per iteration
+<span class="fc bfc" id="L231" title="All 2 branches covered.">                if (fu &lt;= fx) {</span>
+                    //No decide what to do with function evaluation
+<span class="fc bfc" id="L233" title="All 2 branches covered.">                    if (u &gt;= x) {</span>
+<span class="fc" id="L234">                        a = x;</span>
+                    } else {
+<span class="fc" id="L236">                        b = x;</span>
+                    }
+                    //Housekeeping follows
+<span class="fc" id="L239">                    v1[0] = v;</span>
+<span class="fc" id="L240">                    v2[0] = w;</span>
+<span class="fc" id="L241">                    v3[0] = x;</span>
+<span class="fc" id="L242">                    shift3(v1, v2, v3, u);</span>
+<span class="fc" id="L243">                    v = v1[0];</span>
+<span class="fc" id="L244">                    w = v2[0];</span>
+<span class="fc" id="L245">                    x = v3[0];</span>
+
+<span class="fc" id="L247">                    v1[0] = fv;</span>
+<span class="fc" id="L248">                    v2[0] = fw;</span>
+<span class="fc" id="L249">                    v3[0] = fx;</span>
+<span class="fc" id="L250">                    shift3(v1, v2, v3, fu);</span>
+<span class="fc" id="L251">                    fv = v1[0];</span>
+<span class="fc" id="L252">                    fw = v2[0];</span>
+<span class="fc" id="L253">                    fx = v3[0];</span>
+                } else {
+<span class="fc bfc" id="L255" title="All 2 branches covered.">                    if (u &lt; x) {</span>
+<span class="fc" id="L256">                        a = u;</span>
+                    } else {
+<span class="fc" id="L258">                        b = u;</span>
+                    }
+                    // exact comparison intended (Numerical Recipes): w and x are copied from one another
+<span class="fc bfc" id="L261" title="All 4 branches covered.">                    if (fu &lt;= fw || w == x) {</span>
+<span class="fc" id="L262">                        v = w;</span>
+<span class="fc" id="L263">                        w = u;</span>
+<span class="fc" id="L264">                        fv = fw;</span>
+<span class="fc" id="L265">                        fw = fu;</span>
+<span class="fc bfc" id="L266" title="All 6 branches covered.">                    } else if (fu &lt;= fv || v == x || v == w) {</span>
+<span class="fc" id="L267">                        v = u;</span>
+<span class="fc" id="L268">                        fv = fu;</span>
+                    }
+                }
+
+                //Done with housekeeping. Back for another iteration.
+<span class="fc bfc" id="L273" title="All 2 branches covered.">                if (iterationCompletedListener != null) {</span>
+<span class="fc" id="L274">                    iterationCompletedListener.onIterationCompleted(this, iter, ITMAX);</span>
+                }
+            }
+<span class="nc" id="L277">        } catch (final EvaluationException e) {</span>
+<span class="nc" id="L278">            throw new OptimizationException(e);</span>
+        } finally {
+<span class="fc" id="L280">            locked = false;</span>
+        }
+
+        //Too many iterations in Brent!
+<span class="nc" id="L284">        throw new OptimizationException();</span>
+    }
+
+    /**
+     * Returns boolean indicating whether this instance is ready to start the
+     * estimation of a minimum or not.
+     * The instance is ready when both the listener and the bracket are
+     * available.
+     *
+     * @return True if this instance is ready, false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+<span class="pc bpc" id="L297" title="1 of 4 branches missed.">        return isListenerAvailable() &amp;&amp; isBracketAvailable();</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

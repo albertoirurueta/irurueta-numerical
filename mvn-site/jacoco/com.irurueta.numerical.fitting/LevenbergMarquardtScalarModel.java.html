@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LevenbergMarquardtScalarModel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.fitting</a> &gt; <span class="el_source">LevenbergMarquardtScalarModel.java</span></div><h1>LevenbergMarquardtScalarModel.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2015 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.fitting;
+
+import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.Matrix;
+import com.irurueta.numerical.EvaluationException;
+
+/**
+ * Base model for Levenberg-Marquardt fitters whose function returns a single scalar value for each sample.
+ */
+final class LevenbergMarquardtScalarModel implements LevenbergMarquardtSolver.Model {
+
+    /**
+     * Measured values.
+     */
+    private final double[] y;
+
+    /**
+     * Derivatives of the function respect to each parameter at last evaluated sample.
+     */
+    private final double[] dyda;
+
+    /**
+     * Function value at last evaluated sample.
+     */
+    private double ymod;
+
+    /**
+     * Evaluator of the function being fitted.
+     */
+    private final Function function;
+
+    /**
+     * Temporary column matrix used to compute the information matrix.
+     */
+    private Matrix tmp1;
+
+    /**
+     * Temporary row matrix used to compute the information matrix.
+     */
+    private Matrix tmp2;
+
+    /**
+     * Constructor.
+     *
+     * @param y                  measured values.
+     * @param numberOfParameters number of parameters of the function.
+     * @param function           evaluator of the function being fitted.
+     */
+<span class="fc" id="L64">    LevenbergMarquardtScalarModel(final double[] y, final int numberOfParameters, final Function function) {</span>
+<span class="fc" id="L65">        this.y = y;</span>
+<span class="fc" id="L66">        dyda = new double[numberOfParameters];</span>
+<span class="fc" id="L67">        this.function = function;</span>
+<span class="fc" id="L68">    }</span>
+
+    /**
+     * Gets number of output values of the function.
+     *
+     * @return number of outputs.
+     */
+    @Override
+    public int getNumberOfOutputs() {
+<span class="fc" id="L77">        return 1;</span>
+    }
+
+    /**
+     * Evaluates the function at i-th sample.
+     *
+     * @param i      sample position.
+     * @param params parameters of the function.
+     * @throws AlgebraException    if there are numerical instabilities.
+     * @throws EvaluationException if function evaluation fails.
+     */
+    @Override
+    public void evaluate(final int i, final double[] params) throws AlgebraException, EvaluationException {
+<span class="fc" id="L90">        ymod = function.evaluate(i, params, dyda);</span>
+<span class="fc" id="L91">    }</span>
+
+    /**
+     * Gets residual of last evaluated sample.
+     *
+     * @param i      sample position.
+     * @param output output position.
+     * @return residual.
+     */
+    @Override
+    public double getResidual(final int i, final int output) {
+<span class="fc" id="L102">        return y[i] - ymod;</span>
+    }
+
+    /**
+     * Gets derivative of last evaluated sample respect to a parameter.
+     *
+     * @param output    output position.
+     * @param parameter parameter position.
+     * @return derivative.
+     */
+    @Override
+    public double getDerivative(final int output, final int parameter) {
+<span class="fc" id="L114">        return dyda[parameter];</span>
+    }
+
+    /**
+     * Computes the information matrix contribution of a sample.
+     *
+     * @param i      sample position.
+     * @param params parameters of the function.
+     * @param result matrix where result is stored.
+     * @throws AlgebraException    if there are numerical instabilities.
+     * @throws EvaluationException if function evaluation fails.
+     */
+    @Override
+    public void computeInformation(final int i, final double[] params, final Matrix result)
+            throws AlgebraException, EvaluationException {
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (tmp1 == null) {</span>
+<span class="fc" id="L130">            tmp1 = new Matrix(params.length, 1);</span>
+<span class="fc" id="L131">            tmp2 = new Matrix(1, params.length);</span>
+        }
+
+<span class="fc" id="L134">        evaluate(i, params);</span>
+
+<span class="fc" id="L136">        tmp1.fromArray(dyda);</span>
+<span class="fc" id="L137">        tmp2.fromArray(dyda);</span>
+
+<span class="fc" id="L139">        tmp1.multiply(tmp2, result);</span>
+<span class="fc" id="L140">    }</span>
+
+    /**
+     * Evaluates the function being fitted at a sample.
+     */
+    @FunctionalInterface
+    interface Function {
+
+        /**
+         * Evaluates the function at i-th sample.
+         *
+         * @param i           sample position.
+         * @param params      parameters of the function.
+         * @param derivatives array where derivatives respect to each parameter are stored.
+         * @return function value.
+         * @throws AlgebraException    if there are numerical instabilities.
+         * @throws EvaluationException if function evaluation fails.
+         */
+        double evaluate(int i, double[] params, double[] derivatives) throws AlgebraException, EvaluationException;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

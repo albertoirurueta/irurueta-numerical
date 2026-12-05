@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MSACRobustEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.robust</a> &gt; <span class="el_source">MSACRobustEstimator.java</span></div><h1>MSACRobustEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2015 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.robust;
+
+import com.irurueta.numerical.LockedException;
+import com.irurueta.numerical.NotReadyException;
+import com.irurueta.sorting.Sorter;
+import java.util.ArrayList;
+import java.util.BitSet;
+
+/**
+ * This class implements MSAC (Median SAmple Consensus) algorithm to robustly
+ * estimate a data model.
+ * MSAC is a mixture between LMedS and RANSAC, where a fixed threshold is
+ * used such as in RANSAC to determine the number of remaining iterations, and
+ * the least median of residuals is used to pick the best solution, rather than
+ * the one producing a higher number of inliers based on the fixed threshold,
+ * such as in RANSAC.
+ * This algorithm requires a threshold known beforehand such as RANSAC, but
+ * might get better accuracy if the inlier samples are very accurate, since
+ * the solution with the smallest median of residuals will be picked. In typical
+ * situations however, this algorithm will produce similar results to RANSAC in
+ * both terms of accuracy and computational cost, since typically inlier samples
+ * tend to have certain error.
+ *
+ * @param &lt;T&gt; type of object to be estimated.
+ */
+public class MSACRobustEstimator&lt;T&gt; extends ConfidenceRobustEstimator&lt;T&gt; {
+
+    /**
+     * Constant defining default confidence of estimated result, which is 99%.
+     * This means that with a probability of 99% estimation will be accurate
+     * because chosen sub-samples will be inliers.
+     */
+    public static final double DEFAULT_CONFIDENCE = ConfidenceRobustEstimator.DEFAULT_CONFIDENCE;
+
+    /**
+     * Default maximum allowed number of iterations.
+     */
+    public static final int DEFAULT_MAX_ITERATIONS = ConfidenceRobustEstimator.DEFAULT_MAX_ITERATIONS;
+
+    /**
+     * Minimum allowed confidence value.
+     */
+    public static final double MIN_CONFIDENCE = ConfidenceRobustEstimator.MIN_CONFIDENCE;
+
+    /**
+     * Maximum allowed confidence value.
+     */
+    public static final double MAX_CONFIDENCE = ConfidenceRobustEstimator.MAX_CONFIDENCE;
+
+    /**
+     * Minimum allowed number of iterations.
+     */
+    public static final int MIN_ITERATIONS = ConfidenceRobustEstimator.MIN_ITERATIONS;
+
+    /**
+     * Minimum allowed threshold to determine inliers.
+     */
+    public static final double MIN_THRESHOLD = 0.0;
+
+    /**
+     * Data related to inliers found for best result.
+     */
+    private MSACInliersData bestResultInliersData;
+
+    /**
+     * Data related to solution producing the largest number of inliers.
+     */
+    private MSACInliersData bestNumberInliersData;
+
+    /**
+     * Constructor.
+     */
+    public MSACRobustEstimator() {
+<span class="fc" id="L89">        super();</span>
+<span class="fc" id="L90">        bestResultInliersData = bestNumberInliersData = null;</span>
+<span class="fc" id="L91">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener listener to handle events raised by this estimator.
+     */
+    public MSACRobustEstimator(final MSACRobustEstimatorListener&lt;T&gt; listener) {
+<span class="fc" id="L99">        super(listener);</span>
+<span class="fc" id="L100">        bestResultInliersData = bestNumberInliersData = null;</span>
+<span class="fc" id="L101">    }</span>
+
+    /**
+     * Returns data related to the best inliers found for best result.
+     *
+     * @return data related to inliers found for best result.
+     */
+    public MSACInliersData getBestResultInliersData() {
+<span class="fc" id="L109">        return bestResultInliersData;</span>
+    }
+
+    /**
+     * Returns data related to solution producing the largest number of inliers.
+     *
+     * @return data related to solution producing the largest number of inliers.
+     */
+    public MSACInliersData getBestNumberInliersData() {
+<span class="fc" id="L118">        return bestNumberInliersData;</span>
+    }
+
+    /**
+     * Indicates if estimator is ready to start the estimation process.
+     *
+     * @return true if ready, false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (!super.isReady()) {</span>
+<span class="fc" id="L129">            return false;</span>
+        }
+<span class="fc" id="L131">        return listener instanceof MSACRobustEstimatorListener;</span>
+    }
+
+    /**
+     * Robustly estimates an instance of T.
+     *
+     * @return estimated object.
+     * @throws LockedException          if robust estimator is locked.
+     * @throws NotReadyException        if provided input data is not enough to start
+     *                                  the estimation.
+     * @throws RobustEstimatorException if estimation fails for any reason
+     *                                  (i.e. numerical instability, no solution available, etc).
+     */
+    @Override
+    @SuppressWarnings(&quot;Duplicates&quot;)
+    public T estimate() throws LockedException, NotReadyException, RobustEstimatorException {
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (isLocked()) {</span>
+<span class="nc" id="L148">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (!isReady()) {</span>
+<span class="fc" id="L151">            throw new NotReadyException();</span>
+        }
+
+        try {
+<span class="fc" id="L155">            final var listener = (MSACRobustEstimatorListener&lt;T&gt;) this.listener;</span>
+
+<span class="fc" id="L157">            locked = true;</span>
+
+<span class="fc" id="L159">            listener.onEstimateStart(this);</span>
+
+<span class="fc" id="L161">            final var totalSamples = listener.getTotalSamples();</span>
+<span class="fc" id="L162">            final var subsetSize = listener.getSubsetSize();</span>
+<span class="fc" id="L163">            final var threshold = listener.getThreshold();</span>
+            // only positive thresholds are allowed
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">            if (threshold &lt; MIN_THRESHOLD) {</span>
+<span class="nc" id="L166">                throw new RobustEstimatorException();</span>
+            }
+
+<span class="fc" id="L169">            var bestNumInliers = 0;</span>
+<span class="fc" id="L170">            var bestMedianResidual = Double.MAX_VALUE;</span>
+<span class="fc" id="L171">            setNIters(Integer.MAX_VALUE);</span>
+<span class="fc" id="L172">            var currentIter = 0;</span>
+            // reusable list that will contain preliminary solutions on each
+            // iteration
+<span class="fc" id="L175">            final var iterResults = new ArrayList&lt;T&gt;();</span>
+            // best result found so far
+<span class="fc" id="L177">            setBestResult(null);</span>
+            int currentInliers;
+            // progress and previous progress to determine when progress
+            // notification must occur
+<span class="fc" id="L181">            var previousProgress = 0.0f;</span>
+            // indices of subset picked in one iteration
+<span class="fc" id="L183">            final var subsetIndices = new int[subsetSize];</span>
+<span class="fc" id="L184">            final var residualsTemp = new double[totalSamples];</span>
+
+<span class="fc" id="L186">            prepareSubsetSelector(totalSamples);</span>
+<span class="fc" id="L187">            final var subsetSelector = getSubsetSelector();</span>
+<span class="fc" id="L188">            final var maxIterations = getMaxIterations();</span>
+
+            // data related to inliers
+<span class="fc" id="L191">            var inliersData = new MSACInliersData(totalSamples);</span>
+            // sorter to compute medians
+<span class="fc" id="L193">            final var sorter = Sorter.&lt;Double&gt;create();</span>
+
+<span class="pc bpc" id="L195" title="1 of 4 branches missed.">            while ((getNIters() &gt; currentIter) &amp;&amp; (currentIter &lt; maxIterations)) {</span>
+                // generate a random subset of samples
+<span class="fc" id="L197">                subsetSelector.computeRandomSubsets(subsetSize, subsetIndices);</span>
+
+                // clear list of preliminary solutions before calling listener
+<span class="fc" id="L200">                iterResults.clear();</span>
+                // compute solution for current iteration
+<span class="fc" id="L202">                listener.estimatePreliminarSolutions(subsetIndices, iterResults);</span>
+
+                // iterate over all solutions that have been found
+<span class="fc bfc" id="L205" title="All 2 branches covered.">                for (final var iterResult : iterResults) {</span>
+                    // compute inliers
+<span class="fc" id="L207">                    computeInliers(iterResult, threshold, residualsTemp, listener, sorter, inliersData);</span>
+
+                    // save solution that  minimizes the median residual
+<span class="fc bfc" id="L210" title="All 2 branches covered.">                    if (inliersData.isMedianResidualImproved()) {</span>
+                        // keep current solution
+<span class="fc" id="L212">                        setBestResult(iterResult);</span>
+
+                        // keep the best inliers data corresponding to best solution
+                        // in case it can be useful along with the result
+<span class="fc" id="L216">                        bestResultInliersData = inliersData;</span>
+<span class="fc" id="L217">                        bestMedianResidual = inliersData.getBestMedianResidual();</span>
+                    }
+
+                    // if number of inliers have improved, update number of
+                    // remaining iterations
+<span class="fc" id="L222">                    currentInliers = inliersData.getNumInliers();</span>
+<span class="fc bfc" id="L223" title="All 2 branches covered.">                    if (currentInliers &gt; bestNumInliers) {</span>
+                        // update best number of inliers
+<span class="fc" id="L225">                        bestNumInliers = currentInliers;</span>
+
+                        // keep inliers data corresponding to best number of
+                        // inliers
+<span class="fc" id="L229">                        bestNumberInliersData = inliersData;</span>
+
+                        // recompute number of times the algorithm needs to be
+                        // executed depending on current number of inliers to
+                        // achieve with probability mConfidence that we have
+                        // inliers and probability 1 - mConfidence that we have
+                        // outliers
+<span class="fc" id="L236">                        final var newNIters = RobustEstimatorUtils.computeIterations(</span>
+<span class="fc" id="L237">                                (double) bestNumInliers / (double) totalSamples, subsetSize, getConfidence());</span>
+<span class="pc bpc" id="L238" title="1 of 2 branches missed.">                        if (newNIters &lt; getNIters()) {</span>
+<span class="fc" id="L239">                            setNIters(newNIters);</span>
+                        }
+                    }
+
+                    // reset inliers data if either residual or number of inliers
+                    // improved
+<span class="fc bfc" id="L245" title="All 2 branches covered.">                    if (inliersData.isMedianResidualImproved()) {</span>
+                        // create new inliers data instance until a new best solution
+                        // is found
+<span class="fc" id="L248">                        inliersData = new MSACInliersData(totalSamples);</span>
+                        // update the best median residual on new instance so that
+                        // only better solutions that are found later can update
+                        // inliers data
+<span class="fc" id="L252">                        inliersData.update(bestMedianResidual, inliersData.getInliers(), inliersData.getResiduals(),</span>
+<span class="fc" id="L253">                                inliersData.getNumInliers(), false);</span>
+                    }
+<span class="fc" id="L255">                }</span>
+
+<span class="fc" id="L257">                previousProgress = notifyProgress(listener, currentIter, getNIters(), previousProgress);</span>
+<span class="fc" id="L258">                currentIter++;</span>
+
+<span class="fc" id="L260">                listener.onEstimateNextIteration(this, currentIter);</span>
+            }
+
+            // no solution could be found after completing all iterations
+<span class="fc" id="L264">            final var bestResult = getBestResult();</span>
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">            if (bestResult == null) {</span>
+<span class="nc" id="L266">                throw new RobustEstimatorException();</span>
+            }
+
+<span class="fc" id="L269">            listener.onEstimateEnd(this);</span>
+
+<span class="fc" id="L271">            return bestResult;</span>
+<span class="nc" id="L272">        } catch (final SubsetSelectorException e) {</span>
+<span class="nc" id="L273">            throw new RobustEstimatorException(e);</span>
+        } finally {
+<span class="fc" id="L275">            locked = false;</span>
+        }
+    }
+
+    /**
+     * Returns data about inliers once estimation has been done.
+     *
+     * @return data about inliers or null if estimation has not been done.
+     */
+    @Override
+    public InliersData getInliersData() {
+<span class="fc" id="L286">        return getBestNumberInliersData();</span>
+    }
+
+    /**
+     * Returns method being used for robust estimation.
+     *
+     * @return method being used for robust estimation.
+     */
+    @Override
+    public RobustEstimatorMethod getMethod() {
+<span class="fc" id="L296">        return RobustEstimatorMethod.MSAC;</span>
+    }
+
+    /**
+     * Computes inliers data for current iteration.
+     *
+     * @param &lt;T&gt;           type of result to be estimated.
+     * @param iterResult    result to be tested on current iteration.
+     * @param threshold     threshold to determine whether samples are inliers or
+     *                      not.
+     * @param residualsTemp temporal array to store residuals, since median
+     *                      computation requires modifying the original array.
+     * @param listener      listener to obtain residuals for samples.
+     * @param sorter        sorter instance to compute median of residuals.
+     * @param inliersData   inliers data to be reused on each iteration
+     */
+    private static &lt;T&gt; void computeInliers(
+            final T iterResult, final double threshold, final double[] residualsTemp,
+            final LMedSRobustEstimatorListener&lt;T&gt; listener, final Sorter&lt;Double&gt; sorter,
+            final MSACInliersData inliersData) {
+
+<span class="fc" id="L317">        final var residuals = inliersData.getResiduals();</span>
+<span class="fc" id="L318">        final var inliers = inliersData.getInliers();</span>
+<span class="fc" id="L319">        var bestMedianResidual = inliersData.getBestMedianResidual();</span>
+<span class="fc" id="L320">        var medianResidualImproved = false;</span>
+
+<span class="fc" id="L322">        final var totalSamples = residuals.length;</span>
+        double residual;
+<span class="fc" id="L324">        var numInliers = 0;</span>
+        // find residuals and inliers
+<span class="fc bfc" id="L326" title="All 2 branches covered.">        for (var i = 0; i &lt; totalSamples; i++) {</span>
+<span class="fc" id="L327">            residual = Math.abs(listener.computeResidual(iterResult, i));</span>
+<span class="fc bfc" id="L328" title="All 2 branches covered.">            if (residual &lt; threshold) {</span>
+<span class="fc" id="L329">                residuals[i] = residual;</span>
+<span class="fc" id="L330">                numInliers++;</span>
+<span class="fc" id="L331">                inliers.set(i);</span>
+            } else {
+<span class="fc" id="L333">                residuals[i] = threshold;</span>
+<span class="fc" id="L334">                inliers.clear(i);</span>
+            }
+        }
+
+        // compute median of residuals
+<span class="fc" id="L339">        final var medianResidual = RobustEstimatorUtils.median(residuals, residualsTemp, sorter);</span>
+<span class="fc bfc" id="L340" title="All 2 branches covered.">        if (medianResidual &lt; bestMedianResidual) {</span>
+<span class="fc" id="L341">            bestMedianResidual = medianResidual;</span>
+<span class="fc" id="L342">            medianResidualImproved = true;</span>
+        }
+
+
+        // store values in inliers data, only if residuals improve
+<span class="fc bfc" id="L347" title="All 2 branches covered.">        if (medianResidualImproved) {</span>
+<span class="fc" id="L348">            inliersData.update(bestMedianResidual, inliers, residuals, numInliers, true);</span>
+        }
+<span class="fc" id="L350">    }</span>
+
+    /**
+     * Contains data related to inliers estimated in one iteration.
+     */
+    public static class MSACInliersData extends InliersData {
+        /**
+         * Best median of error found so far taking into account all provided
+         * samples.
+         */
+        private double bestMedianResidual;
+
+        /**
+         * Efficiently stores which samples are considered inliers and which
+         * ones aren't.
+         */
+        private BitSet inliers;
+
+        /**
+         * Indicates whether median residual computed in current iteration has
+         * improved respect to previous iterations.
+         */
+        private boolean medianResidualImproved;
+
+        /**
+         * Constructor.
+         *
+         * @param totalSamples total number of samples.
+         */
+<span class="fc" id="L379">        protected MSACInliersData(final int totalSamples) {</span>
+<span class="fc" id="L380">            bestMedianResidual = Double.MAX_VALUE;</span>
+<span class="fc" id="L381">            inliers = new BitSet(totalSamples);</span>
+<span class="fc" id="L382">            residuals = new double[totalSamples];</span>
+<span class="fc" id="L383">            numInliers = 0;</span>
+<span class="fc" id="L384">            medianResidualImproved = false;</span>
+<span class="fc" id="L385">        }</span>
+
+        /**
+         * Returns best median of error found so far taking into account all
+         * provided samples.
+         *
+         * @return best median of error found so far taking into account all
+         * provided samples.
+         */
+        public double getBestMedianResidual() {
+<span class="fc" id="L395">            return bestMedianResidual;</span>
+        }
+
+        /**
+         * Returns efficient array indicating which samples are considered
+         * inliers and which ones aren't.
+         *
+         * @return array indicating which samples are considered inliers and
+         * which ones aren't.
+         */
+        @Override
+        public BitSet getInliers() {
+<span class="fc" id="L407">            return inliers;</span>
+        }
+
+        /**
+         * Returns boolean indicating whether median residual computed in
+         * current iteration has improved respect to previous iterations.
+         *
+         * @return true if median residual improved, false otherwise.
+         */
+        public boolean isMedianResidualImproved() {
+<span class="fc" id="L417">            return medianResidualImproved;</span>
+        }
+
+        /**
+         * Updates data contained in this instance.
+         *
+         * @param newBestMedianResidual     best median of error found so far taking
+         *                               into account all provided samples.
+         * @param newInliers                efficiently stores which samples are considered
+         *                               inliers and which ones aren't.
+         * @param residuals              residuals obtained for each sample of data.
+         * @param numInliers             number of inliers found on current iteration.
+         * @param newMedianResidualImproved indicates whether median residual
+         *                               computed in current iteration has improved respect to previous
+         *                               iteration.
+         */
+        protected void update(final double newBestMedianResidual, final BitSet newInliers,
+                              final double[] residuals, final int numInliers, final boolean newMedianResidualImproved) {
+<span class="fc" id="L435">            bestMedianResidual = newBestMedianResidual;</span>
+<span class="fc" id="L436">            inliers = newInliers;</span>
+<span class="fc" id="L437">            this.residuals = residuals;</span>
+<span class="fc" id="L438">            this.numInliers = numInliers;</span>
+<span class="fc" id="L439">            medianResidualImproved = newMedianResidualImproved;</span>
+<span class="fc" id="L440">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SafeNewtonRaphsonSingleRootEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.roots</a> &gt; <span class="el_source">SafeNewtonRaphsonSingleRootEstimator.java</span></div><h1>SafeNewtonRaphsonSingleRootEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2012 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.roots;
+
+import com.irurueta.numerical.EvaluationException;
+import com.irurueta.numerical.InvalidBracketRangeException;
+import com.irurueta.numerical.LockedException;
+import com.irurueta.numerical.NotReadyException;
+import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
+
+/**
+ * Computes a root for a single dimension function inside a given bracket of
+ * values, in other words, root will only be searched within provided minimum
+ * and maximum evaluation points.
+ * This class searches for REAL roots only!
+ * This implementation is based on Numerical Recipes 3rd ed. Section 9.4, page
+ * 456.
+ */
+public class SafeNewtonRaphsonSingleRootEstimator extends ToleranceDerivativeSingleRootEstimator {
+
+    /**
+     * Maximum number of iterations.
+     */
+    public static final int MAXIT = 100;
+
+    /**
+     * Constant defining default accuracy of the estimated root.
+     */
+    public static final double DEFAULT_TOLERANCE = ToleranceDerivativeSingleRootEstimator.DEFAULT_TOLERANCE;
+
+    /**
+     * Constant defining minimum allowed tolerance.
+     */
+    public static final double MIN_TOLERANCE = ToleranceDerivativeSingleRootEstimator.MIN_TOLERANCE;
+
+    /**
+     * Empty constructor.
+     */
+    public SafeNewtonRaphsonSingleRootEstimator() {
+<span class="fc" id="L53">        super();</span>
+<span class="fc" id="L54">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener     Listener to evaluate a single dimension function f(x)
+     *                     to find its roots.
+     * @param minEvalPoint Smallest value inside the bracket of values where the
+     *                     root will be searched.
+     * @param maxEvalPoint Largest value inside the bracket of values where the
+     *                     root will be searched.
+     * @param tolerance    Tolerance to be achieved in the estimated root.
+     * @throws InvalidBracketRangeException Raised if minEvalPoint &amp;lt;
+     *                                      maxEvalPoint.
+     * @throws IllegalArgumentException     Raised if tolerance is negative.
+     */
+    public SafeNewtonRaphsonSingleRootEstimator(
+            final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
+            final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
+<span class="fc" id="L73">        super(listener, minEvalPoint, maxEvalPoint, tolerance);</span>
+<span class="fc" id="L74">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener           Listener to evaluate a single dimension function f(x)
+     *                           to find its roots.
+     * @param derivativeListener Listener to evaluate the function's derivative
+     * @param minEvalPoint       Smallest value inside the bracket of values where the
+     *                           root will be searched.
+     * @param maxEvalPoint       Largest value inside the bracket of values where the
+     *                           root will be searched.
+     * @param tolerance          Tolerance to be achieved in the estimated root.
+     * @throws InvalidBracketRangeException Raised if minEvalPoint &amp;lt;
+     *                                      maxEvalPoint.
+     * @throws IllegalArgumentException     Raised if tolerance is negative.
+     */
+    public SafeNewtonRaphsonSingleRootEstimator(
+            final SingleDimensionFunctionEvaluatorListener listener,
+            final SingleDimensionFunctionEvaluatorListener derivativeListener, final double minEvalPoint,
+            final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
+<span class="fc" id="L95">        super(listener, derivativeListener, minEvalPoint, maxEvalPoint, tolerance);</span>
+<span class="fc" id="L96">    }</span>
+
+    /**
+     * Estimates a local root for a given single dimension function being
+     * evaluated by provided listener.
+     *
+     * @throws LockedException         Exception raised if this instance is already
+     *                                 locked.
+     * @throws NotReadyException       Exception raised if either a listener has not
+     *                                 yet been provided or a bracket has not been provided or computed.
+     * @throws RootEstimationException Raised if the root estimation failed for
+     *                                 some other reason (usually inability to evaluate the function,
+     *                                 numerical instability or convergence problems, or no roots are found).
+     */
+    @Override
+    public void estimate() throws LockedException, NotReadyException, RootEstimationException {
+<span class="fc" id="L112">        checkReadyAndLock();</span>
+<span class="fc" id="L113">        rootAvailable = false;</span>
+
+<span class="fc" id="L115">        final var x1 = minEvalPoint;</span>
+<span class="fc" id="L116">        final var x2 = maxEvalPoint;</span>
+<span class="fc" id="L117">        final var xacc = getTolerance();</span>
+
+        double xh;
+        double xl;
+        final double fl;
+        final double fh;
+        try {
+<span class="fc" id="L124">            fl = listener.evaluate(x1);</span>
+<span class="fc" id="L125">            fh = listener.evaluate(x2);</span>
+<span class="nc" id="L126">        } catch (final EvaluationException e) {</span>
+<span class="nc" id="L127">            throw new RootEstimationException(e);</span>
+<span class="fc" id="L128">        }</span>
+
+<span class="pc bpc" id="L130" title="1 of 8 branches missed.">        if ((fl &gt; 0.0 &amp;&amp; fh &gt; 0.0) || (fl &lt; 0.0 &amp;&amp; fh &lt; 0.0)) {</span>
+            // root must be bracketed
+<span class="fc" id="L132">            locked = false;</span>
+<span class="fc" id="L133">            throw new RootEstimationException();</span>
+        }
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        if (fl == 0.0) {</span>
+<span class="nc" id="L136">            root = x1;</span>
+<span class="nc" id="L137">            rootAvailable = true;</span>
+<span class="nc" id="L138">            locked = false;</span>
+<span class="nc" id="L139">            return;</span>
+        }
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        if (fh == 0.0) {</span>
+<span class="nc" id="L142">            root = x2;</span>
+<span class="nc" id="L143">            rootAvailable = true;</span>
+<span class="nc" id="L144">            locked = false;</span>
+<span class="nc" id="L145">            return;</span>
+        }
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (fl &lt; 0.0) {</span>
+<span class="fc" id="L148">            xl = x1;</span>
+<span class="fc" id="L149">            xh = x2;</span>
+        } else {
+<span class="fc" id="L151">            xh = x1;</span>
+<span class="fc" id="L152">            xl = x2;</span>
+        }
+<span class="fc" id="L154">        var rts = RootsConstants.HALF * (x1 + x2);</span>
+<span class="fc" id="L155">        var dxold = Math.abs(x2 - x1);</span>
+<span class="fc" id="L156">        var dx = dxold;</span>
+        double f;
+        double df;
+        try {
+<span class="fc" id="L160">            f = listener.evaluate(rts);</span>
+<span class="fc" id="L161">            df = derivativeListener.evaluate(rts);</span>
+<span class="nc" id="L162">        } catch (final EvaluationException e) {</span>
+<span class="nc" id="L163">            throw new RootEstimationException(e);</span>
+<span class="fc" id="L164">        }</span>
+
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">        for (var j = 0; j &lt; MAXIT; j++) {</span>
+<span class="pc bpc" id="L167" title="2 of 4 branches missed.">            if ((((rts - xh) * df - f) * ((rts - xl) * df - f) &gt; 0.0) || (Math.abs(2.0 * f) &gt; Math.abs(dxold * df))) {</span>
+<span class="nc" id="L168">                dxold = dx;</span>
+<span class="nc" id="L169">                dx = RootsConstants.HALF * (xh - xl);</span>
+<span class="nc" id="L170">                rts = xl + dx;</span>
+                // exact comparison intended (Numerical Recipes): bisection made no progress
+<span class="nc bnc" id="L172" title="All 2 branches missed.">                if (xl == rts) {</span>
+<span class="nc" id="L173">                    root = rts;</span>
+<span class="nc" id="L174">                    rootAvailable = true;</span>
+<span class="nc" id="L175">                    locked = false;</span>
+<span class="nc" id="L176">                    return;</span>
+                }
+            } else {
+<span class="fc" id="L179">                dxold = dx;</span>
+<span class="fc" id="L180">                dx = f / df;</span>
+<span class="fc" id="L181">                final var temp = rts;</span>
+<span class="fc" id="L182">                rts -= dx;</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">                if (temp == rts) {</span>
+<span class="nc" id="L184">                    root = rts;</span>
+<span class="nc" id="L185">                    rootAvailable = true;</span>
+<span class="nc" id="L186">                    locked = false;</span>
+<span class="nc" id="L187">                    return;</span>
+                }
+            }
+<span class="fc bfc" id="L190" title="All 2 branches covered.">            if (Math.abs(dx) &lt; xacc) {</span>
+<span class="fc" id="L191">                root = rts;</span>
+<span class="fc" id="L192">                rootAvailable = true;</span>
+<span class="fc" id="L193">                locked = false;</span>
+<span class="fc" id="L194">                return;</span>
+            }
+
+            try {
+<span class="fc" id="L198">                f = listener.evaluate(rts);</span>
+<span class="fc" id="L199">                df = derivativeListener.evaluate(rts);</span>
+<span class="nc" id="L200">            } catch (final EvaluationException e) {</span>
+<span class="nc" id="L201">                throw new RootEstimationException(e);</span>
+<span class="fc" id="L202">            }</span>
+
+<span class="fc bfc" id="L204" title="All 2 branches covered.">            if (f &lt; 0.0) {</span>
+<span class="fc" id="L205">                xl = rts;</span>
+            } else {
+<span class="fc" id="L207">                xh = rts;</span>
+            }
+        }
+        // maximum number of iterations exceeded
+<span class="nc" id="L211">        locked = false;</span>
+<span class="nc" id="L212">        throw new RootEstimationException();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

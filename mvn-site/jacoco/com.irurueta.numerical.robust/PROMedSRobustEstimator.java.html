@@ -1,0 +1,951 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PROMedSRobustEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.robust</a> &gt; <span class="el_source">PROMedSRobustEstimator.java</span></div><h1>PROMedSRobustEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2015 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.robust;
+
+import com.irurueta.numerical.LockedException;
+import com.irurueta.numerical.NotReadyException;
+import com.irurueta.sorting.Sorter;
+import com.irurueta.sorting.SortingException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
+
+/**
+ * This class implements PROMedS (PROgressive least Median Sample) algorithm
+ * to robustly estimate a data model.
+ * This algorithm is a mixture between LMedS and PROSAC, taking the best of
+ * both.
+ * Firstly, it has the advantage that no threshold is required to be set
+ * beforehand, the same as LMedS. Threshold to determine inliers is computed
+ * dynamically, which helps for an easier setup that is problem independent and
+ * depending on the accuracy of the inliers, results will be more accurate than
+ * RANSAC or PROSAC, just the same as LMedS.
+ * On the other hand, if certain information about the quality of the samples
+ * is available, as in PROSAC, the algorithm takes advantage of this additional
+ * information to prioritize the samples with higher quality in order to find
+ * a solution much faster than RANSAC or LMedS.
+ * Finally, if by any chance a threshold to determine inliers is also used, the
+ * algorithm will try to get the solution that better fits in a pure median of
+ * residuals model or in a threshold based one to determine inliers.
+ * Hence, PROMedS can be as fast as PROSAC (which is typically about 100x faster
+ * than RANSAC or LMedS), can obtain the same accuracy as LMedS (which can be
+ * much better than RANSAC or PROSAC in certain scenarios), and has an easier
+ * setup, which is problem independent because no threshold is required to be
+ * known beforehand although one can be provided as well.
+ *
+ * @param &lt;T&gt; type of object to be estimated.
+ */
+@SuppressWarnings(&quot;Duplicates&quot;)
+public class PROMedSRobustEstimator&lt;T&gt; extends ProgressiveRobustEstimator&lt;T&gt; {
+    /**
+     * Constant defining default confidence of the estimated result, which is
+     * 99%. This means that with a probability of 99% estimation will be
+     * accurate because chosen sub-samples will be inliers.
+     */
+    public static final double DEFAULT_CONFIDENCE = ConfidenceRobustEstimator.DEFAULT_CONFIDENCE;
+
+    /**
+     * Default maximum allowed number of iterations.
+     */
+    public static final int DEFAULT_MAX_ITERATIONS = ConfidenceRobustEstimator.DEFAULT_MAX_ITERATIONS;
+
+    /**
+     * Minimum allowed confidence value.
+     */
+    public static final double MIN_CONFIDENCE = ConfidenceRobustEstimator.MIN_CONFIDENCE;
+
+    /**
+     * Maximum allowed confidence value.
+     */
+    public static final double MAX_CONFIDENCE = ConfidenceRobustEstimator.MAX_CONFIDENCE;
+
+    /**
+     * Minimum allowed number of iterations.
+     */
+    public static final int MIN_ITERATIONS = ConfidenceRobustEstimator.MIN_ITERATIONS;
+
+    /**
+     * Indicates whether the algorithm must stop prematurely when dynamically
+     * computed threshold using median of residuals has a value lower than
+     * provided threshold in listener.
+     * When this flag is enabled accuracy of PROMedS worsens to a lever similar
+     * to PROSAC but the number of iterations is reduced (i.e. less
+     * computational cost). If more accuracy is desired at the expense of some
+     * additional computation cost, then disable this flag.
+     * By default, stop threshold is enabled, so that computational cost is
+     * similar to RANSAC and only accuracy gets better if inliers are more
+     * accurate.
+     */
+    public static final boolean DEFAULT_STOP_THRESHOLD_ENABLED = true;
+
+    /**
+     * Default maximum allowed outliers proportion in the input data. This is
+     * used do determine the number of required iterations.
+     */
+    public static final double DEFAULT_MAX_OUTLIERS_PROPORTION =
+            ProgressiveRobustEstimator.DEFAULT_MAX_OUTLIERS_PROPORTION;
+
+    /**
+     * Minimum allowed value for maximum allowed outliers proportion in the
+     * input data.
+     */
+    public static final double MIN_MAX_OUTLIERS_PROPORTION = ProgressiveRobustEstimator.MIN_MAX_OUTLIERS_PROPORTION;
+
+    /**
+     * Maximum allowed value for maximum allowed outliers proportion in the
+     * input data.
+     */
+    public static final double MAX_MAX_OUTLIERS_PROPORTION = ProgressiveRobustEstimator.MAX_MAX_OUTLIERS_PROPORTION;
+
+    /**
+     * Defines the default value for the maximum probability that a solution
+     * with more than inliersNStar in U_nStar exist and was not found after k
+     * samples.
+     */
+    public static final double DEFAULT_ETA0 = ProgressiveRobustEstimator.DEFAULT_ETA0;
+
+    /**
+     * Minimum allowed value for eta0.
+     */
+    public static final double MIN_ETA0 = ProgressiveRobustEstimator.MIN_ETA0;
+
+    /**
+     * Maximum allowed value for eta0.
+     */
+    public static final double MAX_ETA0 = ProgressiveRobustEstimator.MAX_ETA0;
+
+    /**
+     * Defines the default value for beta, which is the probability that a
+     * match is declared inlier by mistake, i.e. the ratio of the &quot;inlier&quot;
+     * surface by the total surface. The inlier surface is a disc with radius
+     * 1.96s for homography/displacement computation, or a band with width
+     * 1.96*s*2 for epipolar geometry (s is the detection noise), and the total
+     * surface is the surface of the image.
+     */
+    public static final double DEFAULT_BETA = ProgressiveRobustEstimator.DEFAULT_BETA;
+
+    /**
+     * Minimum allowed value for beta.
+     */
+    public static final double MIN_BETA = ProgressiveRobustEstimator.MIN_BETA;
+
+    /**
+     * Maximum allowed value for beta.
+     */
+    public static final double MAX_BETA = ProgressiveRobustEstimator.MAX_BETA;
+
+    /**
+     * Default factor to normalize threshold to determine inliers. This factor
+     * can be used to increase or lower the dynamically computed threshold so
+     * that the algorithm becomes more or less accurate. The stricter the
+     * threshold (lower factor), the more time the algorithm will need to
+     * converge, if it can converge. By default, the factor is 1.0, which makes
+     * the threshold to be computed as the median of residuals.
+     */
+    // 1.5 would also be reasonable
+    public static final double DEFAULT_INLIER_FACTOR = 1.0;
+
+    /**
+     * Minimum allowed value for inlier factor.
+     */
+    public static final double MIN_INLER_FACTOR = 0.0;
+
+    /**
+     * Indicates whether the inlier threshold will be used to find inliers along
+     * with their median of residuals.
+     */
+    public static final boolean DEFAULT_USE_INLIER_THRESHOLD = true;
+
+    /**
+     * Constant to estimate standard deviation of residuals based on their
+     * median.
+     */
+    public static final double STD_CONSTANT = RobustEstimatorUtils.STD_CONSTANT;
+
+    /**
+     * Chi squared.
+     */
+    public static final double CHI_SQUARED = RobustEstimatorUtils.CHI_SQUARED;
+
+    /**
+     * Data related to inliers found for best result.
+     */
+    private PROMedSInliersData bestInliersData;
+
+    /**
+     * Indicates whether the algorithm must stop prematurely when dynamically
+     * computed threshold using median of residuals has a value lower than
+     * provided threshold in listener.
+     * When this flag is enabled accuracy of PROMedS worsens to a lever similar
+     * to PROSAC but the number of iterations is reduced (i.e. less
+     * computational cost). If more accuracy is desired at the expense of some
+     * additional computation cost, then disable this flag.
+     */
+    private boolean stopThresholdEnabled;
+
+    /**
+     * Factor to normalize threshold to determine inliers. This factor can be
+     * used to increase or lower the dynamically computed threshold so that the
+     * algorithm becomes more or less accurate. The stricter the threshold
+     * (lower factor), the more time the algorithm will need to converge, if
+     * it can converge. By default, the factor is 1.0, which makes the threshold
+     * to be computed as the median of residuals.
+     */
+    private double inlierFactor;
+
+    /**
+     * Flag indicating whether thresholds to determine inliers are used, or if
+     * only median of residuals is used. When true, the algorithm will try
+     * to fit the best model, otherwise only median of residuals will be used.
+     */
+    private boolean useInlierThresholds;
+
+    /**
+     * Constructor.
+     */
+    public PROMedSRobustEstimator() {
+<span class="fc" id="L220">        super();</span>
+<span class="fc" id="L221">        bestInliersData = null;</span>
+<span class="fc" id="L222">        stopThresholdEnabled = DEFAULT_STOP_THRESHOLD_ENABLED;</span>
+<span class="fc" id="L223">        inlierFactor = DEFAULT_INLIER_FACTOR;</span>
+<span class="fc" id="L224">        useInlierThresholds = DEFAULT_USE_INLIER_THRESHOLD;</span>
+<span class="fc" id="L225">    }</span>
+
+    /**
+     * Constructor with listener.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes, as well as in charge
+     *                 of picking samples and doing per-iteration estimations.
+     */
+    public PROMedSRobustEstimator(final PROMedSRobustEstimatorListener&lt;T&gt; listener) {
+<span class="fc" id="L235">        super(listener);</span>
+<span class="fc" id="L236">        bestInliersData = null;</span>
+<span class="fc" id="L237">        stopThresholdEnabled = DEFAULT_STOP_THRESHOLD_ENABLED;</span>
+<span class="fc" id="L238">        inlierFactor = DEFAULT_INLIER_FACTOR;</span>
+<span class="fc" id="L239">        useInlierThresholds = DEFAULT_USE_INLIER_THRESHOLD;</span>
+<span class="fc" id="L240">    }</span>
+
+    /**
+     * Returns boolean indicating whether the algorithm must stop prematurely
+     * when dynamically computed threshold using median of residuals has a value
+     * lower than provided threshold in listener.
+     * When this flag is enabled accuracy of PROMedS worsens to a lever similar
+     * to PROSAC but the number of iterations is reduced (i.e. less
+     * computational cost). If more accuracy is desired at the expense of some
+     * additional computation cost, then disable this flag.
+     *
+     * @return true if stop threshold is enabled, false otherwise.
+     */
+    public boolean isStopThresholdEnabled() {
+<span class="fc" id="L254">        return stopThresholdEnabled;</span>
+    }
+
+    /**
+     * Sets boolean indicating whether the algorithm must stop prematurely when
+     * dynamically computed threshold using median of residuals has a value
+     * lower than provided threshold in listener.
+     * When this flag is enabled accuracy of PROMedS worsens to a lever similar
+     * to PROSAC but the number of iterations is reduced (i.e. less
+     * computational cost). If more accuracy is desired at the expense of some
+     * additional computation cost, then disable this flag.
+     *
+     * @param stopThresholdEnabled true if stop threshold is enabled, false
+     *                             otherwise.
+     * @throws LockedException if this estimator is locked because an estimation
+     *                         is being computed.
+     */
+    public void setStopThresholdEnabled(final boolean stopThresholdEnabled) throws LockedException {
+<span class="fc bfc" id="L272" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L273">            throw new LockedException();</span>
+        }
+<span class="fc" id="L275">        this.stopThresholdEnabled = stopThresholdEnabled;</span>
+<span class="fc" id="L276">    }</span>
+
+    /**
+     * Returns factor to normalize or adjust threshold to determine inliers.
+     * This factor can be used to increase or lower the dynamically computed
+     * threshold so that the algorithm becomes more or less accurate. The
+     * stricter the threshold (lower factor), the more time the algorithm will
+     * need to converge, if it can converge. By default, the factor is 1.0, which
+     * makes the threshold to be computed as the median of residuals.
+     *
+     * @return factor to normalize threshold to determine inliers.
+     */
+    public double getInlierFactor() {
+<span class="fc" id="L289">        return inlierFactor;</span>
+    }
+
+    /**
+     * Sets factor to normalize or adjust threshold to determine inliers.
+     * This factor can be used to increase or lower the dynamically computed
+     * threshold so that the algorithm becomes more or less accurate. The
+     * stricter the threshold (lower factor), the more time the algorithm will
+     * need to converge, if it can converge. By default, the factor is 1.0, which
+     * makes the threshold to be computed as the median of residuals.
+     *
+     * @param inlierFactor inlier factor to be set.
+     * @throws IllegalArgumentException if provided value is less or equal than
+     *                                  0.0.
+     * @throws LockedException          if this estimator is locked because an estimation
+     *                                  is being computed.
+     */
+    public void setInlierFactor(final double inlierFactor) throws LockedException {
+<span class="pc bpc" id="L307" title="1 of 2 branches missed.">        if (isLocked()) {</span>
+<span class="nc" id="L308">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L310" title="All 2 branches covered.">        if (inlierFactor &lt;= MIN_INLER_FACTOR) {</span>
+<span class="fc" id="L311">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L313">        this.inlierFactor = inlierFactor;</span>
+<span class="fc" id="L314">    }</span>
+
+    /**
+     * Returns flag indicating whether thresholds to determine inliers are used,
+     * or if only median of residuals is used. When true, the algorithm will try
+     * to fit the best model, otherwise only median of residuals will be used.
+     *
+     * @return true if best model is used (threshold or median), otherwise only
+     * median of residuals will be used.
+     */
+    public boolean isUseInlierThresholds() {
+<span class="fc" id="L325">        return useInlierThresholds;</span>
+    }
+
+    /**
+     * Sets flag indicating whether thresholds to determine inliers are used, or
+     * if only median of residuals is used. When true, the algorithm will try to
+     * fit the best model, otherwise only median of residuals will be used.
+     *
+     * @param useInlierThresholds true if best model is used (threshold or
+     *                            median), oitherwise only median of residuals will be used.
+     * @throws LockedException if this estimator is locked because an estimation
+     *                         is being computed.
+     */
+    public void setUseInlierThresholds(final boolean useInlierThresholds) throws LockedException {
+<span class="pc bpc" id="L339" title="1 of 2 branches missed.">        if (isLocked()) {</span>
+<span class="nc" id="L340">            throw new LockedException();</span>
+        }
+
+<span class="fc" id="L343">        this.useInlierThresholds = useInlierThresholds;</span>
+<span class="fc" id="L344">    }</span>
+
+    /**
+     * Returns data related to inliers found for best result.
+     *
+     * @return data related to inliers found for best result.
+     */
+    protected PROMedSInliersData getBestInliersData() {
+<span class="fc" id="L352">        return bestInliersData;</span>
+    }
+
+    /**
+     * Indicates if estimator is ready to start the estimation process.
+     *
+     * @return true if ready, false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+<span class="fc bfc" id="L362" title="All 2 branches covered.">        if (!super.isReady()) {</span>
+<span class="fc" id="L363">            return false;</span>
+        }
+<span class="fc" id="L365">        return listener instanceof PROMedSRobustEstimatorListener;</span>
+    }
+
+    /**
+     * Robustly estimates an instance of T.
+     *
+     * @return estimated object.
+     * @throws LockedException          if robust estimator is locked.
+     * @throws NotReadyException        if provided input data is not enough to start
+     *                                  the estimation.
+     * @throws RobustEstimatorException if estimation fails for any reason
+     *                                  (i.e. numerical instability, no solution available, etc).
+     */
+    @Override
+    public T estimate() throws LockedException, NotReadyException, RobustEstimatorException {
+<span class="pc bpc" id="L380" title="1 of 2 branches missed.">        if (isLocked()) {</span>
+<span class="nc" id="L381">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L383" title="All 2 branches covered.">        if (!isReady()) {</span>
+<span class="fc" id="L384">            throw new NotReadyException();</span>
+        }
+
+        try {
+<span class="fc" id="L388">            var listener = (PROMedSRobustEstimatorListener&lt;T&gt;) this.listener;</span>
+<span class="fc" id="L389">            final var confidence = getConfidence();</span>
+<span class="fc" id="L390">            final var maxIterations = getMaxIterations();</span>
+<span class="fc" id="L391">            final var maxOutliersProportion = getMaxOutliersProportion();</span>
+<span class="fc" id="L392">            final var eta0 = getEta0();</span>
+<span class="fc" id="L393">            final var beta = getBeta();</span>
+
+<span class="fc" id="L395">            locked = true;</span>
+
+<span class="fc" id="L397">            listener.onEstimateStart(this);</span>
+
+            // N = CORRESPONDENCES
+<span class="fc" id="L400">            final var totalSamples = listener.getTotalSamples();</span>
+<span class="fc" id="L401">            final var subsetSize = listener.getSubsetSize();</span>
+
+<span class="fc" id="L403">            final var qualityScores = listener.getQualityScores();</span>
+            // check for invalid quality scores length
+<span class="pc bpc" id="L405" title="1 of 2 branches missed.">            if (qualityScores.length != totalSamples) {</span>
+<span class="nc" id="L406">                throw new RobustEstimatorException();</span>
+            }
+
+<span class="fc" id="L409">            var inlierThreshold = 0.0;</span>
+<span class="pc bpc" id="L410" title="1 of 2 branches missed.">            if (useInlierThresholds) {</span>
+<span class="fc" id="L411">                inlierThreshold = listener.getThreshold();</span>
+            }
+            // obtain indices referring to original samples position after sorting
+            // quality scores in descending order
+<span class="fc" id="L415">            final var sortedIndices = RobustEstimatorUtils.computeSortedQualityIndices(listener.getQualityScores());</span>
+
+            // reusable list that will contain preliminary solutions on each
+            // iteration
+<span class="fc" id="L419">            final var iterResults = new ArrayList&lt;T&gt;();</span>
+<span class="fc" id="L420">            setBestResult(null);</span>
+<span class="fc" id="L421">            var previousProgress = 0.0f;</span>
+            // subset indices obtained from a subset selector
+<span class="fc" id="L423">            final var subsetIndices = new int[subsetSize];</span>
+<span class="fc" id="L424">            final var residualsTemp = new double[totalSamples];</span>
+            // subset indices referred to the real samples positions after taking
+            // into account the sorted indices obtained from quality scores
+<span class="fc" id="L427">            final var transformedSubsetIndices = new int[subsetSize];</span>
+            // array containing inliers efficiently
+<span class="fc" id="L429">            final var inliers = new BitSet(totalSamples);</span>
+
+            // T_N
+<span class="fc" id="L432">            final var iters = Math.min(</span>
+<span class="fc" id="L433">                    RobustEstimatorUtils.computeIterations(1.0 - maxOutliersProportion, subsetSize, confidence),</span>
+                    maxIterations);
+<span class="fc" id="L435">            setNIters(iters);</span>
+
+            // termination state (termination length, number of inliers within it and
+            // number of samples to draw to reach the maximality constraint)
+<span class="fc" id="L439">            final var termination = new ProgressiveTermination(totalSamples, iters);</span>
+            // best number of inliers found so far
+            // (store the model that goes with it)
+<span class="fc" id="L442">            var inliersBest = -1;</span>
+            // threshold to stop algorithm
+<span class="fc" id="L444">            var threshold = Double.MAX_VALUE;</span>
+<span class="fc" id="L445">            final var inliersMin = (int) ((1.0 - maxOutliersProportion) * totalSamples);</span>
+            // iteration number (t)
+<span class="fc" id="L447">            var currentIter = 0;</span>
+            // (n) we draw samples from the set U_n
+            // of the top n (sampleSize) data points
+<span class="fc" id="L450">            var sampleSize = subsetSize;</span>
+            // average number of samples &quot;{M_i}_{i=1}^{Tn}&quot;
+            // that contains samples from U_n only
+<span class="fc" id="L453">            double tn = iters;</span>
+            // integer version of Tn
+<span class="fc" id="L455">            var tnPrime = 1;</span>
+
+            // initialize Tn
+<span class="fc bfc" id="L458" title="All 2 branches covered.">            for (var i = 0; i &lt; subsetSize; i++) {</span>
+<span class="fc" id="L459">                tn *= (double) (sampleSize - i) / (double) (totalSamples - i);</span>
+            }
+
+<span class="fc" id="L462">            prepareSubsetSelector(totalSamples);</span>
+<span class="fc" id="L463">            final var subsetSelector = getSubsetSelector();</span>
+
+            // data related to inliers
+<span class="fc" id="L466">            var inliersData = new PROMedSInliersData(totalSamples);</span>
+            // settings used to determine inliers
+<span class="fc" id="L468">            final var inlierSettings = new InlierSettings(subsetSize, inlierFactor, useInlierThresholds,</span>
+                    inlierThreshold);
+            // sorter to compute medians
+<span class="fc" id="L471">            final var sorter = Sorter.&lt;Double&gt;create();</span>
+
+            // indicates if result improved
+            boolean improved;
+<span class="fc" id="L475">            var continueIteration = true;</span>
+
+            // iterate until the expected number of inliers or the estimated
+            // number of iterations is reached
+<span class="fc bfc" id="L479" title="All 2 branches covered.">            while (continueIteration) {</span>
+<span class="fc" id="L480">                previousProgress = notifyProgress(listener, currentIter, termination.getKNStar(), previousProgress);</span>
+<span class="fc" id="L481">                currentIter++;</span>
+
+                // choice of the hypothesis generation set
+
+                // The growth function is defined as
+                // g(t) = min{n : TnPrime &gt; t} where n is sampleSize
+                // Thus sampleSize should be incremented if currentIter &gt; TnPrime
+<span class="pc bpc" id="L488" title="1 of 4 branches missed.">                if ((currentIter &gt; tnPrime) &amp;&amp; (sampleSize &lt; termination.getSampleSizeStar())) {</span>
+<span class="fc" id="L489">                    final var TnPlus1 = tn * (sampleSize + 1) / (sampleSize + 1 - subsetSize);</span>
+<span class="fc" id="L490">                    sampleSize++;</span>
+<span class="fc" id="L491">                    tnPrime += (int) Math.ceil(TnPlus1 - tn);</span>
+<span class="fc" id="L492">                    tn = TnPlus1;</span>
+                }
+
+                // Draw semi-random sample
+<span class="pc bpc" id="L496" title="1 of 2 branches missed.">                if (currentIter &gt; tnPrime) {</span>
+                    // during the finishing stage (sampleSize == sampleSizeStar &amp;&amp;
+                    // currentIter &gt; TnPrime), draw a standard RANSAC sample
+                    // The sample contains subsetSize points selected from U_n at
+                    // random
+<span class="nc" id="L501">                    subsetSelector.computeRandomSubsets(subsetSize, subsetIndices);</span>
+                } else {
+                    // The sample contains subsetSize-1 points selected from
+                    // U_sampleSize_1 at random and u_sampleSize
+
+<span class="fc" id="L506">                    subsetSelector.computeRandomSubsetsInRange(0, sampleSize, subsetSize, true,</span>
+                            subsetIndices);
+                }
+
+<span class="fc" id="L510">                RobustEstimatorUtils.transformIndices(subsetIndices, sortedIndices, transformedSubsetIndices);</span>
+
+                // clear list of preliminary solutions before calling listener
+<span class="fc" id="L513">                iterResults.clear();</span>
+                // compute solution for current iteration
+<span class="fc" id="L515">                listener.estimatePreliminarSolutions(transformedSubsetIndices, iterResults);</span>
+
+                // total number of inliers for a
+                // given result
+                int inliersCurrent;
+
+                // iterate over all solutions that have been found
+<span class="fc" id="L522">                improved = false;</span>
+<span class="fc bfc" id="L523" title="All 2 branches covered.">                for (final var iterResult : iterResults) {</span>
+                    // compute inliers
+<span class="fc" id="L525">                    computeInliers(iterResult, inlierSettings, residualsTemp, listener, sorter,</span>
+                            inliersData);
+<span class="fc" id="L527">                    inliersCurrent = inliersData.getNumInliers();</span>
+
+<span class="pc bpc" id="L529" title="1 of 2 branches missed.">                    if (inliersData.isMedianResidualImproved()) {</span>
+<span class="fc" id="L530">                        improved = true;</span>
+
+                        // keep current solution
+<span class="fc" id="L533">                        setBestResult(iterResult);</span>
+
+                        // update estimated thresholds to be used as stop
+                        // criterion
+<span class="fc" id="L537">                        threshold = inliersData.getEstimatedThreshold();</span>
+                    }
+
+<span class="pc bpc" id="L540" title="1 of 2 branches missed.">                    if (inliersCurrent &gt; inliersBest) {</span>
+                        // update best number of inliers
+<span class="fc" id="L542">                        inliersBest = inliersCurrent;</span>
+                        // keep current solution
+<span class="fc" id="L544">                        setBestResult(iterResult);</span>
+
+<span class="fc" id="L546">                        keepInliersData(inliersData);</span>
+                        // create new instance after keeping inlier data
+<span class="fc" id="L548">                        inliersData = inliersData.createCopy();</span>
+
+                        // select new termination length if possible only when a new
+                        // sample is better than the others found so far
+<span class="fc" id="L552">                        termination.update(</span>
+                                totalSamples, subsetSize, inliersCurrent, inliers, sortedIndices, beta, eta0);
+                    }
+<span class="fc" id="L555">                }</span>
+
+<span class="pc bpc" id="L557" title="1 of 2 branches missed.">                continueIteration = (currentIter &lt; maxIterations);</span>
+<span class="pc bpc" id="L558" title="2 of 4 branches missed.">                if (useInlierThresholds &amp;&amp; stopThresholdEnabled) {</span>
+                    // if inlier threshold is being used, and stop threshold is
+                    // enabled, then stop the algorithm if threshold determined
+                    // by median of residuals has a value lower than inlier
+                    // threshold
+<span class="fc bfc" id="L563" title="All 2 branches covered.">                    continueIteration &amp;= (threshold &gt; inlierThreshold);</span>
+                }
+
+<span class="fc bfc" id="L566" title="All 2 branches covered.">                if (!improved) {</span>
+<span class="pc bpc" id="L567" title="4 of 6 branches missed.">                    continueIteration &amp;= ((inliersBest &lt; inliersMin) || (currentIter &lt; termination.getKNStar()))</span>
+                            &amp;&amp; (currentIter &lt; iters);
+                }
+
+<span class="fc" id="L571">                listener.onEstimateNextIteration(this, currentIter);</span>
+            }
+
+            // no solution could be found after completing all iterations
+<span class="fc" id="L575">            final var bestResult = getBestResult();</span>
+<span class="pc bpc" id="L576" title="1 of 2 branches missed.">            if (bestResult == null) {</span>
+<span class="nc" id="L577">                throw new RobustEstimatorException();</span>
+            }
+
+<span class="fc" id="L580">            listener.onEstimateEnd(this);</span>
+
+<span class="fc" id="L582">            return bestResult;</span>
+<span class="nc" id="L583">        } catch (final SubsetSelectorException | SortingException e) {</span>
+<span class="nc" id="L584">            throw new RobustEstimatorException(e);</span>
+        } finally {
+<span class="fc" id="L586">            locked = false;</span>
+        }
+    }
+
+    /**
+     * Returns data about inliers once estimation has been done.
+     *
+     * @return data about inliers or null if estimation has not been done.
+     */
+    @Override
+    public InliersData getInliersData() {
+<span class="fc" id="L597">        return getBestInliersData();</span>
+    }
+
+    /**
+     * Returns method being used for robust estimation.
+     *
+     * @return method being used for robust estimation.
+     */
+    @Override
+    public RobustEstimatorMethod getMethod() {
+<span class="fc" id="L607">        return RobustEstimatorMethod.PROMEDS;</span>
+    }
+
+    /**
+     * Computes inliers data for current iteration.
+     *
+     * @param &lt;T&gt;                 type of result to be estimated.
+     * @param iterResult          result to be tested on current iteration.
+     * @param settings            settings used to determine inliers (subset size, inlier
+     *                            factor and thresholds).
+     * @param residualsTemp       temporal array to store residuals, since median
+     *                            computation requires modifying the original array.
+     * @param listener            listener to obtain residuals for samples.
+     * @param sorter              sorter instance to compute median of residuals.
+     * @param inliersData         inliers data to be reused on each iteration
+     */
+    private static &lt;T&gt; void computeInliers(
+            final T iterResult, final InlierSettings settings, final double[] residualsTemp,
+            final LMedSRobustEstimatorListener&lt;T&gt; listener, final Sorter&lt;Double&gt; sorter,
+            final PROMedSInliersData inliersData) {
+
+<span class="fc" id="L628">        final var subsetSize = settings.subsetSize;</span>
+<span class="fc" id="L629">        final var inlierFactor = settings.inlierFactor;</span>
+<span class="fc" id="L630">        final var useInlierThresholds = settings.useInlierThresholds;</span>
+<span class="fc" id="L631">        final var inlierThreshold = settings.inlierThreshold;</span>
+
+<span class="fc" id="L633">        final var residuals = inliersData.getResiduals();</span>
+<span class="fc" id="L634">        final var lmedsInliers = inliersData.getInliersLMedS();</span>
+<span class="fc" id="L635">        final var msacInliers = inliersData.getInliersMSAC();</span>
+<span class="fc" id="L636">        var bestMedianResidual = inliersData.getBestMedianResidual();</span>
+<span class="fc" id="L637">        var medianResidualImproved = false;</span>
+
+<span class="fc" id="L639">        final var totalSamples = residuals.length;</span>
+
+<span class="fc" id="L641">        RobustEstimatorUtils.computeAbsoluteResiduals(iterResult, listener, residuals);</span>
+
+<span class="fc" id="L643">        final var medianResidual = RobustEstimatorUtils.median(residuals, residualsTemp, sorter);</span>
+<span class="pc bpc" id="L644" title="1 of 2 branches missed.">        if (medianResidual &lt; bestMedianResidual) {</span>
+<span class="fc" id="L645">            bestMedianResidual = medianResidual;</span>
+<span class="fc" id="L646">            medianResidualImproved = true;</span>
+        }
+
+<span class="fc" id="L649">        final var standardDeviation = RobustEstimatorUtils.standardDeviation(totalSamples, subsetSize,</span>
+                medianResidual);
+<span class="fc" id="L651">        final var normEstimatedThreshold = inlierFactor * medianResidual;</span>
+
+        // determine which points are inliers
+<span class="fc" id="L654">        var numInliers = 0;</span>
+        // by default if thresholds are not used
+<span class="fc" id="L656">        var lmedsInlierModelEnabled = true;</span>
+<span class="pc bpc" id="L657" title="1 of 2 branches missed.">        if (useInlierThresholds) {</span>
+<span class="fc" id="L658">            var numInliersMsac = 0;</span>
+<span class="fc" id="L659">            var numInliersLmedS = 0;</span>
+<span class="fc bfc" id="L660" title="All 2 branches covered.">            for (var i = 0; i &lt; totalSamples; i++) {</span>
+<span class="fc bfc" id="L661" title="All 2 branches covered.">                if (residuals[i] &lt;= normEstimatedThreshold) {</span>
+<span class="fc" id="L662">                    numInliersLmedS++;</span>
+<span class="fc" id="L663">                    lmedsInliers.set(i);</span>
+                } else {
+<span class="fc" id="L665">                    lmedsInliers.clear(i);</span>
+                }
+<span class="fc bfc" id="L667" title="All 2 branches covered.">                if (residuals[i] &lt;= inlierThreshold) {</span>
+<span class="fc" id="L668">                    numInliersMsac++;</span>
+<span class="fc" id="L669">                    msacInliers.set(i);</span>
+                } else {
+<span class="fc" id="L671">                    msacInliers.clear(i);</span>
+                }
+            }
+
+            // keep model with smaller number of inliers (to be more restrictive)
+<span class="fc bfc" id="L676" title="All 2 branches covered.">            lmedsInlierModelEnabled = numInliersLmedS &lt; numInliersMsac;</span>
+<span class="fc bfc" id="L677" title="All 2 branches covered.">            numInliers = lmedsInlierModelEnabled ? numInliersLmedS : numInliersMsac;</span>
+<span class="fc" id="L678">        } else {</span>
+
+<span class="nc bnc" id="L680" title="All 2 branches missed.">            for (var i = 0; i &lt; totalSamples; i++) {</span>
+<span class="nc bnc" id="L681" title="All 2 branches missed.">                if (residuals[i] &lt;= normEstimatedThreshold) {</span>
+<span class="nc" id="L682">                    numInliers++;</span>
+<span class="nc" id="L683">                    lmedsInliers.set(i);</span>
+                } else {
+<span class="nc" id="L685">                    lmedsInliers.clear(i);</span>
+                }
+            }
+        }
+
+        // store values in inliers data, only if residuals improve
+<span class="pc bpc" id="L691" title="1 of 2 branches missed.">        if (medianResidualImproved) {</span>
+<span class="fc" id="L692">            inliersData.update(bestMedianResidual, standardDeviation, lmedsInlierModelEnabled, residuals, numInliers,</span>
+                    medianResidual, normEstimatedThreshold);
+        } else {
+<span class="nc" id="L695">            inliersData.medianResidualImproved = false;</span>
+        }
+<span class="fc" id="L697">    }</span>
+
+    /**
+     * Keeps inliers data stored.
+     *
+     * @param inliersData inliers data to be stored.
+     */
+    private void keepInliersData(final PROMedSInliersData inliersData) {
+        // keep the best inliers data corresponding to best solution,
+        // in case it can be useful along with the result
+<span class="fc" id="L707">        bestInliersData = inliersData;</span>
+<span class="fc" id="L708">    }</span>
+
+    /**
+     * Contains data related to inliers estimated in one iteration.
+     */
+    public static class PROMedSInliersData extends InliersData {
+        /**
+         * Best median of error found so far taking into account all provided
+         * samples.
+         */
+        private double bestMedianResidual;
+
+        /**
+         * Standard deviation of error among all provided samples respect to
+         * currently estimated result.
+         */
+        private double standardDeviation;
+
+        /**
+         * Inliers considering LMedS model.
+         */
+        private BitSet inliersLmeds;
+
+        /**
+         * Inliers considering MSAC model.
+         */
+        private BitSet inliersMsac;
+
+        /**
+         * Indicates whether LMedS or MSAC inlier model is enabled.
+         */
+        private boolean lmedsInlierModelEnabled;
+
+        /**
+         * Median of error found on current iteration among all provided
+         * samples.
+         */
+        private double medianResidual;
+
+        /**
+         * Estimated threshold to determine whether samples are inliers or not.
+         */
+        private double estimatedThreshold;
+
+        /**
+         * Indicates whether median residual computed in current iteration has
+         * improved respect to previous iterations.
+         */
+        private boolean medianResidualImproved;
+
+        /**
+         * Constructor.
+         *
+         * @param totalSamples total number of samples.
+         */
+<span class="fc" id="L763">        PROMedSInliersData(final int totalSamples) {</span>
+<span class="fc" id="L764">            bestMedianResidual = standardDeviation = medianResidual = estimatedThreshold = Double.MAX_VALUE;</span>
+<span class="fc" id="L765">            inliersLmeds = new BitSet(totalSamples);</span>
+<span class="fc" id="L766">            inliersMsac = new BitSet(totalSamples);</span>
+<span class="fc" id="L767">            lmedsInlierModelEnabled = true;</span>
+<span class="fc" id="L768">            residuals = new double[totalSamples];</span>
+<span class="fc" id="L769">            numInliers = 0;</span>
+<span class="fc" id="L770">            medianResidualImproved = false;</span>
+<span class="fc" id="L771">        }</span>
+
+        /**
+         * Returns efficient array indicating which samples are considered
+         * inliers and which ones aren't.
+         *
+         * @return array indicating which samples are considered inliers and
+         * which ones aren't.
+         */
+        @Override
+        public BitSet getInliers() {
+<span class="fc bfc" id="L782" title="All 2 branches covered.">            return lmedsInlierModelEnabled ? inliersLmeds : inliersMsac;</span>
+        }
+
+        /**
+         * Creates a copy of inlier data.
+         *
+         * @return copy of inlier data.
+         */
+        PROMedSInliersData createCopy() {
+<span class="fc" id="L791">            final var result = new PROMedSInliersData(residuals.length);</span>
+<span class="fc" id="L792">            result.bestMedianResidual = bestMedianResidual;</span>
+<span class="fc" id="L793">            result.standardDeviation = standardDeviation;</span>
+<span class="fc" id="L794">            result.medianResidual = medianResidual;</span>
+<span class="fc" id="L795">            result.estimatedThreshold = estimatedThreshold;</span>
+<span class="fc" id="L796">            result.inliersLmeds = (BitSet) inliersLmeds.clone();</span>
+<span class="fc" id="L797">            result.inliersMsac = (BitSet) inliersMsac.clone();</span>
+<span class="fc" id="L798">            result.lmedsInlierModelEnabled = lmedsInlierModelEnabled;</span>
+<span class="fc" id="L799">            result.residuals = Arrays.copyOf(residuals, residuals.length);</span>
+<span class="fc" id="L800">            result.numInliers = numInliers;</span>
+<span class="fc" id="L801">            result.medianResidualImproved = medianResidualImproved;</span>
+
+<span class="fc" id="L803">            return result;</span>
+        }
+
+        /**
+         * Returns best median of error found so far taking into account all
+         * provided samples.
+         *
+         * @return best median of error found so far taking into account all
+         * provided samples.
+         */
+        double getBestMedianResidual() {
+<span class="fc" id="L814">            return bestMedianResidual;</span>
+        }
+
+        /**
+         * Returns standard deviation of error among all provided samples
+         * respect to currently estimated result.
+         *
+         * @return standard deviation of error among all provided samples
+         * respect to currently estimated result.
+         */
+        double getStandardDeviation() {
+<span class="nc" id="L825">            return standardDeviation;</span>
+        }
+
+        /**
+         * Returns inliers considering LMedS model.
+         *
+         * @return inliers considering LMedS model.
+         */
+        BitSet getInliersLMedS() {
+<span class="fc" id="L834">            return inliersLmeds;</span>
+        }
+
+        /**
+         * Returns inliers considering MSAC model.
+         *
+         * @return inliers considering MSAC model.
+         */
+        BitSet getInliersMSAC() {
+<span class="fc" id="L843">            return inliersMsac;</span>
+        }
+
+        /**
+         * Returns boolean indicating whether LMedS or MSAC inlier model is
+         * enabled. If true, estimated threshold was used to determine inliers,
+         * if false only median of residuals was used.
+         *
+         * @return true if LMedS model is used, false if MSAC model is used.
+         */
+        boolean isLMedSInlierModelEnabled() {
+<span class="nc" id="L854">            return lmedsInlierModelEnabled;</span>
+        }
+
+        /**
+         * Returns estimated threshold to determine whether samples are inliers
+         * or not.
+         *
+         * @return estimated threshold to determine whether samples are inliers
+         * or not.
+         */
+        public double getEstimatedThreshold() {
+<span class="fc" id="L865">            return estimatedThreshold;</span>
+        }
+
+        /**
+         * Returns boolean indicating whether median residual computed in
+         * current iteration has improved respect to previous iterations.
+         *
+         * @return true if median residual improved, false otherwise.
+         */
+        boolean isMedianResidualImproved() {
+<span class="fc" id="L875">            return medianResidualImproved;</span>
+        }
+
+        /**
+         * Updates data contained in this instance when median residual has improved.
+         *
+         * @param newBestMedianResidual      best median of error found so far taking
+         *                                   into account all provided samples.
+         * @param newStandardDeviation       standard deviation of error among all
+         *                                   provided samples respect to currently estimated result.
+         * @param newLmedsInlierModelEnabled indicates whether the LMedS or MSAC
+         *                                   inlier model is used.
+         * @param residuals                  residuals obtained for each sample of data.
+         * @param numInliers                 number of inliers found on current iteration.
+         * @param newMedianResidual          median of error found on current iteration
+         *                                   among all provided samples.
+         * @param newEstimatedThreshold      estimated threshold to determine whether
+         *                                   samples are inliers or not.
+         */
+        private void update(
+                final double newBestMedianResidual, final double newStandardDeviation,
+                final boolean newLmedsInlierModelEnabled, final double[] residuals, final int numInliers,
+                final double newMedianResidual, final double newEstimatedThreshold) {
+<span class="fc" id="L898">            bestMedianResidual = newBestMedianResidual;</span>
+<span class="fc" id="L899">            standardDeviation = newStandardDeviation;</span>
+<span class="fc" id="L900">            lmedsInlierModelEnabled = newLmedsInlierModelEnabled;</span>
+<span class="fc" id="L901">            this.residuals = residuals;</span>
+<span class="fc" id="L902">            this.numInliers = numInliers;</span>
+<span class="fc" id="L903">            medianResidual = newMedianResidual;</span>
+<span class="fc" id="L904">            estimatedThreshold = newEstimatedThreshold;</span>
+<span class="fc" id="L905">            medianResidualImproved = true;</span>
+<span class="fc" id="L906">        }</span>
+    }
+
+    /**
+     * Settings used to determine inliers on each iteration.
+     */
+    private static final class InlierSettings {
+        /**
+         * Subset sample size to be picked on each iteration.
+         */
+        private final int subsetSize;
+
+        /**
+         * Factor to adjust threshold to determine whether samples are inliers or not.
+         */
+        private final double inlierFactor;
+
+        /**
+         * True to use thresholds to determine inliers, false otherwise.
+         */
+        private final boolean useInlierThresholds;
+
+        /**
+         * Threshold to determine which samples are inliers.
+         */
+        private final double inlierThreshold;
+
+        /**
+         * Constructor.
+         *
+         * @param subsetSize          subset sample size to be picked on each iteration.
+         * @param inlierFactor        factor to adjust threshold to determine whether samples are inliers or not.
+         * @param useInlierThresholds true to use thresholds to determine inliers, false otherwise.
+         * @param inlierThreshold     threshold to determine which samples are inliers.
+         */
+        private InlierSettings(final int subsetSize, final double inlierFactor, final boolean useInlierThresholds,
+<span class="fc" id="L942">                               final double inlierThreshold) {</span>
+<span class="fc" id="L943">            this.subsetSize = subsetSize;</span>
+<span class="fc" id="L944">            this.inlierFactor = inlierFactor;</span>
+<span class="fc" id="L945">            this.useInlierThresholds = useInlierThresholds;</span>
+<span class="fc" id="L946">            this.inlierThreshold = inlierThreshold;</span>
+<span class="fc" id="L947">        }</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
