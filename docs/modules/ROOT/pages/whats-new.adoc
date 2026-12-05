@@ -5,6 +5,13 @@ behavior changes for each version.
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
+== 1.7.2
+
+* 🐛 Fixed the Polak-Ribiere coefficient in `DerivativeConjugateGradientMultiOptimizer`: it stopped early, far from
+  the minimum, when gradients were small. It now uses the same formula as `ConjugateGradientMultiOptimizer`.
+* ⬆️ Updated `irurueta-algebra` to 1.5.0.
+* ♻️ Cleaned up Checkstyle findings and duplicated code (CPD), with no public API change.
+
 == 1.7.1
 
 * 🐛 Fixed the mid-point Simpson integrators (plain, infinity, lower/upper square-root mid-point, and their matrix
