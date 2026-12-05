@@ -27,5 +27,5 @@ public interface OnIterationCompletedListener {
      * @param iteration     number of iterations that have been executed.
      * @param maxIterations maximum number of iterations to be executed, or null if unknown.
      */
-    void onIterationCompleted(final Optimizer optimizer, int iteration, Integer maxIterations);
+    void onIterationCompleted(Optimizer optimizer, int iteration, Integer maxIterations);
 }

@@ -388,6 +388,61 @@ class DerivativeConjugateGradientMultiOptimizerTest implements OnIterationComple
         }
     }
 
+    @Test
+    void testMinimizeQuadraticWithPolakRibiereConvergesInFewIterations() throws Throwable {
+        // Regression test: the Polak-Ribiere coefficient must be
+        // sum((g_new - g_old) * g_new) / sum(g_old^2). A missing parenthesis
+        // previously computed sum(g_new - g_old * g_new), which adds the plain
+        // sum of gradient components. That term does not scale with the
+        // squared gradient, so on a quadratic with small gradients it inflates
+        // the coefficient and spoils the conjugate directions.
+        // On an n-dimensional quadratic, conjugate gradient with an accurate
+        // line search converges in about n iterations.
+        final var scale = 1e-4;
+        final double[][] a = {
+                {4.0, 1.0, 0.0, 0.0},
+                {1.0, 3.0, 0.5, 0.0},
+                {0.0, 0.5, 2.0, 0.3},
+                {0.0, 0.0, 0.3, 1.0}};
+        final double[] expectedMinimum = {1.0, -2.0, 3.0, -4.0};
+        final var n = expectedMinimum.length;
+
+        final MultiDimensionFunctionEvaluatorListener quadratic = point -> {
+            var value = 0.0;
+            for (var i = 0; i < n; i++) {
+                for (var j = 0; j < n; j++) {
+                    value += (point[i] - expectedMinimum[i]) * a[i][j] * (point[j] - expectedMinimum[j]);
+                }
+            }
+            return 0.5 * scale * value;
+        };
+        final GradientFunctionEvaluatorListener quadraticGradient = (point, result) -> {
+            for (var i = 0; i < n; i++) {
+                var value = 0.0;
+                for (var j = 0; j < n; j++) {
+                    value += a[i][j] * (point[j] - expectedMinimum[j]);
+                }
+                result[i] = scale * value;
+            }
+        };
+
+        final var optimizer = new DerivativeConjugateGradientMultiOptimizer();
+        optimizer.setListener(quadratic);
+        optimizer.setGradientListener(quadraticGradient);
+        optimizer.setStartPoint(new double[]{5.0, 5.0, -5.0, 5.0});
+        optimizer.setTolerance(1e-12);
+        optimizer.setUsePolakRibiere(true);
+
+        optimizer.minimize();
+
+        assertTrue(optimizer.getIterations() <= n + 1,
+                "expected at most " + (n + 1) + " iterations, got " + optimizer.getIterations());
+        final var result = optimizer.getResult();
+        for (var i = 0; i < n; i++) {
+            assertEquals(expectedMinimum[i], result[i], 1e-4);
+        }
+    }
+
     @Override
     public void onIterationCompleted(Optimizer optimizer, int iteration, Integer maxIterations) {
         assertNotNull(optimizer);

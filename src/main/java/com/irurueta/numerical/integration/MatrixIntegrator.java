@@ -55,7 +55,7 @@ public abstract class MatrixIntegrator {
      * @param result instance where result of integration will be stored.
      * @throws IntegrationException if integration fails for numerical reasons.
      */
-    public abstract void integrate(final Matrix result) throws IntegrationException;
+    public abstract void integrate(Matrix result) throws IntegrationException;
 
     /**
      * Creates an integrator using provided integrator and quadrature types.

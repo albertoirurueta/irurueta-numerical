@@ -15,7 +15,6 @@
  */
 package com.irurueta.numerical.optimization;
 
-import com.irurueta.numerical.EvaluationException;
 import com.irurueta.numerical.GradientFunctionEvaluatorListener;
 import com.irurueta.numerical.LockedException;
 import com.irurueta.numerical.MultiDimensionFunctionEvaluatorListener;
@@ -43,22 +42,22 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
     /**
      * Minimum allowed tolerance value.
      */
-    public static final double MIN_TOLERANCE = 0.0;
+    public static final double MIN_TOLERANCE = ConjugateGradientHelper.MIN_TOLERANCE;
 
     /**
      * Maximum allowed iterations.
      */
-    public static final int ITMAX = 200;
+    public static final int ITMAX = ConjugateGradientHelper.ITMAX;
 
     /**
      * Constant defining a value to be considered as machine precision.
      */
-    public static final double EPS = 1e-18;
+    public static final double EPS = ConjugateGradientHelper.EPS;
 
     /**
      * Convergence criterion for the zero gradient test.
      */
-    public static final double GTOL = 1e-8;
+    public static final double GTOL = ConjugateGradientHelper.GTOL;
 
     /**
      * Defines whether Polak-Ribiere is used if true, otherwise Fletcher-Reeves
@@ -67,35 +66,17 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
     public static final boolean DEFAULT_USE_POLAK_RIBIERE = true;
 
     /**
-     * The fractional tolerance in the function value such that failure to
-     * decrease by more than this amount on one iteration signals done-ness.
+     * Helper holding the settings and the iteration of the conjugate gradient
+     * algorithm.
      */
-    private double tolerance;
-
-    /**
-     * Member contains number of iterations that were needed to estimate a
-     * minimum.
-     */
-    private int iter;
-
-    /**
-     * Value of the function at the minimum.
-     */
-    private double fret;
-
-    /**
-     * Boolean indicating whether Polak-Ribiere method is used if true,
-     * otherwise Fletcher-Reeves will be used.
-     */
-    private boolean usePolakRibiere;
+    private final ConjugateGradientHelper helper;
 
     /**
      * Empty constructor.
      */
     public DerivativeConjugateGradientMultiOptimizer() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
-        usePolakRibiere = DEFAULT_USE_POLAK_RIBIERE;
+        helper = new ConjugateGradientHelper(DEFAULT_TOLERANCE, DEFAULT_USE_POLAK_RIBIERE);
     }
 
     /**
@@ -125,8 +106,7 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
             final GradientFunctionEvaluatorListener gradientListener, final double[] point, final double[] direction,
             final double tolerance, final boolean usePolakRibiere) {
         super(listener, gradientListener, point, direction);
-        internalSetTolerance(tolerance);
-        this.usePolakRibiere = usePolakRibiere;
+        helper = new ConjugateGradientHelper(tolerance, usePolakRibiere);
     }
 
     /**
@@ -149,130 +129,75 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
      *                               lack of convergence or because function couldn't be evaluated.
      */
     @Override
-    @SuppressWarnings("Duplicates")
     public void minimize() throws LockedException, NotReadyException, OptimizationException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
+        xi = ConjugateGradientHelper.start(this, p, xi, isDirectionAvailable());
+        helper.minimize(this, gradientListener, p, xi, this::linmin);
+    }
 
-        locked = true;
+    /**
+     * Returns tolerance or accuracy to be expected on estimated local minimum.
+     *
+     * @return Tolerance or accuracy to be expected on estimated local minimum.
+     */
+    public double getTolerance() {
+        return helper.getTolerance();
+    }
 
-        final var n = p.length;
+    /**
+     * Sets tolerance or accuracy to be expected on estimated local minimum.
+     *
+     * @param tolerance Tolerance or accuracy to be expected on estimated local
+     *                  minimum.
+     * @throws LockedException          Raised if this instance is locked.
+     * @throws IllegalArgumentException Raised if provided tolerance is
+     *                                  negative.
+     */
+    public void setTolerance(final double tolerance) throws LockedException {
+        helper.setTolerance(this, tolerance);
+    }
 
-        // set vector of directions
-        if (!isDirectionAvailable()) {
-            xi = new double[n];
-        } else {
-            if (xi.length != n) {
-                xi = new double[n];
-            }
-        }
+    /**
+     * Returns boolean indicating whether Polak-Ribiere method is used or
+     * Fletcher-Reeves is used instead.
+     *
+     * @return If true, Polak-Ribiere method is used, otherwise Fletcher-Reeves
+     * is used.
+     */
+    public boolean isPolakRibiereEnabled() {
+        return helper.isPolakRibiereEnabled();
+    }
 
-        var validResult = false;
-        try {
-            double gg;
-            double dgg;
+    /**
+     * Sets boolean indicating whether Polak-Ribiere method or Fletcher-Reeves
+     * method is used.
+     * If provided value is true, Polak-Ribiere method will be used, otherwise
+     * Flecther-Reeves method will be used.
+     *
+     * @param useIt Boolean to determine method.
+     * @throws LockedException Raised if this instance is locked.
+     */
+    public void setUsePolakRibiere(final boolean useIt) throws LockedException {
+        helper.setUsePolakRibiere(this, useIt);
+    }
 
-            final var g = new double[n];
-            final var h = new double[n];
+    /**
+     * Sets start point where local minimum is searched nearby.
+     *
+     * @param point Start point to search for a local minimum.
+     * @throws LockedException Raised if this instance is locked.
+     */
+    public void setStartPoint(final double[] point) throws LockedException {
+        ConjugateGradientHelper.checkNotLocked(this);
+        internalSetStartPoint(point);
+    }
 
-            var fp = listener.evaluate(p);
-            gradientListener.evaluateGradient(p, xi);
-
-            for (var j = 0; j < n; j++) {
-                g[j] = -xi[j];
-                h[j] = g[j];
-                xi[j] = h[j];
-            }
-            for (var its = 0; its < ITMAX; its++) {
-                iter = its;
-                fret = linmin();
-                if (2.0 * Math.abs(fret - fp) <= tolerance * (Math.abs(fret) + Math.abs(fp) + EPS)) {
-                    // minimum found
-                    validResult = true;
-
-                    if (iterationCompletedListener != null) {
-                        iterationCompletedListener.onIterationCompleted(this, its, ITMAX);
-                    }
-                    break;
-                }
-
-                fp = fret;
-
-                gradientListener.evaluateGradient(p, xi);
-
-                var test = 0.0;
-                final var den = Math.max(Math.abs(fp), 1.0);
-                for (var j = 0; j < n; j++) {
-                    final var temp = Math.abs(xi[j]) * Math.max(Math.abs(p[j]), 1.0) / den;
-
-                    if (temp > test) {
-                        test = temp;
-                    }
-                }
-                if (test < GTOL) {
-                    // minimum found
-                    validResult = true;
-
-                    if (iterationCompletedListener != null) {
-                        iterationCompletedListener.onIterationCompleted(this, its, ITMAX);
-                    }
-                    break;
-                }
-
-                dgg = gg = 0.0;
-                for (var j = 0; j < n; j++) {
-                    gg += g[j] * g[j];
-
-                    if (isPolakRibiereEnabled()) {
-                        // This statement for Polak-Ribiere
-                        dgg += xi[j] + g[j] * xi[j];
-                    } else {
-                        // This statement for Fletcher-Reeves
-                        dgg += xi[j] * xi[j];
-                    }
-                }
-
-                if (gg == 0.0) {
-                    // minimum found
-                    validResult = true;
-
-                    if (iterationCompletedListener != null) {
-                        iterationCompletedListener.onIterationCompleted(this, its, ITMAX);
-                    }
-                    break;
-                }
-
-                final var gam = dgg / gg;
-                for (var j = 0; j < n; j++) {
-                    g[j] = -xi[j];
-                    h[j] = g[j] + gam * h[j];
-                    xi[j] = h[j];
-                }
-
-                if (iterationCompletedListener != null) {
-                    iterationCompletedListener.onIterationCompleted(this, its, ITMAX);
-                }
-            }
-
-            if (!validResult) {
-                // too many iterations
-                locked = false;
-                throw new OptimizationException();
-            }
-        } catch (final EvaluationException e) {
-            throw new OptimizationException(e);
-        } finally {
-            locked = false;
-        }
-
-        // set result
-        xmin = p;
-        resultAvailable = true;
-        fmin = fret;
+    /**
+     * Return number of iterations that were needed to estimate a minimum.
+     *
+     * @return number of iterations that were needed.
+     */
+    public int getIterations() {
+        return helper.getIterations();
     }
 
     /**
@@ -286,97 +211,6 @@ public class DerivativeConjugateGradientMultiOptimizer extends DerivativeLineMul
     @Override
     public boolean isReady() {
         return isListenerAvailable() && isGradientListenerAvailable() && isStartPointAvailable();
-    }
-
-    /**
-     * Returns tolerance or accuracy to be expected on estimated local minimum.
-     *
-     * @return Tolerance or accuracy to be expected on estimated local minimum.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Sets tolerance or accuracy to be expected on estimated local minimum.
-     *
-     * @param tolerance Tolerance or accuracy to be expected on estimated local
-     *                  minimum.
-     * @throws LockedException          Raised if this instance is locked.
-     * @throws IllegalArgumentException Raised if provided tolerance is
-     *                                  negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Returns boolean indicating whether Polak-Ribiere method is used or
-     * Fletcher-Reeves is used instead.
-     *
-     * @return If true, Polak-Ribiere method is used, otherwise Fletcher-Reeves
-     * is used.
-     */
-    public boolean isPolakRibiereEnabled() {
-        return usePolakRibiere;
-    }
-
-    /**
-     * Sets boolean indicating whether Polak-Ribiere method or Fletcher-Reeves
-     * method is used.
-     * If provided value is true, Polak-Ribiere method will be used, otherwise
-     * Flecther-Reeves method will be used.
-     *
-     * @param useIt Boolean to determine method.
-     * @throws LockedException Raised if this instance is locked.
-     */
-    public void setUsePolakRibiere(final boolean useIt) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        this.usePolakRibiere = useIt;
-    }
-
-    /**
-     * Sets start point where local minimum is searched nearby.
-     *
-     * @param point Start point to search for a local minimum.
-     * @throws LockedException Raised if this instance is locked.
-     */
-    public void setStartPoint(final double[] point) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetStartPoint(point);
-    }
-
-    /**
-     * Return number of iterations that were needed to estimate a minimum.
-     *
-     * @return number of iterations that were needed.
-     */
-    public int getIterations() {
-        return iter;
-    }
-
-    /**
-     * Internal method to set tolerance or accuracy to be expected on estimated
-     * local minimum.
-     * This method does not check whether this instance is locked.
-     *
-     * @param tolerance Tolerance or accuracy to be expected on estimated local
-     *                  minimum.
-     * @throws IllegalArgumentException Raised if provided tolerance is
-     *                                  negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
     }
 
     /**

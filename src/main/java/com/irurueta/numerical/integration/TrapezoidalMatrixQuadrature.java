@@ -88,7 +88,7 @@ public class TrapezoidalMatrixQuadrature extends MatrixQuadrature {
     public TrapezoidalMatrixQuadrature(
             final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener)
             throws WrongSizeException {
-        this.n = 0;
+        n = 0;
         this.a = a;
         this.b = b;
 
@@ -152,7 +152,7 @@ public class TrapezoidalMatrixQuadrature extends MatrixQuadrature {
                 listener.evaluate(b, tmpB);
                 s.copyFrom(tmpA);
                 s.add(tmpB);
-                s.multiplyByScalar(0.5 * (b - a));
+                s.multiplyByScalar(IntegrationConstants.HALF * (b - a));
                 result.copyFrom(s);
             } else {
                 for (it = 1, j = 1; j < n - 1; j++) {
@@ -161,7 +161,7 @@ public class TrapezoidalMatrixQuadrature extends MatrixQuadrature {
                 tnm = it;
                 // This is the spacing of the points to be added
                 del = (b - a) / tnm;
-                x = a + 0.5 * del;
+                x = a + IntegrationConstants.HALF * del;
                 sum.initialize(0.0);
                 for (j = 0; j < it; j++, x += del) {
                     listener.evaluate(x, tmpX);
@@ -171,7 +171,7 @@ public class TrapezoidalMatrixQuadrature extends MatrixQuadrature {
                 // s = 0.5 * (s + (b-a) * sum / tnm)
                 sum.multiplyByScalar((b - a) / tnm);
                 s.add(sum);
-                s.multiplyByScalar(0.5);
+                s.multiplyByScalar(IntegrationConstants.HALF);
                 result.copyFrom(s);
             }
         } catch (final WrongSizeException ex) {

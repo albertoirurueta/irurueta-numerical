@@ -34,34 +34,34 @@ import java.util.BitSet;
  * @param <T> type of object to be estimated.
  */
 @SuppressWarnings("DuplicatedCode")
-public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
+public class RANSACRobustEstimator<T> extends ConfidenceRobustEstimator<T> {
 
     /**
      * Constant defining default confidence of the estimated result, which is
      * 99%. This means that with a probability of 99% estimation will be
      * accurate because chosen sub-samples will be inliers.
      */
-    public static final double DEFAULT_CONFIDENCE = 0.99;
+    public static final double DEFAULT_CONFIDENCE = ConfidenceRobustEstimator.DEFAULT_CONFIDENCE;
 
     /**
      * Default maximum allowed number of iterations.
      */
-    public static final int DEFAULT_MAX_ITERATIONS = 5000;
+    public static final int DEFAULT_MAX_ITERATIONS = ConfidenceRobustEstimator.DEFAULT_MAX_ITERATIONS;
 
     /**
      * Minimum allowed confidence value.
      */
-    public static final double MIN_CONFIDENCE = 0.0;
+    public static final double MIN_CONFIDENCE = ConfidenceRobustEstimator.MIN_CONFIDENCE;
 
     /**
      * Maximum allowed confidence value.
      */
-    public static final double MAX_CONFIDENCE = 1.0;
+    public static final double MAX_CONFIDENCE = ConfidenceRobustEstimator.MAX_CONFIDENCE;
 
     /**
      * Minimum allowed number of iterations.
      */
-    public static final int MIN_ITERATIONS = 1;
+    public static final int MIN_ITERATIONS = ConfidenceRobustEstimator.MIN_ITERATIONS;
 
     /**
      * Minimum allowed threshold to determine inliers.
@@ -77,36 +77,6 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
      * Indicates that by default residuals will only be computed but not kept.
      */
     public static final boolean DEFAULT_COMPUTE_AND_KEEP_RESIDUALS = false;
-
-    /**
-     * Amount of confidence expressed as a value between 0 and 1.0 (which is
-     * equivalent to 100%). The amount of confidence indicates the probability
-     * that the estimated result is correct. Usually this value will be close
-     * to 1.0, but not exactly 1.0.
-     */
-    private double confidence;
-
-    /**
-     * Maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     */
-    private int maxIterations;
-
-    /**
-     * Instance in charge of picking random subsets of samples.
-     */
-    private SubsetSelector subsetSelector;
-
-    /**
-     * Number of iterations to be done to obtain required confidence.
-     */
-    private int nIters;
-
-    /**
-     * Best solution that has been found so far during an estimation.
-     */
-    private T bestResult;
 
     /**
      * Data related to inliers found for best result.
@@ -128,10 +98,6 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
      */
     public RANSACRobustEstimator() {
         super();
-        confidence = DEFAULT_CONFIDENCE;
-        maxIterations = DEFAULT_MAX_ITERATIONS;
-        nIters = maxIterations;
-        bestResult = null;
         bestInliersData = null;
         computeAndKeepInliers = DEFAULT_COMPUTE_AND_KEEP_INLIERS;
         computeAndKeepResiduals = DEFAULT_COMPUTE_AND_KEEP_RESIDUALS;
@@ -146,96 +112,9 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
      */
     public RANSACRobustEstimator(final RANSACRobustEstimatorListener<T> listener) {
         super(listener);
-        confidence = DEFAULT_CONFIDENCE;
-        maxIterations = DEFAULT_MAX_ITERATIONS;
-        nIters = maxIterations;
-        bestResult = null;
         bestInliersData = null;
         computeAndKeepInliers = DEFAULT_COMPUTE_AND_KEEP_INLIERS;
         computeAndKeepResiduals = DEFAULT_COMPUTE_AND_KEEP_RESIDUALS;
-    }
-
-    /**
-     * Returns amount of confidence expressed as a value between 0 and 1.0
-     * (which is equivalent to 100%). The amount of confidence indicates the
-     * probability that the estimated result is correct. Usually this value will
-     * be close to 1.0, but not exactly 1.0.
-     *
-     * @return amount of confidence as a value between 0.0 and 1.0.
-     */
-    public double getConfidence() {
-        return confidence;
-    }
-
-    /**
-     * Sets amount of confidence expressed as a value between 0 and 1.0 (which
-     * is equivalent to 100%). The amount of confidence indicates the
-     * probability that the estimated result is correct. Usually this value will
-     * be close to 1.0, but not exactly 1.0.
-     *
-     * @param confidence confidence to be set as a value between 0.0 and 1.0.
-     * @throws IllegalArgumentException if provided value is not between 0.0 and
-     *                                  1.0.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setConfidence(final double confidence) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (confidence < MIN_CONFIDENCE || confidence > MAX_CONFIDENCE) {
-            throw new IllegalArgumentException();
-        }
-        this.confidence = confidence;
-    }
-
-    /**
-     * Maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     *
-     * @return maximum allowed number of iterations.
-     */
-    public int getMaxIterations() {
-        return maxIterations;
-    }
-
-    /**
-     * Sets maximum allowed number of iterations. When the maximum number of
-     * iterations is exceeded, result will not be available, however an
-     * approximate result will be available for retrieval.
-     *
-     * @param maxIterations maximum allowed number of iterations to be set.
-     * @throws IllegalArgumentException if provided value is less than 1.
-     * @throws LockedException          if this estimator is locked because an estimation
-     *                                  is being computed.
-     */
-    public void setMaxIterations(final int maxIterations) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (maxIterations < MIN_ITERATIONS) {
-            throw new IllegalArgumentException();
-        }
-        this.maxIterations = maxIterations;
-    }
-
-    /**
-     * Returns number of iterations to be done to obtain required confidence.
-     *
-     * @return number of iterations to be done to obtain required confidence.
-     */
-    public int getNIters() {
-        return nIters;
-    }
-
-    /**
-     * Returns best solution that has been found so far during an estimation.
-     *
-     * @return best solution that has been found so far during an estimation.
-     */
-    public T getBestResult() {
-        return bestResult;
     }
 
     /**
@@ -260,15 +139,13 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
     /**
      * Specifies whether inliers must be computed and kept.
      *
-     * @param computeAndKeepInliers true if inliers must be computed and kept,
+     * @param newComputeAndKeepInliers true if inliers must be computed and kept,
      *                              false if inliers only need to be computed but not kept.
      * @throws LockedException if estimator is locked.
      */
-    public void setComputeAndKeepInliersEnabled(final boolean computeAndKeepInliers) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        this.computeAndKeepInliers = computeAndKeepInliers;
+    public void setComputeAndKeepInliersEnabled(final boolean newComputeAndKeepInliers) throws LockedException {
+        checkNotLocked();
+        computeAndKeepInliers = newComputeAndKeepInliers;
     }
 
     /**
@@ -284,15 +161,13 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
     /**
      * Specifies whether residuals must be computed and kept.
      *
-     * @param computeAndKeepResiduals true if residuals must be computed and
+     * @param newComputeAndKeepResiduals true if residuals must be computed and
      *                                kept, false if residuals only need to be computed but not kept.
      * @throws LockedException if estimator is locked.
      */
-    public void setComputeAndKeepResidualsEnabled(final boolean computeAndKeepResiduals) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        this.computeAndKeepResiduals = computeAndKeepResiduals;
+    public void setComputeAndKeepResidualsEnabled(final boolean newComputeAndKeepResiduals) throws LockedException {
+        checkNotLocked();
+        computeAndKeepResiduals = newComputeAndKeepResiduals;
     }
 
     /**
@@ -320,9 +195,7 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
      */
     @Override
     public T estimate() throws LockedException, NotReadyException, RobustEstimatorException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
+        checkNotLocked();
         if (!isReady()) {
             throw new NotReadyException();
         }
@@ -343,16 +216,14 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
             }
 
             var bestNumInliers = 0;
-            nIters = Integer.MAX_VALUE;
-            int newNIters;
+            setNIters(Integer.MAX_VALUE);
             var currentIter = 0;
             // reusable list that will contain preliminary solutions on each
             // iteration
             final var iterResults = new ArrayList<T>();
-            bestResult = null;
+            setBestResult(null);
             int currentInliers;
             var previousProgress = 0.0f;
-            float progress;
             final var subsetIndices = new int[subsetSize];
 
             BitSet inliers = null;
@@ -368,15 +239,11 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
                 }
             }
 
-            if (subsetSelector == null) {
-                // create new subset selector
-                subsetSelector = SubsetSelector.create(totalSamples);
-            } else {
-                // set number of samples to current subset selector
-                subsetSelector.setNumSamples(totalSamples);
-            }
+            prepareSubsetSelector(totalSamples);
+            final var subsetSelector = getSubsetSelector();
+            final var maxIterations = getMaxIterations();
 
-            while ((nIters > currentIter) && (currentIter < maxIterations)) {
+            while ((getNIters() > currentIter) && (currentIter < maxIterations)) {
                 // generate a random subset of samples
                 subsetSelector.computeRandomSubsets(subsetSize, subsetIndices);
 
@@ -414,7 +281,7 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
                         // update best number of inliers
                         bestNumInliers = currentInliers;
                         // keep current result
-                        bestResult = iterResult;
+                        setBestResult(iterResult);
 
                         // update best inlier data
                         if (bestInliersData != null) {
@@ -426,40 +293,22 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
                         // achieve with probability mConfidence that we have
                         // inliers and probability 1 - mConfidence that we have
                         // outliers
-                        final var probSubsetAllInliers = Math.pow((double) bestNumInliers / (double) totalSamples,
-                                subsetSize);
-
-                        if (Math.abs(probSubsetAllInliers) < Double.MIN_VALUE || Double.isNaN(probSubsetAllInliers)) {
-                            newNIters = Integer.MAX_VALUE;
-                        } else {
-                            final var logProbSomeOutliers = Math.log(1.0 - probSubsetAllInliers);
-                            if (Math.abs(logProbSomeOutliers) < Double.MIN_VALUE || Double.isNaN(logProbSomeOutliers)) {
-                                newNIters = Integer.MAX_VALUE;
-                            } else {
-                                newNIters = (int) Math.ceil(Math.abs(Math.log(1.0 - confidence) / logProbSomeOutliers));
-                            }
-                        }
-                        if (newNIters < nIters) {
-                            nIters = newNIters;
+                        final var newNIters = RobustEstimatorUtils.computeIterations(
+                                (double) bestNumInliers / (double) totalSamples, subsetSize, getConfidence());
+                        if (newNIters < getNIters()) {
+                            setNIters(newNIters);
                         }
                     }
                 }
 
-                if (nIters > 0) {
-                    progress = Math.min((float) currentIter / (float) nIters, 1.0f);
-                } else {
-                    progress = 1.0f;
-                }
-                if (progress - previousProgress > progressDelta) {
-                    previousProgress = progress;
-                    listener.onEstimateProgressChange(this, progress);
-                }
+                previousProgress = notifyProgress(listener, currentIter, getNIters(), previousProgress);
                 currentIter++;
 
                 listener.onEstimateNextIteration(this, currentIter);
             }
 
             // no solution could be found after completing all iterations
+            final var bestResult = getBestResult();
             if (bestResult == null) {
                 throw new RobustEstimatorException();
             }
@@ -498,13 +347,7 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
     /**
      * Contains data related to estimated inliers.
      */
-    public static class RANSACInliersData extends InliersData {
-
-        /**
-         * Efficiently stores which samples are considered inliers and which
-         * ones aren't.
-         */
-        private BitSet inliers;
+    public static class RANSACInliersData extends KeptInliersData {
 
         /**
          * Constructor.
@@ -514,60 +357,7 @@ public class RANSACRobustEstimator<T> extends RobustEstimator<T> {
          * @param keepResiduals true to keep residuals, false otherwise.
          */
         protected RANSACInliersData(final int totalSamples, final boolean keepInliers, final boolean keepResiduals) {
-            if (keepInliers) {
-                inliers = new BitSet(totalSamples);
-            }
-            if (keepResiduals) {
-                residuals = new double[totalSamples];
-            }
-            numInliers = 0;
-        }
-
-        /**
-         * Returns efficient array indicating which samples are considered
-         * inliers and which ones aren't.
-         *
-         * @return array indicating which samples are considered inliers and
-         * which ones aren't.
-         */
-        @Override
-        public BitSet getInliers() {
-            return inliers;
-        }
-
-        /**
-         * Updates data contained in this instance.
-         *
-         * @param inliers    efficiently stores which samples are considered
-         *                   inliers and which ones aren't.
-         * @param residuals  residuals obtained for each sample of data.
-         * @param numInliers number of inliers found on current iteration.
-         */
-        protected void update(final BitSet inliers, final double[] residuals, final int numInliers) {
-            var totalSamples = 0;
-            if (inliers != null) {
-                totalSamples = inliers.length();
-            }
-            if (residuals != null) {
-                totalSamples = residuals.length;
-            }
-
-            if (this.inliers != null && inliers != null && this.residuals != null && residuals != null) {
-                // update inliers and residuals
-                for (var i = 0; i < totalSamples; i++) {
-                    this.inliers.set(i, inliers.get(i));
-                    this.residuals[i] = residuals[i];
-                }
-            } else if (this.inliers != null && inliers != null) {
-                // update inliers but not the residuals
-                for (var i = 0; i < totalSamples; i++) {
-                    this.inliers.set(i, inliers.get(i));
-                }
-            } else if (this.residuals != null && residuals != null) {
-                // update residuals but not inliers
-                System.arraycopy(residuals, 0, this.residuals, 0, totalSamples);
-            }
-            this.numInliers = numInliers;
+            super(totalSamples, keepInliers, keepResiduals);
         }
     }
 }

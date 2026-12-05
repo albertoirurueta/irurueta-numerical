@@ -32,5 +32,5 @@ public interface DoubleExponentialSingleDimensionFunctionEvaluatorListener {
      * @return value returned by the function.
      * @throws EvaluationException raised if something failed during the evaluation.
      */
-    double evaluate(final double x, final double delta) throws EvaluationException;
+    double evaluate(double x, double delta) throws EvaluationException;
 }

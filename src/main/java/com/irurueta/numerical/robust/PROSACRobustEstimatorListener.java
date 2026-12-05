@@ -16,7 +16,7 @@
 package com.irurueta.numerical.robust;
 
 /**
- * Listener to get data samples and residuals for PROSAC method
+ * Listener to get data samples and residuals for PROSAC method.
  *
  * @param <T> type of object to be estimated.
  */

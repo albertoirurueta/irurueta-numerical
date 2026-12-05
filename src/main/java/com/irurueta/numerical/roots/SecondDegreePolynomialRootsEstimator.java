@@ -17,7 +17,6 @@ package com.irurueta.numerical.roots;
 
 import com.irurueta.algebra.Complex;
 import com.irurueta.numerical.LockedException;
-import com.irurueta.numerical.NotAvailableException;
 import com.irurueta.numerical.NotReadyException;
 
 /**
@@ -30,7 +29,7 @@ import com.irurueta.numerical.NotReadyException;
  * <a href="http://en.wikipedia.org/wiki/Quadratic_function">http://en.wikipedia.org/wiki/Quadratic_function</a>
  */
 @SuppressWarnings("Duplicates")
-public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimator {
+public class SecondDegreePolynomialRootsEstimator extends RealPolynomialRootsEstimator {
 
     /**
      * Constant defining machine precision.
@@ -43,16 +42,10 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
     public static final int VALID_POLY_PARAMS_LENGTH = 3;
 
     /**
-     * Array containing parameters of a second degree polynomial.
-     */
-    private double[] realPolyParams;
-
-    /**
      * Empty constructor.
      */
     public SecondDegreePolynomialRootsEstimator() {
         super();
-        realPolyParams = null;
     }
 
     /**
@@ -68,65 +61,6 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
     }
 
     /**
-     * Set array of second degree polynomial parameters.
-     * A second degree polynomial is defined by p(x) = a * x^2 + b * x + c, and
-     * the array must be provided as [c, b, a].
-     * Note: This class only supports real polynomial parameters
-     *
-     * @param polyParams Array containing polynomial parameters.
-     * @throws LockedException          Raised if this instance is locked.
-     * @throws IllegalArgumentException Raised if the length of the provided
-     *                                  array is not valid.
-     */
-    public void setPolynomialParameters(final double[] polyParams) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetPolynomialParameters(polyParams);
-    }
-
-    /**
-     * Returns array of second degree polynomial parameters.
-     * A second degree polynomial is defined by p(x) = a * x^2 + b * x + c, and
-     * the array is returned as [c, b, a].
-     * Note: This class only supports real polynomial parameters
-     *
-     * @return Array of first degree polynomial parameters
-     * @throws NotAvailableException Raised if polynomial parameter have not yet
-     *                               been provided
-     */
-    public double[] getRealPolynomialParameters() throws NotAvailableException {
-        if (!arePolynomialParametersAvailable()) {
-            throw new NotAvailableException();
-        }
-        return realPolyParams;
-    }
-
-    /**
-     * Returns boolean indicating whether REAL polynomial parameters have been
-     * provided and is available for retrieval.
-     * Note: This class only supports real polynomial parameters
-     *
-     * @return True if available, false otherwise
-     */
-    @Override
-    public boolean arePolynomialParametersAvailable() {
-        return realPolyParams != null;
-    }
-
-    /**
-     * This method will always raise a NotAvailableException because this class
-     * only supports REAL polynomial parameters
-     *
-     * @return always throws NotAvailableException
-     * @throws NotAvailableException always thrown
-     */
-    @Override
-    public Complex[] getPolynomialParameters() throws NotAvailableException {
-        throw new NotAvailableException();
-    }
-
-    /**
      * Estimates the roots of provided polynomial.
      *
      * @throws LockedException         Raised if this instance is locked estimating
@@ -138,21 +72,13 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
      */
     @Override
     public void estimate() throws LockedException, NotReadyException, RootEstimationException {
-
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
 
         roots = new Complex[VALID_POLY_PARAMS_LENGTH - 1];
 
-        final var c = realPolyParams[0];
-        final var b = realPolyParams[1];
-        final var a = realPolyParams[2];
+        final var c = getRealPolyParams()[0];
+        final var b = getRealPolyParams()[1];
+        final var a = getRealPolyParams()[2];
 
         final var x1 = new Complex();
         final var x2 = new Complex();
@@ -214,7 +140,7 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return isSecondDegree(realPolyParams);
+        return isSecondDegree(getRealPolyParams());
     }
 
     /**
@@ -249,14 +175,14 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return hasTwoDistinctRealRoots(realPolyParams);
+        return hasTwoDistinctRealRoots(getRealPolyParams());
     }
 
     /**
      * Returns boolean indicating whether a second degree polynomial has
      * multiple roots (for the 2nd degree case this means 2 equal roots)
      * This is true for polynomials of the form (x - r)^2 = x^2 - 2 * r * x +
-     * r^2, where r is the double root
+     * r^2, where r is the double root.
      *
      * @param polyParams Array containing polynomial parameters
      * @return True if it has double root, false otherwise
@@ -272,7 +198,7 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
      * Returns boolean indicating whether this second degree polynomial has
      * multiple roots (for the 2nd degree case this means 2 equal roots)
      * This is true for polynomials of the form (x - r)^2 = x^2 - 2 * r * x +
-     * r^2, where r is the double root
+     * r^2, where r is the double root.
      *
      * @return True if it has double root, false otherwise
      * @throws NotReadyException Raised if polynomial parameters haven't yet
@@ -282,7 +208,7 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return hasDoubleRoot(realPolyParams);
+        return hasDoubleRoot(getRealPolyParams());
     }
 
     /**
@@ -317,17 +243,7 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
         if (!isReady()) {
             throw new NotReadyException();
         }
-        return hasTwoComplexConjugateRoots(realPolyParams);
-    }
-
-    /**
-     * This method will always raise an IllegalArgumentException because this
-     * class only supports REAL polynomial parameters
-     */
-    @Override
-    protected void internalSetPolynomialParameters(final Complex[] polyParams) {
-        // complex values are not supported
-        throw new IllegalArgumentException();
+        return hasTwoComplexConjugateRoots(getRealPolyParams());
     }
 
     /**
@@ -344,11 +260,11 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
         final var b = polyParams[1];
         final var a = polyParams[2];
 
-        return b * b - 4.0 * a * c;
+        return b * b - RootsConstants.FOUR * a * c;
     }
 
     /**
-     * Finds 2nd degree polynomial roots
+     * Finds 2nd degree polynomial roots.
      *
      * @param a  1st parameter
      * @param b  2nd parameter
@@ -374,24 +290,14 @@ public class SecondDegreePolynomialRootsEstimator extends PolynomialRootsEstimat
     }
 
     /**
-     * Internal method to set array of second degree polynomial parameters.
-     * A second degree polynomial is defined by p(x) = a * x^2 + b * x + c, and
-     * the array must be provided as [c, b, a].
-     * Note: This class only supports real polynomial parameters
-     * This method does not check if this instance is locked.
+     * Indicates whether provided array contains the parameters of a second degree
+     * polynomial.
      *
      * @param polyParams Array containing polynomial parameters.
-     * @throws IllegalArgumentException Raised if the length of the provided
-     *                                  array is not valid.
+     * @return True if parameters are valid, false otherwise.
      */
-    private void internalSetPolynomialParameters(final double[] polyParams) {
-        if (polyParams.length < VALID_POLY_PARAMS_LENGTH) {
-            throw new IllegalArgumentException();
-        }
-        if (!isSecondDegree(polyParams)) {
-            throw new IllegalArgumentException();
-        }
-
-        this.realPolyParams = polyParams;
+    @Override
+    boolean isValidPolynomial(final double[] polyParams) {
+        return polyParams.length >= VALID_POLY_PARAMS_LENGTH && isSecondDegree(polyParams);
     }
 }

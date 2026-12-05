@@ -56,7 +56,7 @@ public class AccurateInterpolatingPolynomialEstimator extends InterpolatingPolyn
             final var interp = new PolynomialInterpolator(x, y, n - j, false);
             // extrapolate to x = 0
             cof[j] = interp.rawinterp(0, 0.);
-            xmin = 1.0e99;
+            xmin = InterpolationConstants.HUGE_VALUE;
             k = -1;
             for (i = 0; i < n - j; i++) {
                 // Find the remaining xi of smallest absolute value

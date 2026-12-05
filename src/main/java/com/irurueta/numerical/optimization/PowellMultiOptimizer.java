@@ -209,16 +209,16 @@ public class PowellMultiOptimizer extends LineMultiOptimizer {
      * local minimum.
      * This method does not check whether this instance is locked.
      *
-     * @param tolerance Tolerance or accuracy to be expected on estimated local
+     * @param newTolerance Tolerance or accuracy to be expected on estimated local
      *                  minimum.
      * @throws IllegalArgumentException Raised if provided tolerance is
      *                                  negative.
      */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
+    private void internalSetTolerance(final double newTolerance) {
+        if (newTolerance < MIN_TOLERANCE) {
             throw new IllegalArgumentException();
         }
-        this.tolerance = tolerance;
+        tolerance = newTolerance;
     }
 
     /**

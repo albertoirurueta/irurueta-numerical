@@ -38,6 +38,21 @@ public class CubicSplineInterpolator extends BaseInterpolator {
     private static final double YPN = 1.e99;
 
     /**
+     * Constant value six.
+     */
+    private static final double SIX = 6.0;
+
+    /**
+     * Derivative values above this threshold request a natural spline boundary condition.
+     */
+    private static final double NATURAL_SPLINE_THRESHOLD = 0.99e99;
+
+    /**
+     * Constant value three.
+     */
+    private static final double THREE = 3.0;
+
+    /**
      * Second derivatives of the interpolating function at the tabulated points.
      */
     private final double[] y2;
@@ -92,7 +107,7 @@ public class CubicSplineInterpolator extends BaseInterpolator {
         final var a = (xx[khi] - x) / h;
         final var b = (x - xx[jl]) / h;
         final var hh = h * h;
-        return a * yy[jl] + b * yy[khi] + ((a * a * a - a) * y2[jl] + (b * b * b - b) * y2[khi]) * hh / 6.0;
+        return a * yy[jl] + b * yy[khi] + ((a * a * a - a) * y2[jl] + (b * b * b - b) * y2[khi]) * hh / SIX;
     }
 
     /**
@@ -118,13 +133,13 @@ public class CubicSplineInterpolator extends BaseInterpolator {
         final var n = y2.length;
         final var u = new double[n - 1];
 
-        if (yp1 > 0.99e99) {
+        if (yp1 > NATURAL_SPLINE_THRESHOLD) {
             // The lower boundary condition is set either to be "natural"
             y2[0] = u[0] = 0.0;
         } else {
             // or else to have a specified first derivative
-            y2[0] = -0.5;
-            u[0] = 3.0 / (xv[1] - xv[0]) * ((yv[1] - yv[0]) / (xv[1] - xv[0]) - yp1);
+            y2[0] = InterpolationConstants.MINUS_HALF;
+            u[0] = THREE / (xv[1] - xv[0]) * ((yv[1] - yv[0]) / (xv[1] - xv[0]) - yp1);
         }
 
         for (i = 1; i < n - 1; i++) {
@@ -134,16 +149,16 @@ public class CubicSplineInterpolator extends BaseInterpolator {
             p = sig * y2[i - 1] + 2.0;
             y2[i] = (sig - 1.0) / p;
             u[i] = (yv[i + 1] - yv[i]) / (xv[i + 1] - xv[i]) - (yv[i] - yv[i - 1]) / (xv[i] - xv[i - 1]);
-            u[i] = (6.0 * u[i] / (xv[i + 1] - xv[i - 1]) - sig * u[i - 1]) / p;
+            u[i] = (SIX * u[i] / (xv[i + 1] - xv[i - 1]) - sig * u[i - 1]) / p;
         }
 
-        if (ypn > 0.99e99) {
+        if (ypn > NATURAL_SPLINE_THRESHOLD) {
             // The upper boundary condition is set either to be "natural"
             qn = un = 0.0;
         } else {
             // or else to have a specified first derivative
-            qn = 0.5;
-            un = 3.0 / (xv[n - 1] - xv[n - 2]) * (ypn - (yv[n - 1] - yv[n - 2]) / (xv[n - 1] - xv[n - 2]));
+            qn = InterpolationConstants.HALF;
+            un = THREE / (xv[n - 1] - xv[n - 2]) * (ypn - (yv[n - 1] - yv[n - 2]) / (xv[n - 1] - xv[n - 2]));
         }
         y2[n - 1] = (un - qn * u[n - 2]) / (qn * y2[n - 2] + 1.0);
         for (k = n - 2; k >= 0; k--) {

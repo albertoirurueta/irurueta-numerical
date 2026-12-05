@@ -32,7 +32,7 @@ public enum PolynomialEvaluationType {
 
     /**
      * Evaluation of the nth-integral of a polynomial (assuming a given
-     * constant value)
+     * constant value).
      */
     INTEGRAL_EVALUATION,
 

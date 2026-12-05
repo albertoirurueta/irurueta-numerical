@@ -203,7 +203,7 @@ public abstract class BracketedSingleOptimizer extends SingleOptimizer {
     }
 
     /**
-     * Returns minimum evaluation point where the bracket starts
+     * Returns minimum evaluation point where the bracket starts.
      *
      * @return Minimum evaluation point.
      * @throws NotAvailableException Raised if not provided or computed.

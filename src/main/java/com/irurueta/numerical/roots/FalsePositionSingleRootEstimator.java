@@ -29,7 +29,7 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  * This implementation is based on Numerical Recipes 3rd ed. Section 9.2
  * page 451.
  */
-public class FalsePositionSingleRootEstimator extends BracketedSingleRootEstimator {
+public class FalsePositionSingleRootEstimator extends ToleranceBracketedSingleRootEstimator {
 
     /**
      * Maximum allowed number of iterations.
@@ -39,26 +39,18 @@ public class FalsePositionSingleRootEstimator extends BracketedSingleRootEstimat
     /**
      * Constant defining default tolerance to find a root.
      */
-    public static final double DEFAULT_TOLERANCE = 1e-6;
+    public static final double DEFAULT_TOLERANCE = ToleranceBracketedSingleRootEstimator.DEFAULT_TOLERANCE;
 
     /**
      * Minimum allowed tolerance that can be set.
      */
-    public static final double MIN_TOLERANCE = 0.0;
-
-    /**
-     * Tolerance to find a root. Whenever the variation of the estimated root is
-     * smaller than the provided tolerance, then the algorithm is assumed to be
-     * converged.
-     */
-    private double tolerance;
+    public static final double MIN_TOLERANCE = ToleranceBracketedSingleRootEstimator.MIN_TOLERANCE;
 
     /**
      * Empty constructor.
      */
     public FalsePositionSingleRootEstimator() {
         super();
-        tolerance = DEFAULT_TOLERANCE;
     }
 
     /**
@@ -81,38 +73,7 @@ public class FalsePositionSingleRootEstimator extends BracketedSingleRootEstimat
     public FalsePositionSingleRootEstimator(
             final SingleDimensionFunctionEvaluatorListener listener, final double minEvalPoint,
             final double maxEvalPoint, final double tolerance) throws InvalidBracketRangeException {
-        super(listener, minEvalPoint, maxEvalPoint);
-        internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Returns tolerance to find a root. Whenever the variation of the estimated
-     * root is smaller than returned tolerance, then the algorithm is assumed to
-     * be converged, and the estimated root is ensured to have an accuracy that
-     * equals the returned tolerance.
-     *
-     * @return Tolerance to find a root.
-     */
-    public double getTolerance() {
-        return tolerance;
-    }
-
-    /**
-     * Sets tolerance to find a root. Whenever the variation of the estimated
-     * root is smaller than provided tolerance, then the algorithm is assumed to
-     * be converged, and the estimated root is ensured to have an accuracy that
-     * equals provided tolerance.
-     *
-     * @param tolerance Tolerance to find a root.
-     * @throws LockedException          Raised if this instance is locked while doing
-     *                                  some computations.
-     * @throws IllegalArgumentException Raised if provided tolerance is negative.
-     */
-    public void setTolerance(final double tolerance) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        internalSetTolerance(tolerance);
+        super(listener, minEvalPoint, maxEvalPoint, tolerance);
     }
 
     /**
@@ -129,14 +90,7 @@ public class FalsePositionSingleRootEstimator extends BracketedSingleRootEstimat
      */
     @Override
     public void estimate() throws LockedException, NotReadyException, RootEstimationException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        locked = true;
+        checkReadyAndLock();
         rootAvailable = false;
 
         try {
@@ -145,7 +99,7 @@ public class FalsePositionSingleRootEstimator extends BracketedSingleRootEstimat
 
             final var x1 = minEvalPoint;
             final var x2 = maxEvalPoint;
-            final var xacc = tolerance;
+            final var xacc = getTolerance();
             double xl;
             double xh;
             double del;
@@ -212,21 +166,4 @@ public class FalsePositionSingleRootEstimator extends BracketedSingleRootEstimat
         return isListenerAvailable() && isBracketAvailable();
     }
 
-    /**
-     * Internal method to set tolerance to find a root. This method does not
-     * check whether this instance is locked.
-     * Whenever the variation of the estimated root is smaller than provided
-     * tolerance, then the algorithm is assumed to be converged, and the
-     * estimated root is ensured to have an accuracy that equals provided
-     * tolerance.
-     *
-     * @param tolerance Tolerance to find a root.
-     * @throws IllegalArgumentException Raised if provided tolerance is negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        this.tolerance = tolerance;
-    }
 }

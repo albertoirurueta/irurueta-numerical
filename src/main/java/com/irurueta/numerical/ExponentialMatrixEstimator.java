@@ -33,6 +33,11 @@ public class ExponentialMatrixEstimator {
     public static final double TOLERANCE = Math.pow(2.0, -53.0);
 
     /**
+     * Constant value three.
+     */
+    private static final double THREE = 3.0;
+
+    /**
      * Estimates factorial values.
      */
     private final DoubleFactorialEstimator factorialEstimator = new DoubleFactorialEstimator();
@@ -202,22 +207,22 @@ public class ExponentialMatrixEstimator {
      * Initializes matrices being reused as long as number of rows is preserved for multiple
      * provided input matrices for efficiency purposes.
      *
-     * @param rows number of rows.
+     * @param newRows number of rows.
      * @throws AlgebraException if an error occurs during instantiation.
      */
-    private void initialize(final int rows) throws AlgebraException {
-        if (rows != this.rows) {
-            as = new Matrix(rows, rows);
-            d = Matrix.identity(rows, rows);
-            n = Matrix.identity(rows, rows);
-            x = Matrix.identity(rows, rows);
+    private void initialize(final int newRows) throws AlgebraException {
+        if (newRows != rows) {
+            as = new Matrix(newRows, newRows);
+            d = Matrix.identity(newRows, newRows);
+            n = Matrix.identity(newRows, newRows);
+            x = Matrix.identity(newRows, newRows);
 
-            tmp = new Matrix(rows, rows);
-            cX = new Matrix(rows, rows);
+            tmp = new Matrix(newRows, newRows);
+            cX = new Matrix(newRows, newRows);
 
-            f = new Matrix(rows, rows);
+            f = new Matrix(newRows, newRows);
 
-            this.rows = rows;
+            rows = newRows;
         } else {
             as.initialize(0.0);
             Matrix.identity(d);
@@ -244,7 +249,7 @@ public class ExponentialMatrixEstimator {
         final var pPlusQFact = factorialEstimator.factorial(p + q);
         final var pPlusQPlusOneFact = factorialEstimator.factorial(p + q + 1);
 
-        return Math.pow(2.0, 3.0 - (p + q)) * pFact / pPlusQFact * qFact / pPlusQPlusOneFact;
+        return Math.pow(2.0, THREE - (p + q)) * pFact / pPlusQFact * qFact / pPlusQPlusOneFact;
     }
 
     /**

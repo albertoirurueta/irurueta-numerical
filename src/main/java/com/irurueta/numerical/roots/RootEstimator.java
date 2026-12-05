@@ -77,4 +77,22 @@ public abstract class RootEstimator {
     public boolean isReady() {
         return false;
     }
+
+    /**
+     * Checks that this instance is neither locked nor not ready, and locks it
+     * because an estimation is about to start.
+     *
+     * @throws LockedException   Raised if this instance is locked.
+     * @throws NotReadyException Raised if this instance is not ready.
+     */
+    final void checkReadyAndLock() throws LockedException, NotReadyException {
+        if (isLocked()) {
+            throw new LockedException();
+        }
+        if (!isReady()) {
+            throw new NotReadyException();
+        }
+
+        locked = true;
+    }
 }

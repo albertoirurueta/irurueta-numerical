@@ -19,11 +19,8 @@ import com.irurueta.numerical.LockedException;
 import com.irurueta.numerical.NotReadyException;
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.numerical.robust.LMedSRobustEstimator;
-import com.irurueta.numerical.robust.LMedSRobustEstimatorListener;
-import com.irurueta.numerical.robust.RobustEstimator;
 import com.irurueta.numerical.robust.RobustEstimatorException;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -213,9 +210,7 @@ public class LMedSPolynomialRobustEstimator extends PolynomialRobustEstimator {
      *                                  estimation is already in progress
      */
     public void setStopThreshold(final double stopThreshold) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
+        checkNotLocked();
         if (stopThreshold <= MIN_STOP_THRESHOLD) {
             throw new IllegalArgumentException();
         }
@@ -235,89 +230,10 @@ public class LMedSPolynomialRobustEstimator extends PolynomialRobustEstimator {
      */
     @Override
     public Polynomial estimate() throws LockedException, NotReadyException, RobustEstimatorException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
+        checkCanEstimate();
 
-        final LMedSRobustEstimator<Polynomial> innerEstimator =
-                new LMedSRobustEstimator<>(new LMedSRobustEstimatorListener<>() {
-
-                    // subset of evaluations picked on each iteration
-                    private final List<PolynomialEvaluation> subsetEvaluations = new ArrayList<>();
-
-                    @Override
-                    public int getTotalSamples() {
-                        return evaluations.size();
-                    }
-
-                    @Override
-                    public int getSubsetSize() {
-                        return polynomialEstimator.getMinNumberOfEvaluations();
-                    }
-
-                    @Override
-                    public void estimatePreliminarSolutions(
-                            final int[] samplesIndices, final List<Polynomial> solutions) {
-                        subsetEvaluations.clear();
-                        for (final var samplesIndex : samplesIndices) {
-                            subsetEvaluations.add(evaluations.get(samplesIndex));
-                        }
-
-                        try {
-                            polynomialEstimator.setLMSESolutionAllowed(false);
-                            polynomialEstimator.setEvaluations(subsetEvaluations);
-
-                            final var polynomial = polynomialEstimator.estimate();
-                            solutions.add(polynomial);
-                        } catch (final Exception ignored) {
-                            // if anything fails, no solution is added
-                        }
-                    }
-
-                    @Override
-                    public double computeResidual(final Polynomial currentEstimation, final int i) {
-                        final var eval = evaluations.get(i);
-                        return getDistance(eval, currentEstimation);
-                    }
-
-                    @Override
-                    public boolean isReady() {
-                        return LMedSPolynomialRobustEstimator.this.isReady();
-                    }
-
-                    @Override
-                    public void onEstimateStart(final RobustEstimator<Polynomial> estimator) {
-                        if (listener != null) {
-                            listener.onEstimateStart(LMedSPolynomialRobustEstimator.this);
-                        }
-                    }
-
-                    @Override
-                    public void onEstimateEnd(final RobustEstimator<Polynomial> estimator) {
-                        if (listener != null) {
-                            listener.onEstimateEnd(LMedSPolynomialRobustEstimator.this);
-                        }
-                    }
-
-                    @Override
-                    public void onEstimateNextIteration(
-                            final RobustEstimator<Polynomial> estimator, final int iteration) {
-                        if (listener != null) {
-                            listener.onEstimateNextIteration(LMedSPolynomialRobustEstimator.this, iteration);
-                        }
-                    }
-
-                    @Override
-                    public void onEstimateProgressChange(
-                            final RobustEstimator<Polynomial> estimator, final float progress) {
-                        if (listener != null) {
-                            listener.onEstimateProgressChange(LMedSPolynomialRobustEstimator.this, progress);
-                        }
-                    }
-                });
+        final LMedSRobustEstimator<Polynomial> innerEstimator = new LMedSRobustEstimator<>(
+                new InnerPolynomialListener(this, 0.0, null));
 
         try {
             locked = true;

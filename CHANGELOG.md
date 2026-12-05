@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-05
+
+### Changed
+
+- Updated `irurueta-algebra` to 1.5.0.
+- Internal quality work with no public API change: Checkstyle findings fixed (0 remaining; `ThrowsCount` max 4 and
+  `ParameterNumber` max 8 documented in `checkstyle.xml`), duplicated code moved into package-private shared helpers
+  (CPD at 0 with `minimumTokens=100`), and `PROMedSInliersData.update` simplified (#50).
+
+### Fixed
+
+- `DerivativeConjugateGradientMultiOptimizer` computed the Polak-Ribiere coefficient as
+  `sum(xi + g * xi)` instead of `sum((xi + g) * xi)`. The extra term made it stop early, far from the minimum, when
+  gradients were small. It now uses the same formula as `ConjugateGradientMultiOptimizer` (#50).
+
 ## [1.7.1] - 2026-11-24
 
 ### Changed
@@ -134,7 +149,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Curve/surface fitting (Levenberg-Marquardt and linear/SVD-based fitters).
   - Signal processing utilities: `KalmanFilter`, 1D convolution, and measurement noise covariance estimation.
 
-[Unreleased]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.7.1...HEAD
+[Unreleased]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.7.2...HEAD
+[1.7.2]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.7.1...1.7.2
 [1.7.1]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.7.0...1.7.1
 [1.7.0]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.6.1...1.7.0
 [1.6.1]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.6.0...1.6.1

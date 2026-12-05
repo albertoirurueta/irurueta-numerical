@@ -27,133 +27,134 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
 public class DoubleExponentialRuleQuadratureIntegrator
         extends QuadratureIntegrator<DoubleExponentialRuleQuadrature> {
 
-   /**
-    * Constructor.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param hmax     Maximum step size. This quadrature transforms the range of integration to
-    *                 [-hmax, hmax].
-    * @param listener listener to evaluate a single dimension function at required points.
-    * @param eps      required accuracy.
-    */
-   public DoubleExponentialRuleQuadratureIntegrator(
-           final double a, final double b, final double hmax, final SingleDimensionFunctionEvaluatorListener listener,
-           final double eps) {
-      super(new DoubleExponentialRuleQuadrature(listener, a, b, hmax), eps);
-   }
+    /**
+     * Constructor.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param hmax     Maximum step size. This quadrature transforms the range of integration to
+     *                 [-hmax, hmax].
+     * @param listener listener to evaluate a single dimension function at required points.
+     * @param eps      required accuracy.
+     */
+    public DoubleExponentialRuleQuadratureIntegrator(
+            final double a, final double b, final double hmax, final SingleDimensionFunctionEvaluatorListener listener,
+            final double eps) {
+        super(new DoubleExponentialRuleQuadrature(listener, a, b, hmax), eps);
+    }
 
-   /**
-    * Constructor.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points.
-    * @param eps      required accuracy.
-    */
-   public DoubleExponentialRuleQuadratureIntegrator(
-           final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener, final double eps) {
-      super(new DoubleExponentialRuleQuadrature(listener, a, b), eps);
-   }
+    /**
+     * Constructor.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points.
+     * @param eps      required accuracy.
+     */
+    public DoubleExponentialRuleQuadratureIntegrator(
+            final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener, final double eps) {
+        super(new DoubleExponentialRuleQuadrature(listener, a, b), eps);
+    }
 
-   /**
-    * Constructor with default accuracy.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param hmax     Maximum step size. This quadrature transforms the range of integration to
-    *                 [-hmax, hmax].
-    * @param listener listener to evaluate a single dimension function at required points.
-    */
-   public DoubleExponentialRuleQuadratureIntegrator(
-           final double a, final double b, final double hmax, final SingleDimensionFunctionEvaluatorListener listener) {
-      this(a, b, hmax, listener, EPS);
-   }
+    /**
+     * Constructor with default accuracy.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param hmax     Maximum step size. This quadrature transforms the range of integration to
+     *                 [-hmax, hmax].
+     * @param listener listener to evaluate a single dimension function at required points.
+     */
+    public DoubleExponentialRuleQuadratureIntegrator(
+            final double a, final double b, final double hmax,
+            final SingleDimensionFunctionEvaluatorListener listener) {
+        this(a, b, hmax, listener, EPS);
+    }
 
-   /**
-    * Constructor with default accuracy and default maximum step size.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points.
-    */
-   public DoubleExponentialRuleQuadratureIntegrator(
-           final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener) {
-      this(a, b, listener, EPS);
-   }
+    /**
+     * Constructor with default accuracy and default maximum step size.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points.
+     */
+    public DoubleExponentialRuleQuadratureIntegrator(
+            final double a, final double b, final SingleDimensionFunctionEvaluatorListener listener) {
+        this(a, b, listener, EPS);
+    }
 
-   /**
-    * Constructor.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param hmax     Maximum step size. This quadrature transforms the range of integration to
-    *                 [-hmax, hmax].
-    * @param listener listener to evaluate a single dimension function at required points for
-    *                 double exponential quadrature to take into account any non-mild
-    *                 singularities.
-    * @param eps      required accuracy.
-    */
-   public DoubleExponentialRuleQuadratureIntegrator(
-           final double a, final double b, final double hmax,
-           final DoubleExponentialSingleDimensionFunctionEvaluatorListener listener, final double eps) {
-      super(new DoubleExponentialRuleQuadrature(listener, a, b, hmax), eps);
-   }
+    /**
+     * Constructor.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param hmax     Maximum step size. This quadrature transforms the range of integration to
+     *                 [-hmax, hmax].
+     * @param listener listener to evaluate a single dimension function at required points for
+     *                 double exponential quadrature to take into account any non-mild
+     *                 singularities.
+     * @param eps      required accuracy.
+     */
+    public DoubleExponentialRuleQuadratureIntegrator(
+            final double a, final double b, final double hmax,
+            final DoubleExponentialSingleDimensionFunctionEvaluatorListener listener, final double eps) {
+        super(new DoubleExponentialRuleQuadrature(listener, a, b, hmax), eps);
+    }
 
-   /**
-    * Constructor with default maximum step size.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points for
-    *                 double exponential quadrature to take into account any non-mild
-    *                 singularities.
-    * @param eps      required accuracy.
-    */
-   public DoubleExponentialRuleQuadratureIntegrator(
-           final double a, final double b, final DoubleExponentialSingleDimensionFunctionEvaluatorListener listener,
-           final double eps) {
-      super(new DoubleExponentialRuleQuadrature(listener, a, b), eps);
-   }
+    /**
+     * Constructor with default maximum step size.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points for
+     *                 double exponential quadrature to take into account any non-mild
+     *                 singularities.
+     * @param eps      required accuracy.
+     */
+    public DoubleExponentialRuleQuadratureIntegrator(
+            final double a, final double b, final DoubleExponentialSingleDimensionFunctionEvaluatorListener listener,
+            final double eps) {
+        super(new DoubleExponentialRuleQuadrature(listener, a, b), eps);
+    }
 
-   /**
-    * Constructor with default accuracy.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param hmax     Maximum step size. This quadrature transforms the range of integration to
-    *                 [-hmax, hmax].
-    * @param listener listener to evaluate a single dimension function at required points for
-    *                 double exponential quadrature to take into account any non-mild
-    *                 singularities.
-    */
-   public DoubleExponentialRuleQuadratureIntegrator(
-           final double a, final double b, final double hmax,
-           final DoubleExponentialSingleDimensionFunctionEvaluatorListener listener) {
-      this(a, b, hmax, listener, EPS);
-   }
+    /**
+     * Constructor with default accuracy.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param hmax     Maximum step size. This quadrature transforms the range of integration to
+     *                 [-hmax, hmax].
+     * @param listener listener to evaluate a single dimension function at required points for
+     *                 double exponential quadrature to take into account any non-mild
+     *                 singularities.
+     */
+    public DoubleExponentialRuleQuadratureIntegrator(
+            final double a, final double b, final double hmax,
+            final DoubleExponentialSingleDimensionFunctionEvaluatorListener listener) {
+        this(a, b, hmax, listener, EPS);
+    }
 
-   /**
-    * Constructor with default accuracy and default maximum step size.
-    *
-    * @param a        Lower limit of integration.
-    * @param b        Upper limit of integration.
-    * @param listener listener to evaluate a single dimension function at required points for
-    *                 double exponential quadrature to take into account any non-mild
-    *                 singularities.
-    */
-   public DoubleExponentialRuleQuadratureIntegrator(
-           final double a, final double b, final DoubleExponentialSingleDimensionFunctionEvaluatorListener listener) {
-      this(a, b, listener, EPS);
-   }
+    /**
+     * Constructor with default accuracy and default maximum step size.
+     *
+     * @param a        Lower limit of integration.
+     * @param b        Upper limit of integration.
+     * @param listener listener to evaluate a single dimension function at required points for
+     *                 double exponential quadrature to take into account any non-mild
+     *                 singularities.
+     */
+    public DoubleExponentialRuleQuadratureIntegrator(
+            final double a, final double b, final DoubleExponentialSingleDimensionFunctionEvaluatorListener listener) {
+        this(a, b, listener, EPS);
+    }
 
-   /**
-    * Gets type of quadrature.
-    *
-    * @return type of quadrature.
-    */
-   @Override
-   public QuadratureType getQuadratureType() {
-      return QuadratureType.DOUBLE_EXPONENTIAL_RULE;
-   }
+    /**
+     * Gets type of quadrature.
+     *
+     * @return type of quadrature.
+     */
+    @Override
+    public QuadratureType getQuadratureType() {
+        return QuadratureType.DOUBLE_EXPONENTIAL_RULE;
+    }
 }

@@ -15,11 +15,7 @@
  */
 package com.irurueta.numerical.integration;
 
-import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
-import com.irurueta.numerical.EvaluationException;
-import com.irurueta.numerical.interpolation.InterpolationException;
-import com.irurueta.numerical.interpolation.PolynomialInterpolator;
 
 /**
  * Computes matrix function integration by using Romberg integration.
@@ -34,27 +30,7 @@ public class RombergTrapezoidalQuadratureMatrixIntegrator extends RombergMatrixI
     /**
      * Maximum number of allowed steps.
      */
-    private static final int JMAX = 20;
-
-    /**
-     * Maximum number of allowed steps + 1.
-     */
-    private static final int JMAXP = JMAX + 1;
-
-    /**
-     * Minimum required number of steps.
-     */
-    private static final int K = 5;
-
-    /**
-     * Successive trapezoidal approximations.
-     */
-    private final Matrix[] s = new Matrix[JMAX];
-
-    /**
-     * Successive trapezoidal step sizes.
-     */
-    private final double[] h = new double[JMAXP];
+    private static final int MAX_STEPS = 20;
 
     /**
      * Constructor.
@@ -69,7 +45,7 @@ public class RombergTrapezoidalQuadratureMatrixIntegrator extends RombergMatrixI
     public RombergTrapezoidalQuadratureMatrixIntegrator(
             final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener,
             final double eps) throws WrongSizeException {
-        super(new TrapezoidalMatrixQuadrature(a, b, listener), eps);
+        super(new TrapezoidalMatrixQuadrature(a, b, listener), eps, MAX_STEPS);
     }
 
     /**
@@ -88,61 +64,16 @@ public class RombergTrapezoidalQuadratureMatrixIntegrator extends RombergMatrixI
     }
 
     /**
-     * Integrates function between provided lower and upper limits.
+     * Computes the next step size from the previous one.
+     * Step sizes are reduced by a factor of four on each step, since
+     * successive trapezoidal quadratures double their number of points.
      *
-     * @param result instance where result of integration will be stored.
-     * @throws IntegrationException if integration fails for numerical reasons.
+     * @param previousStep previous step size.
+     * @return next step size.
      */
-    @SuppressWarnings("Duplicates")
     @Override
-    public void integrate(final Matrix result) throws IntegrationException {
-        try {
-            final var rows = q.getRows();
-            final var columns = q.getColumns();
-            final var elems = rows * columns;
-            for (var i = 0; i < JMAX; i++) {
-                s[i] = new Matrix(rows, columns);
-            }
-
-            final var interpolators = new PolynomialInterpolator[elems];
-            final var sInterp = new double[elems][JMAX];
-            for (var i = 0; i < elems; i++) {
-                sInterp[i] = new double[JMAX];
-                interpolators[i] = new PolynomialInterpolator(h, sInterp[i], K, false);
-            }
-
-            h[0] = 1.0;
-            for (var j = 1; j <= JMAX; j++) {
-                q.next(s[j - 1]);
-                // update sInterp
-                for (var i = 0; i < elems; i++) {
-                    sInterp[i][j - 1] = s[j - 1].getElementAtIndex(i);
-                }
-                if (j >= K) {
-                    var finished = true;
-                    for (var i = 0; i < elems; i++) {
-                        final var ss = interpolators[i].rawinterp(j - K, 0.0);
-                        if (Double.isNaN(ss)) {
-                            throw new IntegrationException("NaN was found");
-                        }
-                        result.setElementAtIndex(i, ss);
-                        if (Math.abs(interpolators[i].getDy()) > eps * Math.abs(ss)) {
-                            finished = false;
-                        }
-                    }
-
-                    if (finished) {
-                        return;
-                    }
-                }
-                h[j] = 0.25 * h[j - 1];
-            }
-        } catch (final EvaluationException | InterpolationException | WrongSizeException e) {
-            throw new IntegrationException(e);
-        }
-
-        // Too many steps
-        throw new IntegrationException();
+    double nextStep(final double previousStep) {
+        return IntegrationConstants.QUARTER * previousStep;
     }
 
     /**

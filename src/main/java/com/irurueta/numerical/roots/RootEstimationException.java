@@ -19,7 +19,7 @@ import com.irurueta.numerical.NumericalException;
 
 /**
  * Raised when a root estimator cannot determine a root of a polynomial, usually
- * because of lack of convergence
+ * because of lack of convergence.
  */
 public class RootEstimationException extends NumericalException {
 

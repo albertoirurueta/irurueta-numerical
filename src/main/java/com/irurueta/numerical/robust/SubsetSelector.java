@@ -150,7 +150,7 @@ public abstract class SubsetSelector {
      * @throws InvalidSubsetSizeException if subset size is zero or if result
      *                                    array does not have at least a length of subsetSize.
      */
-    public abstract void computeRandomSubsets(final int subsetSize, final int[] result)
+    public abstract void computeRandomSubsets(int subsetSize, int[] result)
             throws NotEnoughSamplesException, InvalidSubsetSizeException;
 
     /**
@@ -180,8 +180,8 @@ public abstract class SubsetSelector {
      * @throws InvalidSubsetRangeException if maximum position is smaller than
      *                                     minimum position or maximum or minimum position are negative.
      */
-    public abstract void computeRandomSubsetsInRange(final int minPos, final int maxPos, final int subsetSize,
-            final boolean pickLast, final int[] result) throws NotEnoughSamplesException, InvalidSubsetSizeException,
+    public abstract void computeRandomSubsetsInRange(int minPos, int maxPos, int subsetSize,
+            boolean pickLast, int[] result) throws NotEnoughSamplesException, InvalidSubsetSizeException,
             InvalidSubsetRangeException;
 
     /**

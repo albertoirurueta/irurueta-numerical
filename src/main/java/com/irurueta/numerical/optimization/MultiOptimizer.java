@@ -68,7 +68,7 @@ public abstract class MultiOptimizer extends Optimizer {
     }
 
     /**
-     * Returns listener to evaluate a multidimensional function
+     * Returns listener to evaluate a multidimensional function.
      *
      * @return Listener to evaluate a multidimensional function.
      * @throws NotAvailableException Raised if listener has not yet been
