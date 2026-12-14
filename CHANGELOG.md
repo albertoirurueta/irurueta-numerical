@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-14
+
+### Changed
+
+- Updated `irurueta-algebra` to 1.7.0, `irurueta-statistics` to 1.4.2 and `irurueta-sorting` to 1.4.2.
+- Internal refactoring with no public API or behavior change: Levenberg-Marquardt fitters share `Fitter#prepareFit`,
+  optimizers share `requireAvailable`/`ConjugateGradientHelper`, and the code base uses `final` parameters, `var`
+  and switch expressions (#57).
+- Test suite: all randomized tests are seeded and deterministic, Mockito is used for collaborators and listeners,
+  and test sources are checked by `checkstyle-test.xml` (#57).
+
 ## [1.7.2] - 2026-12-05
 
 ### Changed
@@ -149,7 +160,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Curve/surface fitting (Levenberg-Marquardt and linear/SVD-based fitters).
   - Signal processing utilities: `KalmanFilter`, 1D convolution, and measurement noise covariance estimation.
 
-[Unreleased]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.7.2...HEAD
+[Unreleased]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.8.0...HEAD
+[1.8.0]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.7.2...1.8.0
 [1.7.2]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.7.1...1.7.2
 [1.7.1]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.7.0...1.7.1
 [1.7.0]: https://github.com/albertoirurueta/irurueta-numerical/compare/1.6.1...1.7.0
