@@ -25,6 +25,8 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 /**
  * Unit tests for {@link KrigingInterpolator}.
  */
@@ -54,6 +56,11 @@ class KrigingInterpolatorTest {
      * Absolute error 2.
      */
     private static final double ABSOLUTE_ERROR_2 = 1e-1;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 4_666_669_379L;
 
     /**
      * Verifies that interpolate returns expected result when dim 1.
@@ -105,7 +112,7 @@ class KrigingInterpolatorTest {
     /**
      * Randomizer.
      */
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Point.
      */
@@ -205,6 +212,7 @@ class KrigingInterpolatorTest {
      * @return the built polynomial
      */
     private static Polynomial[] buildPolynomials(final int dim, final double[] roots) {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * R.
      */
@@ -214,7 +222,7 @@ class KrigingInterpolatorTest {
      */
         final var result = new Polynomial[dim];
         for (var i = 0; i < dim; i++) {
-            result[i] = buildPolynomial(r);
+            result[i] = buildPolynomial(randomizer, r);
             roots[i] = r[0];
         }
     /**
@@ -226,14 +234,11 @@ class KrigingInterpolatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @param roots array where generated roots are stored
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial(final double[] roots) {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer, final double[] roots) {
     /**
      * Root.
      */

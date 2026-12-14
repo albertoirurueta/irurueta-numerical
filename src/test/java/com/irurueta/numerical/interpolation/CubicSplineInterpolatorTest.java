@@ -26,6 +26,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Random;
 
 /**
  * Unit tests for {@link CubicSplineInterpolator}.
@@ -81,6 +82,11 @@ class CubicSplineInterpolatorTest {
      * Number of samples 4.
      */
     private static final int SAMPLES_4 = 4;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_732_641_569L;
 
     /**
      * Verifies that interpolate returns expected result when first degree polynomial.
@@ -195,6 +201,7 @@ class CubicSplineInterpolatorTest {
      */
     private static void assertInterpolation(final int degree, final int samples, final double error)
             throws InterpolationException, SortingException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Roots.
      */
@@ -202,17 +209,13 @@ class CubicSplineInterpolatorTest {
     /**
      * Polynomial.
      */
-        final var polynomial = buildPolynomial(degree, roots);
+        final var polynomial = buildPolynomial(randomizer, degree, roots);
 
         for (var i = 0; i < degree; i++) {
             assertEquals(0.0, polynomial.evaluate(roots[i]), error);
         }
 
         // create multiple samples and evaluations
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
     /**
      * Unordered x.
      */
@@ -285,15 +288,13 @@ class CubicSplineInterpolatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @param degree degree of the polynomial
      * @param roots array where generated roots are stored
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial(final int degree, final double[] roots) {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer,
+            final int degree, final double[] roots) {
     /**
      * Result.
      */

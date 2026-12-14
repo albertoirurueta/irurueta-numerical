@@ -23,6 +23,8 @@ import com.irurueta.numerical.NotReadyException;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -63,6 +65,10 @@ class LaguerrePolynomialRootsEstimatorTest {
      * Number of parameters of a polynomial of degree 3.
      */
     private static final int CUBIC_PARAMS_LENGTH = 4;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 9_969_931_914L;
 
     /**
      * Checks the default constructor.
@@ -87,7 +93,7 @@ class LaguerrePolynomialRootsEstimatorTest {
      */
     @Test
     void constructor_whenPolishRoots_setsPolishRoots() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polishRoots = randomizer.nextBoolean();
 
         final var estimator = new LaguerrePolynomialRootsEstimator(polishRoots);
@@ -137,7 +143,7 @@ class LaguerrePolynomialRootsEstimatorTest {
      */
     @Test
     void constructor_whenPolynomialParametersAndPolishRoots_setsValues() throws NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polishRoots = randomizer.nextBoolean();
         final var polyParams = new Complex[2];
 
@@ -158,7 +164,7 @@ class LaguerrePolynomialRootsEstimatorTest {
      */
     @Test
     void constructor_whenInvalidParametersAndPolishRoots_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polishRoots = randomizer.nextBoolean();
         final var badPolyParams = new Complex[1];
 
@@ -181,7 +187,7 @@ class LaguerrePolynomialRootsEstimatorTest {
      */
     @Test
     void setPolishRootsEnabled_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polishRoots = randomizer.nextBoolean();
         final var estimator = new LaguerrePolynomialRootsEstimator();
 
@@ -233,9 +239,9 @@ class LaguerrePolynomialRootsEstimatorTest {
     void estimate_whenRandomPolynomials_estimatesRoots()
             throws LockedException, NotReadyException, RootEstimationException, NotAvailableException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
 
-            final var randomizer = new UniformRandomizer();
             final var realRoot1 = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT / 3.0);
             final var realRoot2 = randomizer.nextDouble(MAX_EVAL_POINT / 3.0, 2.0 / 3.0 * MAX_EVAL_POINT);
             final var realRoot3 = randomizer.nextDouble(2.0 / 3.0 * MAX_EVAL_POINT, MAX_EVAL_POINT);

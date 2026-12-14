@@ -33,6 +33,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class KalmanFilterTest {
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 4_608_507_851L;
+
+    /**
      * Number of dynamic parameters used in tests.
      */
     private static final int DYNAMIC_PARAMETERS = 6;
@@ -271,6 +276,7 @@ class KalmanFilterTest {
     @Test
     void predictAndCorrect_whenConstantAcceleration_convergesToTrueAcceleration()
             throws SignalProcessingException, WrongSizeException {
+        final var rand = new Random(SEED);
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
 
@@ -280,7 +286,6 @@ class KalmanFilterTest {
             // position
             final var kalman = new KalmanFilter(1, 1);
 
-            final var rand = new Random();
             // constant acceleration
             final var acceleration = rand.nextDouble();
             double sampleNoise;
@@ -342,7 +347,7 @@ class KalmanFilterTest {
         // position
         final var kalman = new KalmanFilter(3, 1);
 
-        final var rand = new Random();
+        final var rand = new Random(SEED);
         // constant acceleration
         final var acceleration = rand.nextDouble();
         double rawAcceleration;
@@ -450,7 +455,7 @@ class KalmanFilterTest {
         // position in 3D
         final var kalman = new KalmanFilter(9, 3);
 
-        final var rand = new Random();
+        final var rand = new Random(SEED);
         // constant acceleration
         final var accelerationX = rand.nextDouble();
         final var accelerationY = rand.nextDouble();

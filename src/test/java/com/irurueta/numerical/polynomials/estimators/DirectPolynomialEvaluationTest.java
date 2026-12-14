@@ -20,6 +20,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -27,6 +28,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Tests for {@link DirectPolynomialEvaluation}.
  */
 class DirectPolynomialEvaluationTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_996_413_031L;
 
     /**
      * Minimum random value.
@@ -55,7 +61,7 @@ class DirectPolynomialEvaluationTest {
      */
     @Test
     void constructor_whenValues_setsValues() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -83,7 +89,7 @@ class DirectPolynomialEvaluationTest {
     void setX_whenValidValue_updatesValue() {
         final var eval = new DirectPolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setX(x);
 
@@ -107,7 +113,7 @@ class DirectPolynomialEvaluationTest {
     void setEvaluation_whenValidValue_updatesValue() {
         final var eval = new DirectPolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setEvaluation(evaluation);
 
@@ -124,7 +130,7 @@ class DirectPolynomialEvaluationTest {
     void serializeDeserialize_whenValuesSet_keepsValues() throws IOException, ClassNotFoundException {
         final var eval1 = new DirectPolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval1.setX(x);
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);

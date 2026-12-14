@@ -19,6 +19,8 @@ import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -101,6 +103,11 @@ class HistogramMaximumLikelihoodEstimatorTest {
     private static final double BIN_ERROR_FACTOR = 2.0;
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_234_180_363L;
+
+    /**
      * Checks that all constructors create estimators with the expected configuration.
      *
      * @throws NotAvailableException if an error occurs.
@@ -108,14 +115,14 @@ class HistogramMaximumLikelihoodEstimatorTest {
     @Test
     void constructor_whenVariousArguments_createsConfiguredEstimator() throws NotAvailableException {
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numberOfBins = randomizer.nextInt(MIN_BINS, MAX_BINS);
         final var gaussianSigma = randomizer.nextDouble(MIN_GAUSSIAN_SIGMA, MAX_GAUSSIAN_SIGMA);
 
         final var inputData = new double[NUMBER_OF_SAMPLES];
 
         // initialize input data with gaussian data
-        final var gaussianRandomizer = new GaussianRandomizer();
+        final var gaussianRandomizer = new GaussianRandomizer(new Random(SEED + 1));
         var minValue = Double.MAX_VALUE;
         var maxValue = -Double.MAX_VALUE;
         for (var i = 0; i < NUMBER_OF_SAMPLES; i++) {
@@ -253,7 +260,7 @@ class HistogramMaximumLikelihoodEstimatorTest {
      */
     @Test
     void setNumberOfBins_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numberOfBins = randomizer.nextInt(MIN_BINS, MAX_BINS);
 
         final var estimator = new HistogramMaximumLikelihoodEstimator();
@@ -289,7 +296,7 @@ class HistogramMaximumLikelihoodEstimatorTest {
      */
     @Test
     void setGaussianSigma_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var gaussianSigma = randomizer.nextDouble(MIN_GAUSSIAN_SIGMA, MAX_GAUSSIAN_SIGMA);
 
         final var estimator = new HistogramMaximumLikelihoodEstimator();
@@ -443,14 +450,14 @@ class HistogramMaximumLikelihoodEstimatorTest {
     @Test
     void estimate_whenGaussianInputData_returnsExpectedMean() throws LockedException, NotReadyException {
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var mean = randomizer.nextDouble(MIN_MEAN, MAX_MEAN);
         final var standardDeviation = randomizer.nextDouble(MIN_STD, MAX_STD);
 
         final var inputData = new double[NUMBER_OF_SAMPLES];
 
         // initialize input data with gaussian data
-        final var gaussianRandomizer = new GaussianRandomizer(mean, standardDeviation);
+        final var gaussianRandomizer = new GaussianRandomizer(new Random(SEED + 1), mean, standardDeviation);
         var minValue = Double.MAX_VALUE;
         var maxValue = -Double.MAX_VALUE;
         for (var i = 0; i < NUMBER_OF_SAMPLES; i++) {

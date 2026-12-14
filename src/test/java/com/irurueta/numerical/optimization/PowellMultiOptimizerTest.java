@@ -115,6 +115,10 @@ class PowellMultiOptimizerTest {
      * Exponent of each term of the evaluated function.
      */
     private static final double EXPONENT = 2.0;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_061_394_087L;
 
     /**
      * Mocked listener notified on each completed iteration.
@@ -182,7 +186,7 @@ class PowellMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenerAndTolerance_setsValues() throws NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         setRandomFunction(randomizer);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
@@ -213,7 +217,7 @@ class PowellMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenerAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         setRandomFunction(randomizer);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
@@ -229,7 +233,7 @@ class PowellMultiOptimizerTest {
     @Test
     void constructor_whenListenerPointDirectionsAndTolerance_setsValues() throws WrongSizeException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         setRandomFunction(randomizer);
         final var point = new double[ndims];
         final var setsOfDirections = new Matrix(ndims, ndims);
@@ -278,7 +282,7 @@ class PowellMultiOptimizerTest {
     @Test
     void setPointAndDirections_whenValidValues_updatesDirections() throws WrongSizeException, LockedException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var directions = new Matrix(nDims, nDims);
@@ -312,7 +316,7 @@ class PowellMultiOptimizerTest {
     @Test
     void setStartPointAndDirection_whenValidValues_updatesDirection() throws LockedException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var point = new double[nDims];
@@ -358,7 +362,7 @@ class PowellMultiOptimizerTest {
      */
     @Test
     void isReady_whenListenerAndStartPointSet_returnsTrue() throws LockedException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var dims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var point = new double[dims];
@@ -403,7 +407,7 @@ class PowellMultiOptimizerTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new PowellMultiOptimizer();
@@ -417,7 +421,7 @@ class PowellMultiOptimizerTest {
      */
     @Test
     void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new PowellMultiOptimizer();
@@ -445,7 +449,7 @@ class PowellMultiOptimizerTest {
     @Test
     void setStartPointAndDirection_whenValidValues_updatesStartPoint() throws LockedException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var dims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var startPoint = new double[dims];
@@ -506,8 +510,8 @@ class PowellMultiOptimizerTest {
             return null;
         }).when(iterationListener).onIterationCompleted(any(), anyInt(), any());
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < TIMES; i++) {
-            final var randomizer = new UniformRandomizer(new Random());
             setRandomFunction(randomizer);
 
             final var point = new double[ndims];

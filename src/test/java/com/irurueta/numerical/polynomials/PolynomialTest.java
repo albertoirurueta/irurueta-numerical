@@ -22,6 +22,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,6 +35,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Tests for {@link Polynomial}.
  */
 class PolynomialTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 7_326_626_317L;
 
     /**
      * Constant min length.
@@ -735,7 +741,7 @@ class PolynomialTest {
      */
     @Test
     void multiplyByScalar_whenResultProvided_storesProductInResult() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
@@ -761,7 +767,7 @@ class PolynomialTest {
      */
     @Test
     void multiplyByScalar_whenScalarProvided_updatesInPlace() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
@@ -785,7 +791,7 @@ class PolynomialTest {
      */
     @Test
     void multiplyByScalarAndReturnNew_whenScalarProvided_returnsNewProduct() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
@@ -812,7 +818,7 @@ class PolynomialTest {
     @Test
     void getRoots_whenPolynomialsOfSeveralDegrees_returnsExpectedRoots() throws NumericalException {
         var numValid = 0;
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // test degree 0
@@ -941,7 +947,7 @@ class PolynomialTest {
      */
     @Test
     void evaluate_whenRandomPolynomial_returnsExpectedValue() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -1203,7 +1209,7 @@ class PolynomialTest {
      */
     @Test
     void evaluateDerivative_whenRandomPolynomial_returnsExpectedValue() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -1408,7 +1414,7 @@ class PolynomialTest {
      */
     @Test
     void evaluateSecondDerivative_whenRandomPolynomial_returnsExpectedValue() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -2148,7 +2154,7 @@ class PolynomialTest {
      */
     @Test
     void evaluateNthDerivative_whenRandomPolynomial_returnsExpectedValue() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // test first order derivatives
@@ -2280,7 +2286,7 @@ class PolynomialTest {
      */
     @Test
     void integration_whenResultAndConstantProvided_storesIntegralInResult() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var constant = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var i = new Polynomial();
@@ -2396,7 +2402,7 @@ class PolynomialTest {
      */
     @Test
     void integration_whenConstantProvided_updatesInPlace() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var constant = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -2507,7 +2513,7 @@ class PolynomialTest {
      */
     @Test
     void integrationAndReturnNew_whenConstantProvided_returnsNewIntegral() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final double constant = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -2619,7 +2625,7 @@ class PolynomialTest {
      */
     @Test
     void integrateInterval_whenIntervalProvided_returnsExpectedIntegral() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(startX, startX + MAX_RANDOM_VALUE);
 
@@ -2669,7 +2675,7 @@ class PolynomialTest {
      */
     @Test
     void nthIntegration_whenResultAndConstantsProvided_storesIntegralInResult() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         // test 1st order
         var order = 1;
@@ -3132,7 +3138,7 @@ class PolynomialTest {
      */
     @Test
     void nthIntegration_whenConstantsProvided_updatesInPlace() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         // test 1st order
         var order = 1;
@@ -3578,7 +3584,7 @@ class PolynomialTest {
      */
     @Test
     void nthIntegrationAndReturnNew_whenConstantsProvided_returnsNewIntegral() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         // test 1st order
         var order = 1;
@@ -4024,7 +4030,7 @@ class PolynomialTest {
      */
     @Test
     void nthOrderIntegrateInterval_whenConstantsProvided_returnsExpectedIntegral() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(startX, startX + MAX_RANDOM_VALUE);
 
@@ -4246,7 +4252,7 @@ class PolynomialTest {
      */
     @Test
     void nthOrderIntegrateInterval_whenOrderProvided_returnsExpectedIntegral() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(startX, startX + MAX_RANDOM_VALUE);
 
@@ -4941,7 +4947,7 @@ class PolynomialTest {
      */
     @Test
     void getMaxima_whenNoThreshold_returnsExpectedMaxima() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -4996,7 +5002,7 @@ class PolynomialTest {
      */
     @Test
     void getMaxima_whenThresholdProvided_returnsExpectedMaxima() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -5055,7 +5061,7 @@ class PolynomialTest {
      */
     @Test
     void getMinima_whenNoThreshold_returnsExpectedMinima() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -5110,7 +5116,7 @@ class PolynomialTest {
      */
     @Test
     void getMinima_whenThresholdProvided_returnsExpectedMinima() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -5165,7 +5171,7 @@ class PolynomialTest {
      */
     @Test
     void getExtrema_whenNoThreshold_returnsExpectedExtrema() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -5208,7 +5214,7 @@ class PolynomialTest {
      */
     @Test
     void getExtrema_whenThresholdProvided_returnsExpectedExtrema() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -5252,7 +5258,7 @@ class PolynomialTest {
      */
     @Test
     void serializeDeserialize_whenPolynomialSet_keepsValues() throws IOException, ClassNotFoundException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
         final var polyParams = new double[length];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);

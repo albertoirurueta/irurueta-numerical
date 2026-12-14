@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.irurueta.statistics.NormalDist;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +27,11 @@ import org.junit.jupiter.api.Test;
  * Unit tests for {@link InfinityMidPointQuadratureIntegrator}.
  */
 class InfinityMidPointQuadratureIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_891_982_737L;
 
     /**
      * Min value.
@@ -47,7 +53,7 @@ class InfinityMidPointQuadratureIntegratorTest {
      */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         // Infinity Mid-Point requires that a * b > 0.0
         // (either a and be are positive, or both a and be are negative)
         final var a = randomizer.nextDouble(0.0, MAX_VALUE);

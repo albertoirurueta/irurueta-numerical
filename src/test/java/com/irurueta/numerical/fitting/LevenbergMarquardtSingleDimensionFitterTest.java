@@ -30,6 +30,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Random;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -234,6 +235,10 @@ class LevenbergMarquardtSingleDimensionFitterTest {
      * Number of parameters per Gaussian term.
      */
     private static final int PARAMS_PER_TERM = 3;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_804_121_213L;
 
     /**
      * Checks that the constructor without arguments leaves the fitter with default values.
@@ -750,7 +755,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenConstant_estimatesParameters()
             throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var constant = randomizer.nextDouble(MIN_CONSTANT, MAX_CONSTANT);
@@ -762,7 +767,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = constant;
@@ -843,7 +848,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenLine1_estimatesParameters()
             throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var a = randomizer.nextDouble(MIN_LINE1_A, MAX_LINE1_A);
@@ -855,7 +860,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = a * x[i];
@@ -931,7 +936,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenLine2_estimatesParameters()
             throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var a = randomizer.nextDouble(MIN_LINE2_A, MAX_LINE2_A);
@@ -945,7 +950,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = a * x[i] + b;
@@ -1027,7 +1032,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
      */
     @Test
     void fit_whenSine_estimatesParameters() throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var amplitude = randomizer.nextDouble(MIN_SINE_AMPLITUDE, MAX_SINE_AMPLITUDE);
@@ -1043,7 +1048,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = amplitude * Math.sin(freq * x[i] + phase);
@@ -1133,9 +1138,9 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     void fit_whenGaussian_estimatesParameters()
             throws FittingException, NotReadyException, MaxIterationsExceededException {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
             final var numgaussians = randomizer.nextInt(MIN_GAUSSIANS, MAX_GAUSSIANS);
             final var numParams = numgaussians * GAUSS_PARAMS;
@@ -1149,7 +1154,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
             final var y = new double[npoints];
             final var x = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
                 y[i] = 0.0;
@@ -1260,7 +1265,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenSineWithHoldAndFree_estimatesParameters()
             throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var amplitude = randomizer.nextDouble(MIN_SINE_AMPLITUDE, MAX_SINE_AMPLITUDE);
@@ -1276,7 +1281,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = amplitude * Math.sin(freq * x[i] + phase);
@@ -1386,7 +1391,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenGaussianWithGradientEstimator_estimatesParameters()
             throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var numgaussians = randomizer.nextInt(MIN_GAUSSIANS, MAX_GAUSSIANS);
@@ -1401,7 +1406,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = 0.0;
@@ -1507,7 +1512,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenSineWithGradientEstimator_estimatesParameters()
             throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var amplitude = randomizer.nextDouble(MIN_SINE_AMPLITUDE, MAX_SINE_AMPLITUDE);
@@ -1523,7 +1528,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = amplitude * Math.sin(freq * x[i] + phase);
@@ -1613,9 +1618,9 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenConstant_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = N_SAMPLES;
             final var constant = randomizer.nextDouble(MIN_CONSTANT, MAX_CONSTANT);
 
@@ -1627,7 +1632,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             final var dist = new NormalDist();
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -1790,9 +1795,9 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenLine1_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = N_SAMPLES;
             final var a = randomizer.nextDouble(MIN_LINE1_A, MAX_LINE1_A);
 
@@ -1805,7 +1810,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             final var dist = new NormalDist();
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -1970,9 +1975,9 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenLine2_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = N_SAMPLES;
             final var a = randomizer.nextDouble(MIN_LINE2_A, MAX_LINE2_A);
             final var b = randomizer.nextDouble(MIN_LINE2_B, MAX_LINE2_B);
@@ -1989,7 +1994,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, 1.0);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, 1.0);
             final var dist = new MultivariateNormalDist();
             final var covariance = Matrix.diagonal(new double[]{varianceA, varianceB});
             for (var i = 0; i < npoints; i++) {
@@ -2170,9 +2175,9 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenSine_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = N_SAMPLES;
             final var amplitude = randomizer.nextDouble(MIN_SINE_AMPLITUDE, MAX_SINE_AMPLITUDE);
             final var freq = randomizer.nextDouble(MIN_SINE_FREQ, MAX_SINE_FREQ);
@@ -2194,7 +2199,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, 1.0);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, 1.0);
             final var dist = new MultivariateNormalDist();
             final var covariance = Matrix.diagonal(new double[]{varianceAmplitude, varianceFreq, variancePhase});
             for (var i = 0; i < npoints; i++) {
@@ -2394,9 +2399,9 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     @Test
     void fit_whenGaussian_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
             final var numgaussians = randomizer.nextInt(MIN_GAUSSIANS, MAX_GAUSSIANS);
             final var numParams = numgaussians * GAUSS_PARAMS;
@@ -2413,7 +2418,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, 1.0);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, 1.0);
             final var dist = new MultivariateNormalDist();
             final var covariance = Matrix.diagonal(varianceParams);
             for (var i = 0; i < npoints; i++) {

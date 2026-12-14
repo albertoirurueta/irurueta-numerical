@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.statistics.NormalDist;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +29,11 @@ import org.junit.jupiter.api.Test;
  * Unit tests for {@link RombergInfinityMidPointQuadratureIntegrator}.
  */
 class RombergInfinityMidPointQuadratureIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_369_237_052L;
 
     /**
      * Min value.
@@ -147,7 +153,7 @@ class RombergInfinityMidPointQuadratureIntegratorTest {
      */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         // Romberg Infinity Mid-Point requires that a * b > 0.0
         // (either a and be are positive, or both a and be are negative)
         final var a = randomizer.nextDouble(0.0, MAX_VALUE);
@@ -216,7 +222,7 @@ class RombergInfinityMidPointQuadratureIntegratorTest {
         final var integrationPolynomial = polynomial.integrationAndReturnNew();
 
         // set integration interval
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         // Romberg Infinity Mid-Point requires that a * b > 0.0
         // (either a and be are positive, or both a and be are negative)
         final var a = randomizer.nextDouble(0.0, MAX_VALUE);
@@ -237,7 +243,7 @@ class RombergInfinityMidPointQuadratureIntegratorTest {
      * @return the polynomial.
      */
     private static Polynomial buildPolynomial(final int degree) {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var result = new Polynomial(1.0);
         for (var i = 0; i < degree; i++) {
             final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);

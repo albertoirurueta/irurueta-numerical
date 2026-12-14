@@ -102,6 +102,10 @@ class DerivativeBrentSingleOptimizerTest {
      * Factor of the minimum used as the farthest bracket limit.
      */
     private static final double FAR_FACTOR = 1.5;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_979_269_366L;
 
     /**
      * Mocked listener notified on each completed iteration.
@@ -177,7 +181,7 @@ class DerivativeBrentSingleOptimizerTest {
     @Test
     void constructor_whenListenersBracketAndTolerance_setsValues() throws NotAvailableException,
             InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -213,7 +217,7 @@ class DerivativeBrentSingleOptimizerTest {
      */
     @Test
     void constructor_whenInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -246,7 +250,7 @@ class DerivativeBrentSingleOptimizerTest {
      */
     @Test
     void constructor_whenNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -273,7 +277,7 @@ class DerivativeBrentSingleOptimizerTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new DerivativeBrentSingleOptimizer();
@@ -287,7 +291,7 @@ class DerivativeBrentSingleOptimizerTest {
      */
     @Test
     void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new DerivativeBrentSingleOptimizer();
@@ -323,7 +327,7 @@ class DerivativeBrentSingleOptimizerTest {
     @Test
     void setBracket_whenValidBracket_updatesValues() throws LockedException, InvalidBracketRangeException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -341,7 +345,7 @@ class DerivativeBrentSingleOptimizerTest {
      */
     @Test
     void setBracket_whenInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -367,7 +371,7 @@ class DerivativeBrentSingleOptimizerTest {
      */
     @Test
     void getEvaluationAtBracket_whenNotEvaluated_throwsNotAvailableException() throws InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -388,7 +392,7 @@ class DerivativeBrentSingleOptimizerTest {
      */
     @Test
     void evaluateBracket_whenBracketSet_makesEvaluationsAvailable() throws Throwable {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         setRandomFunction(randomizer);
 
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
@@ -418,7 +422,7 @@ class DerivativeBrentSingleOptimizerTest {
     @Test
     void computeBracket_whenListenersSet_surroundsMinimum() throws InvalidBracketRangeException, LockedException,
             NotReadyException, OptimizationException, NotAvailableException {
-        setRandomFunction(new UniformRandomizer(new Random()));
+        setRandomFunction(new UniformRandomizer(new Random(SEED)));
 
         final var optimizer = new DerivativeBrentSingleOptimizer(listener, derivativeListener,
                 DerivativeBrentSingleOptimizer.DEFAULT_MIN_EVAL_POINT,
@@ -582,7 +586,7 @@ class DerivativeBrentSingleOptimizerTest {
      */
     @Test
     void minimize_whenBracketSet_findsMinimumAndNotifiesListener() throws Throwable {
-        setRandomFunction(new UniformRandomizer(new Random()));
+        setRandomFunction(new UniformRandomizer(new Random(SEED)));
         doAnswer(invocation -> {
             assertIterationCompleted(invocation.getArgument(0), invocation.getArgument(1),
                     invocation.getArgument(2));

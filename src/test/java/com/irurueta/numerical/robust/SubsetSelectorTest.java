@@ -18,6 +18,8 @@ package com.irurueta.numerical.robust;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,6 +28,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Tests for {@link SubsetSelector}.
  */
 class SubsetSelectorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 7_064_846_525L;
 
     /**
      * Minimum number of samples.
@@ -95,7 +102,7 @@ class SubsetSelectorTest {
      */
     @Test
     void setNumSamples_whenValidValue_updatesValue() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numSamples1 = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var numSamples2 = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var selector = SubsetSelector.create(numSamples1);
@@ -122,7 +129,7 @@ class SubsetSelectorTest {
     @Test
     void computeRandomSubsets_whenValidSubsetSize_returnsValidIndices() throws NotEnoughSamplesException,
             InvalidSubsetSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
 
@@ -147,7 +154,7 @@ class SubsetSelectorTest {
      */
     @Test
     void computeRandomSubsets_whenInvalidSubsetSize_throwsInvalidSubsetSizeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
         final var selector = SubsetSelector.create(numSamples);
@@ -179,7 +186,7 @@ class SubsetSelectorTest {
     @Test
     void computeRandomSubsetsInRange_whenValidRange_returnsIndicesInRange() throws NotEnoughSamplesException,
             InvalidSubsetSizeException, InvalidSubsetRangeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
         final var minPos = randomizer.nextInt(0, MIN_SAMPLES - subsetSize - 1);
@@ -208,7 +215,7 @@ class SubsetSelectorTest {
      */
     @Test
     void computeRandomSubsetsInRange_whenInvalidSubsetSize_throwsInvalidSubsetSizeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
         final var minPos = randomizer.nextInt(0, MIN_SAMPLES - subsetSize - 1);
@@ -237,7 +244,7 @@ class SubsetSelectorTest {
      */
     @Test
     void computeRandomSubsetsInRange_whenRangeExceedsSamples_throwsNotEnoughSamplesException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
         final var minPos = randomizer.nextInt(0, MIN_SAMPLES - subsetSize - 1);
@@ -255,7 +262,7 @@ class SubsetSelectorTest {
      */
     @Test
     void computeRandomSubsetsInRange_whenInvertedRange_throwsInvalidSubsetRangeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
         final var minPos = randomizer.nextInt(0, MIN_SAMPLES - subsetSize - 1);
@@ -275,7 +282,7 @@ class SubsetSelectorTest {
      * @return number of samples.
      */
     private static int randomNumSamples() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         return randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
     }
 }

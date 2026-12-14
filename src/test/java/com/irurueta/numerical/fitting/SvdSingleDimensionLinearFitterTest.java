@@ -20,6 +20,8 @@ import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -96,6 +98,10 @@ class SvdSingleDimensionLinearFitterTest {
      * Custom tolerance used to check the tolerance setter.
      */
     private static final double CUSTOM_TOL = 1e-3;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_056_266_673L;
 
     /**
      * Checks that the constructor without arguments leaves the fitter with default values.
@@ -470,7 +476,7 @@ class SvdSingleDimensionLinearFitterTest {
      */
     @Test
     void fit_whenPolynomial_estimatesParameters() throws FittingException, NotReadyException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var nparams = randomizer.nextInt(MIN_POLY_PARAMS, MAX_POLY_PARAMS);
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
@@ -484,7 +490,7 @@ class SvdSingleDimensionLinearFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = 0.0;
@@ -541,7 +547,7 @@ class SvdSingleDimensionLinearFitterTest {
      */
     @Test
     void fit_whenTrigonometricFunction_estimatesParameters() throws FittingException, NotReadyException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
 
@@ -554,7 +560,7 @@ class SvdSingleDimensionLinearFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         // function: y(x) = a * cos(x) + b * sin(x)
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);

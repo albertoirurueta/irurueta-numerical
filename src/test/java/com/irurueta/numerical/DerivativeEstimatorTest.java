@@ -18,6 +18,8 @@ package com.irurueta.numerical;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -138,6 +140,11 @@ class DerivativeEstimatorTest {
      */
     private static final SingleDimensionFunctionEvaluatorListener FUNCTION =
             DerivativeEstimatorTest::evaluate;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 4_523_967_656L;
 
     /**
      * Checks that the estimator can be created with a function evaluator.
@@ -290,7 +297,7 @@ class DerivativeEstimatorTest {
      */
     @Test
     void derivative_whenRandomParabola_matchesRealDerivative() throws EvaluationException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minimum = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var x = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);

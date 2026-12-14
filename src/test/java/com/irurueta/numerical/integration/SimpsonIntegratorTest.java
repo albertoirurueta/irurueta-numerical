@@ -17,6 +17,7 @@ package com.irurueta.numerical.integration;
 
 import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +32,11 @@ import static org.mockito.Mockito.withSettings;
  * Unit tests for {@link SimpsonIntegrator}.
  */
 class SimpsonIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_794_167_276L;
 
     /**
      * Min value.
@@ -87,7 +93,7 @@ class SimpsonIntegratorTest {
      */
     @Test
     void create_whenAccuracyAndQuadratureType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -132,7 +138,7 @@ class SimpsonIntegratorTest {
      */
     @Test
     void create_whenDefaultAccuracyAndQuadratureType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -177,7 +183,7 @@ class SimpsonIntegratorTest {
      */
     @Test
     void create_whenNoQuadratureType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 

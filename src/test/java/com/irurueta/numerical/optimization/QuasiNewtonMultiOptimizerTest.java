@@ -25,6 +25,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -105,6 +107,10 @@ class QuasiNewtonMultiOptimizerTest {
      * Exponent of each term of the evaluated function.
      */
     private static final double EXPONENT = 2.0;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 6_693_181_142L;
 
     /**
      * Mocked listener notified on each completed iteration.
@@ -177,7 +183,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenersAndTolerance_setsValues() throws NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new QuasiNewtonMultiOptimizer(listener, gradientListener, tolerance);
@@ -204,7 +210,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenersAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         assertThrows(IllegalArgumentException.class, () -> new QuasiNewtonMultiOptimizer(listener, gradientListener,
@@ -218,7 +224,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenersStartPointAndTolerance_setsValues() throws NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         setRandomFunction(randomizer);
         final var startPoint = new double[ndims];
@@ -248,7 +254,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenersStartPointAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         setRandomFunction(randomizer);
         final var startPoint = new double[ndims];
@@ -277,7 +283,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void isReady_whenOnlyStartPointSet_returnsFalse() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[nDims];
 
@@ -294,7 +300,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void isReady_whenStartPointAndListenerSetWithoutGradientListener_returnsFalse() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[nDims];
 
@@ -312,7 +318,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void isReady_whenStartPointAndListenersSet_returnsTrue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[nDims];
 
@@ -341,7 +347,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new QuasiNewtonMultiOptimizer();
@@ -369,7 +375,7 @@ class QuasiNewtonMultiOptimizerTest {
      */
     @Test
     void setStartPoint_whenValidValue_updatesValue() throws LockedException, NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[nDims];
 
@@ -487,7 +493,7 @@ class QuasiNewtonMultiOptimizerTest {
             return null;
         }).when(iterationListener).onIterationCompleted(any(), anyInt(), any());
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         setRandomFunction(randomizer);
         final var startPoint = new double[ndims];
         randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);

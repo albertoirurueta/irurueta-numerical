@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
 
@@ -164,6 +165,11 @@ class JacobianEstimatorTest {
     private static final double NEGATIVE_STEP = -1e-8;
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 6_879_665_331L;
+
+    /**
      * Checks that the estimator can be created with a function evaluator.
      */
     @Test
@@ -295,8 +301,8 @@ class JacobianEstimatorTest {
      */
     @Test
     void jacobian_whenRandomQuadraticFunction_matchesRealJacobian() throws EvaluationException, WrongSizeException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
             final var ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
             final var nvars = randomizer.nextInt(MIN_VARS, MAX_VARS);
 
@@ -334,7 +340,7 @@ class JacobianEstimatorTest {
      */
     @Test
     void jacobian_whenDefaultSteps_matchesOriginalRuleExactly() throws EvaluationException, WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
             final var listener = zeroMinimumQuadratic(RECORDING_DIMS, MAX_VARS, null);
             final var point = new double[RECORDING_DIMS];

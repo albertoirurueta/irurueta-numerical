@@ -22,6 +22,7 @@ import com.irurueta.numerical.EvaluationException;
 import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,11 @@ import org.junit.jupiter.api.Test;
  * Unit tests for {@link DoubleExponentialRuleQuadrature}.
  */
 class DoubleExponentialRuleQuadratureTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_155_794_808L;
 
     /**
      * Min value.
@@ -45,7 +51,7 @@ class DoubleExponentialRuleQuadratureTest {
      */
     @Test
     void next_whenPolynomial_returnsNotZeroValue() throws EvaluationException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -72,7 +78,7 @@ class DoubleExponentialRuleQuadratureTest {
      * @return the polynomial.
      */
     private static Polynomial buildPolynomial() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         return new Polynomial(-root, 1.0);
     }

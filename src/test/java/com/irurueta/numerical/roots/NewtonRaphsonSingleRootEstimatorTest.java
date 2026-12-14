@@ -23,6 +23,8 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -52,6 +54,10 @@ class NewtonRaphsonSingleRootEstimatorTest {
      * Number of times that randomized tests are repeated to avoid random failures.
      */
     private static final int TIMES = 10;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 9_564_460_289L;
 
     /**
      * Value of the constant polynomial.
@@ -181,7 +187,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenerAndBracket_setsValues() throws NotAvailableException, InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -209,7 +215,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenerAndInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -223,7 +229,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenerAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -237,7 +243,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenersAndBracket_setsValues() throws NotAvailableException, InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -266,7 +272,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenersAndInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -280,7 +286,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenersAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -352,7 +358,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
     @Test
     void setBracket_whenValidRange_updatesEvaluationPoints()
             throws LockedException, NotAvailableException, InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var estimator = new NewtonRaphsonSingleRootEstimator();
@@ -369,7 +375,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void setBracket_whenInvalidRange_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var estimator = new NewtonRaphsonSingleRootEstimator();
@@ -392,7 +398,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesTolerance() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         final var estimator = new NewtonRaphsonSingleRootEstimator();
 
@@ -406,7 +412,7 @@ class NewtonRaphsonSingleRootEstimatorTest {
      */
     @Test
     void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         final var estimator = new NewtonRaphsonSingleRootEstimator();
 
@@ -422,8 +428,8 @@ class NewtonRaphsonSingleRootEstimatorTest {
             NotAvailableException {
 
         var valid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (int t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
             constant = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
             root1 = randomizer.nextDouble(MIN_EVAL_POINT, 0.2 * MAX_EVAL_POINT);
             root2 = randomizer.nextDouble(0.4 * MAX_EVAL_POINT, 0.6 * MAX_EVAL_POINT);

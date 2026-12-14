@@ -18,6 +18,7 @@ package com.irurueta.numerical.integration;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +28,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link QuadratureMatrixIntegrator}.
  */
 class QuadratureMatrixIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_903_124_150L;
 
     /**
      * Min value used by the tests.
@@ -50,7 +56,7 @@ class QuadratureMatrixIntegratorTest {
      */
     @Test
     void create_whenAccuracyAndQuadratureType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -113,7 +119,7 @@ class QuadratureMatrixIntegratorTest {
      */
     @Test
     void create_whenDefaultAccuracyAndQuadratureType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -176,7 +182,7 @@ class QuadratureMatrixIntegratorTest {
      */
     @Test
     void create_whenNoQuadratureType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 

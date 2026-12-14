@@ -28,6 +28,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -51,6 +52,11 @@ import static org.mockito.Mockito.verify;
  */
 @ExtendWith(MockitoExtension.class)
 class PROSACPolynomialRobustEstimatorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 6_373_916_867L;
 
     /**
      * Constant min random value.
@@ -783,6 +789,9 @@ class PROSACPolynomialRobustEstimatorTest {
             throws LockedException, NotReadyException,
             RobustEstimatorException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
+
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
             estimator.setListener(listener);
@@ -796,14 +805,12 @@ class PROSACPolynomialRobustEstimatorTest {
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
             final var polynomial = new Polynomial(polyParams);
 
             final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             for (var i = 0; i < numEvaluations; i++) {
@@ -864,6 +871,9 @@ class PROSACPolynomialRobustEstimatorTest {
             throws LockedException, NotReadyException,
             RobustEstimatorException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
+
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
             estimator.setListener(listener);
@@ -877,7 +887,6 @@ class PROSACPolynomialRobustEstimatorTest {
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -888,7 +897,6 @@ class PROSACPolynomialRobustEstimatorTest {
                 numEvaluations++;
             }
 
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             var j = 0;
@@ -972,6 +980,9 @@ class PROSACPolynomialRobustEstimatorTest {
             throws LockedException, NotReadyException,
             RobustEstimatorException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
+
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
             estimator.setListener(listener);
@@ -985,14 +996,12 @@ class PROSACPolynomialRobustEstimatorTest {
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
             final var polynomial = new Polynomial(polyParams);
 
             final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             for (var i = 0; i < numEvaluations; i++) {
@@ -1056,6 +1065,9 @@ class PROSACPolynomialRobustEstimatorTest {
             throws LockedException, NotReadyException,
             RobustEstimatorException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
+
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
             estimator.setListener(listener);
@@ -1069,14 +1081,12 @@ class PROSACPolynomialRobustEstimatorTest {
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
             final var polynomial = new Polynomial(polyParams);
 
             final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             for (var i = 0; i < numEvaluations; i++) {
@@ -1138,6 +1148,9 @@ class PROSACPolynomialRobustEstimatorTest {
             throws LockedException, NotReadyException,
             RobustEstimatorException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
+
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
             estimator.setListener(listener);
@@ -1152,14 +1165,12 @@ class PROSACPolynomialRobustEstimatorTest {
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
             final var polynomial = new Polynomial(polyParams);
 
             final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             for (var i = 0; i < numEvaluations; i++) {
@@ -1220,6 +1231,9 @@ class PROSACPolynomialRobustEstimatorTest {
             throws LockedException, NotReadyException,
             RobustEstimatorException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
+
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
             estimator.setListener(listener);
@@ -1234,7 +1248,6 @@ class PROSACPolynomialRobustEstimatorTest {
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -1245,7 +1258,6 @@ class PROSACPolynomialRobustEstimatorTest {
                 numEvaluations++;
             }
 
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             var j = 0;

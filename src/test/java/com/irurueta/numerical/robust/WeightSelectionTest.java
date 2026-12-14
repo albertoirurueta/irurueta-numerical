@@ -19,6 +19,8 @@ import com.irurueta.sorting.SortingException;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,6 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Tests for {@link WeightSelection}.
  */
 class WeightSelectionTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_129_647_478L;
 
     /**
      * Minimum number of weights.
@@ -117,7 +124,7 @@ class WeightSelectionTest {
      * @return number of weights.
      */
     private static int randomLength() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         return randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
     }
 
@@ -128,7 +135,7 @@ class WeightSelectionTest {
      * @return random weights.
      */
     private static double[] randomWeights(final int length) {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var weights = new double[length];
         randomizer.fill(weights, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         return weights;

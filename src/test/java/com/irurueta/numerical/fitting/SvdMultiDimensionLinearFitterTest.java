@@ -22,6 +22,8 @@ import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -93,6 +95,10 @@ class SvdMultiDimensionLinearFitterTest {
      * Custom tolerance used to check the tolerance setter.
      */
     private static final double CUSTOM_TOL = 1e-3;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 7_930_438_068L;
 
     /**
      * Checks that the constructor without arguments leaves the fitter with default values.
@@ -537,9 +543,9 @@ class SvdMultiDimensionLinearFitterTest {
             throws FittingException, NotReadyException, WrongSizeException {
 
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
 
             final var sigma = randomizer.nextDouble(MIN_SIGMA_VALUE, MAX_SIGMA_VALUE);
@@ -551,7 +557,7 @@ class SvdMultiDimensionLinearFitterTest {
 
             final var x = Matrix.createWithUniformRandomValues(npoints, 2, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             final var y = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             for (var i = 0; i < npoints; i++) {
                 final var x1 = x.getElementAt(i, 0);
                 final var x2 = x.getElementAt(i, 1);
@@ -636,7 +642,7 @@ class SvdMultiDimensionLinearFitterTest {
      * @return random number of points.
      */
     private static int randomPoints() {
-        return new UniformRandomizer().nextInt(MIN_POINTS, MAX_POINTS);
+        return new UniformRandomizer(new Random(SEED)).nextInt(MIN_POINTS, MAX_POINTS);
     }
 
     /**

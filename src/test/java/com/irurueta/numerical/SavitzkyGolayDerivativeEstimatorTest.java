@@ -18,6 +18,8 @@ package com.irurueta.numerical;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -143,6 +145,11 @@ class SavitzkyGolayDerivativeEstimatorTest {
      */
     private static final SingleDimensionFunctionEvaluatorListener FUNCTION =
             SavitzkyGolayDerivativeEstimatorTest::evaluate;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_237_018_978L;
 
     /**
      * Checks that the estimator can be created with a function evaluator.
@@ -290,8 +297,8 @@ class SavitzkyGolayDerivativeEstimatorTest {
     @Test
     void derivative_whenRandomParabola_matchesRealDerivative() throws EvaluationException {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < TIMES; i++) {
-            final var randomizer = new UniformRandomizer();
             final var minimum = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
             final var x = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
             final var offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);

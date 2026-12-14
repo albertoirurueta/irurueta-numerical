@@ -19,6 +19,8 @@ import com.irurueta.algebra.Complex;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -48,11 +50,16 @@ class ComplexPolynomialEvaluatorTest {
     private static final int MAX_LENGTH = 5;
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_681_578_425L;
+
+    /**
      * Checks that the constructor keeps the provided polynomial parameters.
      */
     @Test
     void constructor_whenPolyParams_keepsPolyParams() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
         final var polyParams = new Complex[length];
@@ -68,7 +75,7 @@ class ComplexPolynomialEvaluatorTest {
      */
     @Test
     void evaluate_whenRandomPolynomial_returnsPolynomialEvaluatorValue() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
         final var polyParams = new Complex[length];

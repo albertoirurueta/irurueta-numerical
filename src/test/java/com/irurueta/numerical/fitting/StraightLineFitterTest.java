@@ -20,6 +20,8 @@ import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -87,6 +89,10 @@ class StraightLineFitterTest {
      * Length of arrays that are shorter than the expected input data.
      */
     private static final int SHORT_DATA_LENGTH = 1;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_974_318_236L;
 
     /**
      * Checks that the constructor without arguments leaves the fitter with default values.
@@ -295,12 +301,12 @@ class StraightLineFitterTest {
      */
     @Test
     void fit_whenNoSigmas_estimatesLineParameters() throws FittingException, NotReadyException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_PARAM_VALUE, MAX_PARAM_VALUE);
         final var b = randomizer.nextDouble(MIN_PARAM_VALUE, MAX_PARAM_VALUE);
         final var sigma = randomizer.nextDouble(MIN_SIGMA_VALUE, MAX_SIGMA_VALUE);
 
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
 
         // generate data
         final var nPoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
@@ -350,12 +356,12 @@ class StraightLineFitterTest {
      */
     @Test
     void fit_whenSigmas_estimatesLineParameters() throws FittingException, NotReadyException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_PARAM_VALUE, MAX_PARAM_VALUE);
         final var b = randomizer.nextDouble(MIN_PARAM_VALUE, MAX_PARAM_VALUE);
         final var sigma = randomizer.nextDouble(MIN_SIGMA_VALUE, MAX_SIGMA_VALUE);
 
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
 
         // generate data
         final var nPoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);

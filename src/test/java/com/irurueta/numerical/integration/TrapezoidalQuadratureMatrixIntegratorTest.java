@@ -22,6 +22,7 @@ import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,11 @@ import org.junit.jupiter.api.Test;
  * Unit tests for {@link TrapezoidalQuadratureMatrixIntegrator}.
  */
 class TrapezoidalQuadratureMatrixIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_496_311_443L;
 
     /**
      * Min value used by the tests.
@@ -80,7 +86,7 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
     @Test
     void integrate_whenExponentialFunction_returnsExpectedResult() throws WrongSizeException, IntegrationException {
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
         final var lambda = randomizer.nextDouble(MIN_LAMBDA, MAX_LAMBDA);
@@ -185,7 +191,7 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
         final var integrationPolynomial = polynomial.integrationAndReturnNew();
 
         // set integration interval
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -226,7 +232,7 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
      * @return build polynomial result.
      */
     private static Polynomial buildPolynomial() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         return new Polynomial(-root, 1.0);
     }

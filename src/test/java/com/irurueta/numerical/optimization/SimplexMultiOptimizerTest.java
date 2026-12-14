@@ -27,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -128,6 +129,10 @@ class SimplexMultiOptimizerTest {
      * Factor applied to the delta bounds when generating the initial simplex delta in the minimization.
      */
     private static final double DELTA_FACTOR = 2.0;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 7_434_484_549L;
 
     /**
      * Mocked listener notified on each completed iteration.
@@ -193,7 +198,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenerStartPointDeltaAndTolerance_setsValues() throws NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[ndims];
@@ -224,7 +229,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenerStartPointDeltaAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[ndims];
@@ -242,7 +247,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenerStartPointDeltasAndTolerance_setsValues() throws NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[ndims];
@@ -274,7 +279,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenerStartPointDeltasAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[ndims];
@@ -291,7 +296,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenerStartPointAndBadDeltas_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[ndims];
@@ -311,7 +316,7 @@ class SimplexMultiOptimizerTest {
     @Test
     void constructor_whenListenerSimplexAndTolerance_setsValues() throws NotAvailableException,
             WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var simplex = Matrix.createWithUniformRandomValues(ndims + 1, ndims, MIN_EVAL_POINT,
@@ -344,7 +349,7 @@ class SimplexMultiOptimizerTest {
     @Test
     void constructor_whenListenerSimplexAndNegativeTolerance_throwsIllegalArgumentException()
             throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var simplex = Matrix.createWithUniformRandomValues(ndims + 1, ndims, MIN_EVAL_POINT,
@@ -373,7 +378,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void setSimplex_whenStartPointAndDelta_createsSimplex() throws LockedException, NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[ndims];
         randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
@@ -394,7 +399,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void setSimplex_whenStartPointAndDeltas_createsSimplex() throws LockedException, NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[ndims];
         randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
@@ -413,7 +418,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void setSimplex_whenBadDeltas_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var startPoint = new double[ndims];
         randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
@@ -433,7 +438,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void setSimplex_whenMatrix_updatesValue() throws LockedException, NotAvailableException, WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var simplex = Matrix.createWithUniformRandomValues(ndims + 1, ndims, MIN_EVAL_POINT,
                 MAX_EVAL_POINT);
@@ -462,7 +467,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new SimplexMultiOptimizer();
@@ -476,7 +481,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new SimplexMultiOptimizer();
@@ -516,7 +521,7 @@ class SimplexMultiOptimizerTest {
      */
     @Test
     void isReady_whenListenerAndSimplexSet_returnsTrue() throws LockedException, WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
         final var simplex = Matrix.createWithUniformRandomValues(ndims + 1, ndims, MIN_EVAL_POINT,
                 MAX_EVAL_POINT);
@@ -592,8 +597,8 @@ class SimplexMultiOptimizerTest {
             return null;
         }).when(iterationListener).onIterationCompleted(any(), anyInt(), any());
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
             ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
             minimum = new double[ndims];

@@ -18,6 +18,8 @@ package com.irurueta.numerical;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -90,6 +92,11 @@ class PadeApproximantEstimatorTest {
     private static final double TEST_FUNCTION_OFFSET = 7.0;
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_179_813_697L;
+
+    /**
      * Checks that the constructor fails when the number of times is invalid.
      */
     @Test
@@ -145,7 +152,7 @@ class PadeApproximantEstimatorTest {
         assertArrayEquals(numerators, result.getNumerators(), 0.0);
         assertArrayEquals(denominators, result.getDenominators(), 0.0);
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var exactValue = testFunction(x);
         final var taylorValue = testTaylorApproximation(x, TAYLOR_COEFFICIENTS);
@@ -169,7 +176,7 @@ class PadeApproximantEstimatorTest {
         final var estimator = new PadeApproximantEstimator();
         final var result = estimator.estimatePadeCoefficients(taylorCoefficients);
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_EXP_VALUE, MAX_EXP_VALUE);
         final var exactValue = Math.exp(x);
         final var taylorValue = testTaylorApproximation(x, taylorCoefficients);

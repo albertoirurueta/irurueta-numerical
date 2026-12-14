@@ -24,6 +24,8 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 /**
  * Unit tests for {@link RadialBasisFunctionInterpolator}.
  */
@@ -108,6 +110,11 @@ class RadialBasisFunctionInterpolatorTest {
      * Dimension of 3.
      */
     private static final int DIMENSION_3 = 3;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_665_736_503L;
 
     /**
      * Verifies that interpolate returns expected result when dim 1and multi quadric rbf.
@@ -282,7 +289,7 @@ class RadialBasisFunctionInterpolatorTest {
     /**
      * Randomizer.
      */
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Point.
      */
@@ -358,6 +365,7 @@ class RadialBasisFunctionInterpolatorTest {
      * @return the built polynomial
      */
     private static Polynomial[] buildPolynomials(final int dim, final double[] roots) {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * R.
      */
@@ -367,7 +375,7 @@ class RadialBasisFunctionInterpolatorTest {
      */
         final var result = new Polynomial[dim];
         for (var i = 0; i < dim; i++) {
-            result[i] = buildPolynomial(r);
+            result[i] = buildPolynomial(randomizer, r);
             roots[i] = r[0];
         }
     /**
@@ -379,14 +387,11 @@ class RadialBasisFunctionInterpolatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @param roots array where generated roots are stored
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial(final double[] roots) {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer, final double[] roots) {
     /**
      * Root.
      */

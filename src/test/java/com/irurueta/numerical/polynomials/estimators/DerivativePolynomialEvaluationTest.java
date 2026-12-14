@@ -20,6 +20,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,6 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Tests for {@link DerivativePolynomialEvaluation}.
  */
 class DerivativePolynomialEvaluationTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_510_741_982L;
 
     /**
      * Minimum random value.
@@ -77,7 +83,7 @@ class DerivativePolynomialEvaluationTest {
      */
     @Test
     void constructor_whenValuesAndOrder_setsValues() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -96,7 +102,7 @@ class DerivativePolynomialEvaluationTest {
      */
     @Test
     void constructor_whenValuesWithoutOrder_usesDefaultOrder() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -126,7 +132,7 @@ class DerivativePolynomialEvaluationTest {
     void setEvaluation_whenValidValue_updatesValue() {
         final var eval = new DerivativePolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setEvaluation(evaluation);
 
@@ -150,7 +156,7 @@ class DerivativePolynomialEvaluationTest {
     void setX_whenValidValue_updatesValue() {
         final var eval = new DerivativePolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setX(x);
 
@@ -174,7 +180,7 @@ class DerivativePolynomialEvaluationTest {
     void setDerivativeOrder_whenValidValue_updatesValue() {
         final var eval = new DerivativePolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var order = randomizer.nextInt(MIN_ORDER, MAX_ORDER);
         eval.setDerivativeOrder(order);
 
@@ -201,7 +207,7 @@ class DerivativePolynomialEvaluationTest {
     void serializeDeserialize_whenValuesSet_keepsValues() throws IOException, ClassNotFoundException {
         final var eval1 = new DerivativePolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var order = randomizer.nextInt(MIN_ORDER, MAX_ORDER);

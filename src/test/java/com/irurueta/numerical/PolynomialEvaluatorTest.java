@@ -19,6 +19,8 @@ import com.irurueta.algebra.Complex;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -79,6 +81,11 @@ class PolynomialEvaluatorTest {
     private static final int EMPTY_LENGTH = 0;
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_983_824_349L;
+
+    /**
      * Checks evaluation of a real constant polynomial and invalid parameters.
      */
     @Test
@@ -86,7 +93,7 @@ class PolynomialEvaluatorTest {
 
         final var polyParams = new double[CONSTANT_LENGTH];
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -107,7 +114,7 @@ class PolynomialEvaluatorTest {
 
         final var polyParams = new double[FIRST_DEGREE_LENGTH];
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -129,7 +136,7 @@ class PolynomialEvaluatorTest {
 
         final var polyParams = new double[SECOND_DEGREE_LENGTH];
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -149,8 +156,8 @@ class PolynomialEvaluatorTest {
     @Test
     void evaluate_whenRealRandomPolynomial_returnsExpectedValue() {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
             final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
             final var degree = length - 1;
 
@@ -192,7 +199,7 @@ class PolynomialEvaluatorTest {
 
         final var polyParams = new Complex[CONSTANT_LENGTH];
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < polyParams.length; i++) {
             polyParams[i] = new Complex(randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE),
                     randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
@@ -216,7 +223,7 @@ class PolynomialEvaluatorTest {
 
         final var polyParams = new Complex[FIRST_DEGREE_LENGTH];
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < polyParams.length; i++) {
             polyParams[i] = new Complex(randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE),
                     randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
@@ -241,7 +248,7 @@ class PolynomialEvaluatorTest {
 
         final var polyParams = new Complex[SECOND_DEGREE_LENGTH];
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < polyParams.length; i++) {
             polyParams[i] = new Complex(randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE),
                     randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
@@ -266,8 +273,8 @@ class PolynomialEvaluatorTest {
     @Test
     void evaluate_whenComplexRandomPolynomial_returnsExpectedValue() {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
             final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
             final var degree = length - 1;
 

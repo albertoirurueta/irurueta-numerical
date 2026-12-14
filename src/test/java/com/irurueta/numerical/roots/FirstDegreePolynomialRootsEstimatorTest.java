@@ -23,6 +23,8 @@ import com.irurueta.numerical.NotReadyException;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -53,6 +55,10 @@ class FirstDegreePolynomialRootsEstimatorTest {
      * Length of a polynomial parameters array having a trailing zero coefficient.
      */
     private static final int EXTENDED_PARAMS_LENGTH = 3;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_498_694_201L;
 
     /**
      * Checks the default constructor.
@@ -173,9 +179,9 @@ class FirstDegreePolynomialRootsEstimatorTest {
     void estimate_whenRandomPolynomials_estimatesRoots()
             throws LockedException, NotReadyException, NotAvailableException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
 
-            final var randomizer = new UniformRandomizer();
             final var realRoot1 = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
 
             final var root1 = new Complex();

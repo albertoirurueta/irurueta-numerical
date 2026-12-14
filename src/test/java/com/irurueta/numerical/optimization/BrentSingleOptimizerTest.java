@@ -102,6 +102,10 @@ class BrentSingleOptimizerTest {
      * Factor of the minimum used as the farthest bracket limit.
      */
     private static final double FAR_FACTOR = 1.5;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_525_346_397L;
 
     /**
      * Mocked listener notified on each completed iteration.
@@ -167,7 +171,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void constructor_whenBracketAndTolerance_setsValues() throws NotAvailableException, InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -200,7 +204,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void constructor_whenBracketAndToleranceAndInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -223,7 +227,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void constructor_whenBracketAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -242,7 +246,7 @@ class BrentSingleOptimizerTest {
     @Test
     void constructor_whenListenerBracketAndTolerance_setsValues() throws NotAvailableException,
             InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -276,7 +280,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void constructor_whenListenerBracketAndToleranceAndInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -299,7 +303,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void constructor_whenListenerBracketAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -326,7 +330,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new BrentSingleOptimizer();
@@ -340,7 +344,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new BrentSingleOptimizer();
@@ -374,7 +378,7 @@ class BrentSingleOptimizerTest {
     @Test
     void setBracket_whenValidBracket_updatesValues() throws LockedException, InvalidBracketRangeException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -392,7 +396,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void setBracket_whenInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -418,7 +422,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void getEvaluationAtBracket_whenNotEvaluated_throwsNotAvailableException() throws InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -439,7 +443,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void evaluateBracket_whenBracketSet_makesEvaluationsAvailable() throws Throwable {
-        final var randomizer = new UniformRandomizer(new Random());
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         setRandomFunction(randomizer);
 
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
@@ -468,7 +472,7 @@ class BrentSingleOptimizerTest {
     @Test
     void computeBracket_whenListenerSet_surroundsMinimum() throws LockedException, NotReadyException,
             OptimizationException, NotAvailableException {
-        setRandomFunction(new UniformRandomizer(new Random()));
+        setRandomFunction(new UniformRandomizer(new Random(SEED)));
 
         final var optimizer = new BrentSingleOptimizer();
         optimizer.setListener(functionEvaluator);
@@ -589,7 +593,7 @@ class BrentSingleOptimizerTest {
      */
     @Test
     void minimize_whenBracketSet_findsMinimumAndNotifiesListener() throws Throwable {
-        setRandomFunction(new UniformRandomizer(new Random()));
+        setRandomFunction(new UniformRandomizer(new Random(SEED)));
         doAnswer(invocation -> {
             assertIterationCompleted(invocation.getArgument(0), invocation.getArgument(1),
                     invocation.getArgument(2));

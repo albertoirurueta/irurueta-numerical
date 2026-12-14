@@ -26,6 +26,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -111,6 +113,10 @@ public class GoldenSingleOptimizerTest {
      * Factor of the minimum used as the farthest bracket limit.
      */
     private static final double FAR_FACTOR = 1.5;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 4_455_571_904L;
 
     /**
      * Mocked listener notified on each completed iteration.
@@ -176,7 +182,7 @@ public class GoldenSingleOptimizerTest {
     @Test
     void constructor_whenListenerBracketAndTolerance_setsValues() throws NotAvailableException,
             InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -210,7 +216,7 @@ public class GoldenSingleOptimizerTest {
      */
     @Test
     void constructor_whenListenerBracketAndToleranceAndInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -243,7 +249,7 @@ public class GoldenSingleOptimizerTest {
      */
     @Test
     void constructor_whenListenerBracketAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -270,7 +276,7 @@ public class GoldenSingleOptimizerTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new GoldenSingleOptimizer();
@@ -284,7 +290,7 @@ public class GoldenSingleOptimizerTest {
      */
     @Test
     void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new GoldenSingleOptimizer();
@@ -317,7 +323,7 @@ public class GoldenSingleOptimizerTest {
     @Test
     void setBracket_whenValidBracket_updatesValues() throws LockedException, InvalidBracketRangeException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -335,7 +341,7 @@ public class GoldenSingleOptimizerTest {
      */
     @Test
     void setBracket_whenInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -361,7 +367,7 @@ public class GoldenSingleOptimizerTest {
      */
     @Test
     void getEvaluationAtBracket_whenNotEvaluated_throwsNotAvailableException() throws InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var middleEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(middleEvalPoint, MAX_EVAL_POINT);
@@ -382,7 +388,7 @@ public class GoldenSingleOptimizerTest {
      */
     @Test
     void evaluateBracket_whenBracketSet_makesEvaluationsAvailable() throws Throwable {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         setRandomFunction(randomizer);
 
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
@@ -408,7 +414,7 @@ public class GoldenSingleOptimizerTest {
     @Test
     void computeBracket_whenListenerSet_surroundsMinimum() throws LockedException, NotReadyException,
             OptimizationException, NotAvailableException {
-        setRandomFunction(new UniformRandomizer());
+        setRandomFunction(new UniformRandomizer(new Random(SEED)));
 
         final var optimizer = new GoldenSingleOptimizer();
         optimizer.setListener(functionEvaluator);
@@ -535,8 +541,9 @@ public class GoldenSingleOptimizerTest {
             return null;
         }).when(iterationListener).onIterationCompleted(any(), anyInt(), any());
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < TIMES; i++) {
-            setRandomFunction(new UniformRandomizer());
+            setRandomFunction(randomizer);
 
             final var optimizer = new GoldenSingleOptimizer();
             optimizer.setListener(functionEvaluator);

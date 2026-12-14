@@ -21,6 +21,7 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -30,6 +31,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link MatrixIntegrator}.
  */
 class MatrixIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 4_308_838_993L;
+
     /**
      * Min value used by the tests.
      */
@@ -62,7 +69,7 @@ class MatrixIntegratorTest {
      */
     @Test
     void create_whenAccuracyIntegratorAndQuadratureTypes_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -207,7 +214,7 @@ class MatrixIntegratorTest {
      */
     @Test
     void create_whenDefaultAccuracyIntegratorAndQuadratureTypes_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -349,7 +356,7 @@ class MatrixIntegratorTest {
      */
     @Test
     void create_whenAccuracyAndIntegratorType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -394,7 +401,7 @@ class MatrixIntegratorTest {
      */
     @Test
     void create_whenDefaultAccuracyAndIntegratorType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -439,7 +446,7 @@ class MatrixIntegratorTest {
      */
     @Test
     void create_whenAccuracyAndDefaultIntegratorType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -474,7 +481,7 @@ class MatrixIntegratorTest {
      */
     @Test
     void create_whenDefaultAccuracyAndDefaultIntegratorType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -510,7 +517,7 @@ class MatrixIntegratorTest {
      */
     @Test
     void create_whenComparingAllCombinations_logsPerformance() throws IntegrationException, WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
         final var lambda = randomizer.nextDouble(MIN_LAMBDA, MAX_LAMBDA);

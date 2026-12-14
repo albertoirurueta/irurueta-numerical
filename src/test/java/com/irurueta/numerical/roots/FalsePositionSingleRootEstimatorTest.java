@@ -23,6 +23,8 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -47,6 +49,10 @@ class FalsePositionSingleRootEstimatorTest {
      * Maximum tolerance used when configuring estimators.
      */
     private static final double MAX_TOLERANCE = 1e-5;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_315_145_993L;
 
     /**
      * Value of the constant polynomial.
@@ -119,7 +125,7 @@ class FalsePositionSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenerAndBracket_setsValues() throws NotAvailableException, InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -145,7 +151,7 @@ class FalsePositionSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenerAndInvalidBracket_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -159,7 +165,7 @@ class FalsePositionSingleRootEstimatorTest {
      */
     @Test
     void constructor_whenListenerAndNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
@@ -212,7 +218,7 @@ class FalsePositionSingleRootEstimatorTest {
     @Test
     void setBracket_whenValidRange_updatesEvaluationPoints()
             throws LockedException, NotAvailableException, InvalidBracketRangeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var estimator = new FalsePositionSingleRootEstimator();
@@ -229,7 +235,7 @@ class FalsePositionSingleRootEstimatorTest {
      */
     @Test
     void setBracket_whenInvalidRange_throwsInvalidBracketRangeException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
         final var estimator = new FalsePositionSingleRootEstimator();
@@ -252,7 +258,7 @@ class FalsePositionSingleRootEstimatorTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesTolerance() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         final var estimator = new FalsePositionSingleRootEstimator();
 
@@ -266,7 +272,7 @@ class FalsePositionSingleRootEstimatorTest {
      */
     @Test
     void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         final var estimator = new FalsePositionSingleRootEstimator();
 
@@ -280,7 +286,7 @@ class FalsePositionSingleRootEstimatorTest {
     void estimate_whenPolynomials_estimatesRootsWithinTolerance()
             throws LockedException, NotReadyException, InvalidBracketRangeException, RootEstimationException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         constant = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         root1 = randomizer.nextDouble(MIN_EVAL_POINT, 0.2 * MAX_EVAL_POINT);
         root2 = randomizer.nextDouble(0.4 * MAX_EVAL_POINT, 0.6 * MAX_EVAL_POINT);

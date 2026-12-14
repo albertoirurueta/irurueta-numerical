@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +28,11 @@ import org.junit.jupiter.api.Test;
  * Unit tests for {@link SimpsonTrapezoidalQuadratureIntegrator}.
  */
 class SimpsonTrapezoidalQuadratureIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_154_053_675L;
 
     /**
      * Min value.
@@ -146,7 +152,7 @@ class SimpsonTrapezoidalQuadratureIntegratorTest {
      */
     @Test
     void integrate_whenExponential_returnsExpectedResult() throws IntegrationException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
         final var lambda = randomizer.nextDouble(MIN_LAMBDA, MAX_LAMBDA);
@@ -211,7 +217,7 @@ class SimpsonTrapezoidalQuadratureIntegratorTest {
         final var integrationPolynomial = polynomial.integrationAndReturnNew();
 
         // set integration interval
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -230,7 +236,7 @@ class SimpsonTrapezoidalQuadratureIntegratorTest {
      * @return the polynomial.
      */
     private static Polynomial buildPolynomial(final int degree) {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var result = new Polynomial(1.0);
         for (var i = 0; i < degree; i++) {
             final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);

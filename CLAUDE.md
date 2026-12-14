@@ -123,8 +123,8 @@ added in #50 are likewise not checked for the project-wide-excluded types above,
   arithmetic expressions.
 - `checkstyle.xml` also gained `FinalParameters` and `OverloadMethodsDeclarationOrder`.
 - Baselines measured on 2026-12-14 after issue #57 (version 1.8.0-SNAPSHOT): Checkstyle main 0, Checkstyle test 0
-  (3848 before), PMD 0, CPD 0, SpotBugs 0; 2295 tests; coverage 94.99% line / 87.66% branch (93.21% / 84.0% at
-  issue #50). No `// CPD-OFF` regions are used.
+  (3848 before), PMD 0, CPD 0, SpotBugs 0; 2295 tests; coverage 94.98% line / 87.32% branch with all tests seeded
+  (93.21% / 84.0% at issue #50). No `// CPD-OFF` regions are used.
 
 ## Code conventions
 
@@ -144,6 +144,11 @@ Full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`mandator
   and other expected values are named `private static final` constants; worked-example data (polynomial coefficients,
   expected arrays, matrix fixtures, formula coefficients) stays literal. Exception assertions name the documented type:
   when a Mockito `useConstructor` mock wraps it, assert `MockitoException` and check its root cause.
+- **Randomised tests are deterministic**: every `UniformRandomizer`/`GaussianRandomizer`/`Random` in tests is seeded
+  from the class's `private static final long SEED` (`new UniformRandomizer(new Random(SEED))`; a second stream uses
+  `SEED + 1`). Create it once per test method, before any loop, and pass it to helpers: re-creating a seeded
+  randomizer inside a loop or helper replays the same values. Results whose magnitude varies widely are compared with a
+  tolerance relative to the expected value, not a fixed absolute one.
 - **Mockito** for collaborators and callbacks (progress/iteration/start-end listeners). Function evaluators stay real
   lambdas, method references or classes, since they define the mathematics. Abstract classes are tested through
   `mock(X.class, withSettings().useConstructor(...).defaultAnswer(CALLS_REAL_METHODS))`.

@@ -19,6 +19,8 @@ import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -86,6 +88,11 @@ class AccurateMaximumLikelihoodEstimatorTest {
     private static final int INPUT_LENGTH = 10;
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_158_618_725L;
+
+    /**
      * Checks that all constructors create estimators with the expected configuration.
      *
      * @throws NotAvailableException if an error occurs.
@@ -93,7 +100,7 @@ class AccurateMaximumLikelihoodEstimatorTest {
     @Test
     void constructor_whenVariousArguments_createsConfiguredEstimator() throws NotAvailableException {
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var mean = randomizer.nextDouble(MIN_MEAN, MAX_MEAN);
         final var standardDeviation = randomizer.nextDouble(MIN_STD, MAX_STD);
         final var gaussianSigma = randomizer.nextDouble(MIN_GAUSSIAN_SIGMA, MAX_GAUSSIAN_SIGMA);
@@ -101,7 +108,7 @@ class AccurateMaximumLikelihoodEstimatorTest {
         final var inputData = new double[NUMBER_OF_SAMPLES];
 
         // initialize input data with gaussian data
-        final var gaussianRandomizer = new GaussianRandomizer(mean, standardDeviation);
+        final var gaussianRandomizer = new GaussianRandomizer(new Random(SEED + 1), mean, standardDeviation);
         var minValue = Double.MAX_VALUE;
         var maxValue = -Double.MAX_VALUE;
         for (var i = 0; i < NUMBER_OF_SAMPLES; i++) {
@@ -224,7 +231,7 @@ class AccurateMaximumLikelihoodEstimatorTest {
      */
     @Test
     void setGaussianSigma_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var gaussianSigma = randomizer.nextDouble(MIN_GAUSSIAN_SIGMA, MAX_GAUSSIAN_SIGMA);
 
         final var estimator = new AccurateMaximumLikelihoodEstimator();
@@ -414,14 +421,14 @@ class AccurateMaximumLikelihoodEstimatorTest {
      */
     @Test
     void estimate_whenGaussianInputData_returnsExpectedMean() throws LockedException, NotReadyException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var mean = randomizer.nextDouble(MIN_MEAN, MAX_MEAN);
         final var standardDeviation = randomizer.nextDouble(MIN_STD, MAX_STD);
 
         final var inputData = new double[NUMBER_OF_SAMPLES];
 
         // initialize input data with gaussian data
-        final var gaussianRandomizer = new GaussianRandomizer(mean, standardDeviation);
+        final var gaussianRandomizer = new GaussianRandomizer(new Random(SEED + 1), mean, standardDeviation);
         var minValue = Double.MAX_VALUE;
         var maxValue = -Double.MAX_VALUE;
         for (var i = 0; i < NUMBER_OF_SAMPLES; i++) {

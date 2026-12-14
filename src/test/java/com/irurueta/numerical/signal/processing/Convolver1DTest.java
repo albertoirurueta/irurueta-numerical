@@ -23,6 +23,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -41,6 +43,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
  */
 @ExtendWith(MockitoExtension.class)
 class Convolver1DTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 9_594_171_548L;
 
     /**
      * Minimum value used to generate random values.
@@ -227,7 +234,7 @@ class Convolver1DTest {
      */
     @Test
     void setConstantValue_whenValidValue_updatesValue() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var constantValue = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var convolver = new Convolver1D();
@@ -807,7 +814,7 @@ class Convolver1DTest {
     @CsvSource({"-1, NaN", "0, 1.0", "1, 2.0", "2, 3.0", "3, 4.0", "4, 5.0", "5, NaN"})
     void getSignalValueConstant_whenIndexInAndOutOfRange_returnsExpectedValue(
             final int position, final double expected) {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var constantValue = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var value = Double.isNaN(expected) ? constantValue : expected;
 

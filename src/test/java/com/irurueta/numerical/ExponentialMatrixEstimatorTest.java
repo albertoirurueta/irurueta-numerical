@@ -23,6 +23,8 @@ import com.irurueta.sorting.Sorter;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -96,6 +98,11 @@ class ExponentialMatrixEstimatorTest {
      * Maximum random time scale.
      */
     private static final double MAX_TIME = 1.0;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_811_549_378L;
 
     /**
      * Checks that a non-square matrix is rejected.
@@ -190,7 +197,7 @@ class ExponentialMatrixEstimatorTest {
      */
     @Test
     void exponential_whenExample2_returnsExpectedValue() throws Exception {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var t = randomizer.nextDouble(-Math.PI, Math.PI);
 
         final var a = new Matrix(DIM, DIM);
@@ -227,7 +234,7 @@ class ExponentialMatrixEstimatorTest {
      */
     @Test
     void exponential_whenExample3_returnsExpectedValue() throws Exception {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var t = randomizer.nextDouble(MIN_TIME, MAX_TIME);
 
         final var a = new Matrix(DIM, DIM);
@@ -264,7 +271,7 @@ class ExponentialMatrixEstimatorTest {
      */
     @Test
     void exponential_whenExample4_returnsExpectedValue() throws Exception {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var t = randomizer.nextDouble(MIN_TIME, MAX_TIME);
 
         final var a = new Matrix(DIM, DIM);
@@ -301,11 +308,11 @@ class ExponentialMatrixEstimatorTest {
      */
     @Test
     void exponential_whenExample5_returnsExpectedValue() throws Exception {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var t = randomizer.nextDouble(MIN_TIME, MAX_TIME);
         final var size = randomizer.nextInt(MIN_SIZE, SIZE + 1);
 
-        final var v = getOrthonormalMatrix(size);
+        final var v = getOrthonormalMatrix(randomizer, size);
         final var invV = Utils.inverse(v);
 
         // create diagonal of singular values in descending order
@@ -341,18 +348,19 @@ class ExponentialMatrixEstimatorTest {
     /**
      * Builds an orthonormal matrix by scrambling the columns of a scaled identity.
      *
+     * @param randomizer randomizer used to generate random values
      * @param rows number of rows and columns of the matrix.
      * @return orthonormal matrix.
      * @throws WrongSizeException if the matrix cannot be built.
      */
-    private static Matrix getOrthonormalMatrix(final int rows) throws WrongSizeException {
+    private static Matrix getOrthonormalMatrix(final UniformRandomizer randomizer,
+            final int rows) throws WrongSizeException {
 
         final var m = Matrix.identity(rows, rows);
         final var value = 1.0 / Math.sqrt(rows);
         m.multiplyByScalar(value);
 
         // now scramble an amount of columns
-        final var randomizer = new UniformRandomizer();
         int originColumn;
         int destinationColumn;
         final var column1 = new double[rows];

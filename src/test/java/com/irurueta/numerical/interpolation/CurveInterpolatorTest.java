@@ -24,6 +24,8 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 /**
  * Unit tests for {@link CurveInterpolator}.
  */
@@ -48,6 +50,11 @@ class CurveInterpolatorTest {
      * Absolute error.
      */
     private static final double ABSOLUTE_ERROR = 3.0;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 7_185_605_351L;
 
     /**
      * Verifies that interpolate returns expected result when first degree polynomial 1.
@@ -82,12 +89,13 @@ class CurveInterpolatorTest {
      * @throws InterpolationException if interpolation fails
      */
     private static void assertInterpolation(final int dims) throws WrongSizeException, InterpolationException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Polynomials.
      */
         final var polynomials = new Polynomial[dims];
         for (var i = 0; i < dims; i++) {
-            polynomials[i] = buildPolynomial();
+            polynomials[i] = buildPolynomial(randomizer);
         }
 
         // create multiple points
@@ -115,10 +123,6 @@ class CurveInterpolatorTest {
         final var interpolator = new CurveInterpolator(points);
 
         // check random values
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
         for (var i = 0; i < INTERPOLATIONS; i++) {
     /**
      * X.
@@ -143,13 +147,10 @@ class CurveInterpolatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial() {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer) {
     /**
      * Root.
      */

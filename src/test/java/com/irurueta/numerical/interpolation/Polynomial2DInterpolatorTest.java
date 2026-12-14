@@ -27,6 +27,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Random;
 
 /**
  * Unit tests for {@link Polynomial2DInterpolator}.
@@ -62,6 +63,11 @@ class Polynomial2DInterpolatorTest {
      * Number of samples 3.
      */
     private static final int SAMPLES_3 = 3;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_870_053_773L;
 
     /**
      * Verifies that interpolate returns expected result when first degree 2d polynomial.
@@ -203,6 +209,7 @@ class Polynomial2DInterpolatorTest {
      */
     private static void assertInterpolation(final int degree, final int samples, final double error)
             throws SortingException, WrongSizeException, InterpolationException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Roots 1.
      */
@@ -210,7 +217,7 @@ class Polynomial2DInterpolatorTest {
     /**
      * Polynomial 1.
      */
-        final var polynomial1 = buildPolynomial(degree, roots1);
+        final var polynomial1 = buildPolynomial(randomizer, degree, roots1);
 
     /**
      * Roots 2.
@@ -219,7 +226,7 @@ class Polynomial2DInterpolatorTest {
     /**
      * Polynomial 2.
      */
-        final var polynomial2 = buildPolynomial(degree, roots2);
+        final var polynomial2 = buildPolynomial(randomizer, degree, roots2);
 
         for (var i = 0; i < degree; i++) {
             assertEquals(0.0, polynomial1.evaluate(roots1[i]), error);
@@ -227,10 +234,6 @@ class Polynomial2DInterpolatorTest {
         }
 
         // create multiple samples and evaluations
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
     /**
      * Unordered x1.
      */
@@ -314,15 +317,13 @@ class Polynomial2DInterpolatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @param degree degree of the polynomial
      * @param roots array where generated roots are stored
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial(final int degree, final double[] roots) {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer,
+            final int degree, final double[] roots) {
     /**
      * Result.
      */

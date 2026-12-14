@@ -25,6 +25,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -146,6 +148,10 @@ class DerivativeConjugateGradientMultiOptimizerTest {
      * Exponent of each term of the evaluated function.
      */
     private static final double EXPONENT = 2.0;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_496_488_929L;
 
     /**
      * Mocked listener notified on each completed iteration.
@@ -218,7 +224,7 @@ class DerivativeConjugateGradientMultiOptimizerTest {
      */
     @Test
     void constructor_whenListenersStartPointDirectionToleranceAndFlag_setsValues() throws NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var usePolakRibiere = randomizer.nextBoolean();
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         setRandomFunction(randomizer);
@@ -254,7 +260,7 @@ class DerivativeConjugateGradientMultiOptimizerTest {
      */
     @Test
     void constructor_whenNegativeTolerance_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var usePolakRibiere = randomizer.nextBoolean();
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
         setRandomFunction(randomizer);
@@ -314,7 +320,7 @@ class DerivativeConjugateGradientMultiOptimizerTest {
      */
     @Test
     void isReady_whenListenersAndStartPointSet_returnsTrue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         setRandomFunction(randomizer);
         final var startPoint = new double[ndims];
         randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
@@ -345,7 +351,7 @@ class DerivativeConjugateGradientMultiOptimizerTest {
      */
     @Test
     void setTolerance_whenValidValue_updatesValue() throws LockedException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new DerivativeConjugateGradientMultiOptimizer();
@@ -359,7 +365,7 @@ class DerivativeConjugateGradientMultiOptimizerTest {
      */
     @Test
     void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new DerivativeConjugateGradientMultiOptimizer();
@@ -452,7 +458,7 @@ class DerivativeConjugateGradientMultiOptimizerTest {
      */
     @Test
     void setStartPoint_whenValidValue_updatesValue() throws LockedException, NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var startPoint = new double[nDims];
@@ -485,7 +491,7 @@ class DerivativeConjugateGradientMultiOptimizerTest {
     @Test
     void setStartPointAndDirection_whenValidValues_updatesStartPointAndDirection() throws LockedException,
             NotAvailableException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var startPoint = new double[nDims];
@@ -513,7 +519,7 @@ class DerivativeConjugateGradientMultiOptimizerTest {
      */
     @Test
     void setStartPointAndDirection_whenDifferentSizes_throwsIllegalArgumentException() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var direction = new double[nDims];
@@ -602,8 +608,8 @@ class DerivativeConjugateGradientMultiOptimizerTest {
 
         // we repeat the process because depending on the start point this
         // algorithm is not very accurate
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < TIMES; i++) {
-            final var randomizer = new UniformRandomizer();
             setRandomFunction(randomizer);
 
             final var startPoint = new double[ndims];

@@ -6,10 +6,17 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 /**
  * Unit tests for {@link MultiQuadricRadialBasisFunction}.
  */
 class MultiQuadricRadialBasisFunctionTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 4_796_044_993L;
 
     /**
      * Verifies that evaluate returns expected value when default scale.
@@ -24,7 +31,7 @@ class MultiQuadricRadialBasisFunctionTest {
     /**
      * Randomizer.
      */
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * R.
      */
@@ -45,7 +52,7 @@ class MultiQuadricRadialBasisFunctionTest {
     /**
      * Randomizer.
      */
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Scale.
      */

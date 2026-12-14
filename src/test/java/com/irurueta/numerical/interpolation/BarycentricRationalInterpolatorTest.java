@@ -25,6 +25,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Random;
 
 /**
  * Unit tests for {@link BarycentricRationalInterpolator}.
@@ -60,6 +61,11 @@ class BarycentricRationalInterpolatorTest {
      * Polynomial degree of 5.
      */
     private static final int DEGREE_5 = 5;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_691_951_297L;
 
     /**
      * Verifies that interpolate returns expected result when first degree polynomial.
@@ -166,6 +172,7 @@ class BarycentricRationalInterpolatorTest {
      * @throws SortingException if sorting fails
      */
     private static void assertInterpolation(final int degree) throws SortingException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Roots.
      */
@@ -177,17 +184,13 @@ class BarycentricRationalInterpolatorTest {
     /**
      * Num polynomial.
      */
-        final var numPolynomial = buildPolynomial(degree, roots);
+        final var numPolynomial = buildPolynomial(randomizer, degree, roots);
     /**
      * Denom polynomial.
      */
-        final var denomPolynomial = buildPolynomial(degree, poles);
+        final var denomPolynomial = buildPolynomial(randomizer, degree, poles);
 
         // create multiple samples and evaluations
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
     /**
      * Unordered x.
      */
@@ -237,15 +240,13 @@ class BarycentricRationalInterpolatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @param degree degree of the polynomial
      * @param roots array where generated roots are stored
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial(final int degree, final double[] roots) {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer,
+            final int degree, final double[] roots) {
     /**
      * Result.
      */

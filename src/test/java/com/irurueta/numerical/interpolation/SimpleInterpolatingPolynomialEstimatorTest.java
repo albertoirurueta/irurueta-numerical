@@ -7,6 +7,8 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 /**
  * Unit tests for {@link SimpleInterpolatingPolynomialEstimator}.
  */
@@ -36,6 +38,11 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      * Polynomial degree of 4.
      */
     private static final int DEGREE_4 = 4;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_167_181_255L;
 
     /**
      * Verifies that estimate returns expected result when first degree.
@@ -115,10 +122,11 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      * @param degree degree of the polynomial
      */
     private static void assertEstimation(final int degree) {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Polynomial.
      */
-        final var polynomial = buildPolynomial(degree);
+        final var polynomial = buildPolynomial(randomizer, degree);
 
     /**
      * Samples.
@@ -133,10 +141,6 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      */
         final var y = new double[samples];
 
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
         for (var i = 0; i < samples; i++) {
             x[i] = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
             y[i] = polynomial.evaluate(x[i]);
@@ -163,10 +167,11 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      * @throws InterpolationException if interpolation fails
      */
     private static void assertEstimationCoefficients(final int degree) throws InterpolationException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Polynomial.
      */
-        final var polynomial = buildPolynomial(degree);
+        final var polynomial = buildPolynomial(randomizer, degree);
 
     /**
      * Samples.
@@ -181,10 +186,6 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      */
         final var y = new double[samples];
 
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
         for (var i = 0; i < samples; i++) {
             x[i] = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
             y[i] = polynomial.evaluate(x[i]);
@@ -206,14 +207,11 @@ class SimpleInterpolatingPolynomialEstimatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @param degree degree of the polynomial
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial(final int degree) {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer, final int degree) {
     /**
      * Result.
      */

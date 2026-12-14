@@ -25,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,6 +44,11 @@ import static org.mockito.Mockito.verify;
  */
 @ExtendWith(MockitoExtension.class)
 class WeightedPolynomialEstimatorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 6_808_265_074L;
 
     /**
      * Constant min random value.
@@ -638,7 +644,7 @@ class WeightedPolynomialEstimatorTest {
         assertFalse(estimator.isReady());
 
         // create random 1st degree polynomial
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polyParams = new double[2];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -668,7 +674,7 @@ class WeightedPolynomialEstimatorTest {
      */
     @Test
     void getMinNumberOfEvaluations_whenDegreeSet_returnsDegreePlusOne() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var degree = randomizer.nextInt(MIN_DEGREE, MAX_DEGREE);
         assertEquals(PolynomialEstimator.getMinNumberOfEvaluations(degree), degree + 1);
@@ -730,7 +736,7 @@ class WeightedPolynomialEstimatorTest {
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polyParams = new double[2];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -793,7 +799,7 @@ class WeightedPolynomialEstimatorTest {
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polyParams = new double[2];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -862,7 +868,7 @@ class WeightedPolynomialEstimatorTest {
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polyParams = new double[2];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -926,7 +932,7 @@ class WeightedPolynomialEstimatorTest {
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polyParams = new double[2];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -991,7 +997,7 @@ class WeightedPolynomialEstimatorTest {
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -1054,7 +1060,7 @@ class WeightedPolynomialEstimatorTest {
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -1120,7 +1126,7 @@ class WeightedPolynomialEstimatorTest {
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var polyParams = new double[2];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 

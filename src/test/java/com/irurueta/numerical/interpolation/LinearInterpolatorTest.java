@@ -26,6 +26,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Random;
 
 /**
  * Unit tests for {@link LinearInterpolator}.
@@ -61,6 +62,11 @@ class LinearInterpolatorTest {
      * Absolute error.
      */
     private static final double ABSOLUTE_ERROR = 1e-11;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_829_526_393L;
 
     /**
      * Verifies that interpolate returns expected result when first degree polynomial.
@@ -125,6 +131,7 @@ class LinearInterpolatorTest {
      * @throws SortingException if sorting fails
      */
     private static void assertInterpolation(final int samples) throws InterpolationException, SortingException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Roots.
      */
@@ -132,17 +139,13 @@ class LinearInterpolatorTest {
     /**
      * Polynomial.
      */
-        final var polynomial = buildPolynomial(roots);
+        final var polynomial = buildPolynomial(randomizer, roots);
 
         for (var i = 0; i < DEGREE; i++) {
             assertEquals(0.0, polynomial.evaluate(roots[i]), 0.0);
         }
 
         // create multiple samples and evaluations
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
     /**
      * Unordered x.
      */
@@ -201,14 +204,11 @@ class LinearInterpolatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @param roots array where generated roots are stored
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial(final double[] roots) {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer, final double[] roots) {
     /**
      * Result.
      */

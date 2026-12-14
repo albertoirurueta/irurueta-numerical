@@ -21,6 +21,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,6 +38,11 @@ import static org.mockito.Mockito.when;
  * Tests for {@link LMedSRobustEstimator}.
  */
 class LMedSRobustEstimatorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_783_836_853L;
 
     /**
      * Minimum number of samples.
@@ -232,7 +238,7 @@ class LMedSRobustEstimatorTest {
     @Test
     void setProgressDelta_whenValidValue_updatesValue() throws LockedException {
         final var estimator = new LMedSRobustEstimator<double[]>();
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var progressDelta = randomizer.nextFloat(0.0f, 1.0f);
         estimator.setProgressDelta(progressDelta);
 
@@ -266,7 +272,7 @@ class LMedSRobustEstimatorTest {
     @Test
     void setConfidence_whenValidValue_updatesValue() throws LockedException {
         final var estimator = new LMedSRobustEstimator<double[]>();
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var confidence = randomizer.nextDouble(0.0, 1.0);
         estimator.setConfidence(confidence);
 
@@ -300,7 +306,7 @@ class LMedSRobustEstimatorTest {
     @Test
     void setMaxIterations_whenValidValue_updatesValue() throws LockedException {
         final var estimator = new LMedSRobustEstimator<double[]>();
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var maxIterations = randomizer.nextInt(MIN_MAX_ITERATIONS, MAX_MAX_ITERATIONS);
         estimator.setMaxIterations(maxIterations);
 
@@ -508,7 +514,7 @@ class LMedSRobustEstimatorTest {
      * @return number of samples.
      */
     private static int randomNumSamples() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         return randomizer.nextInt(MIN_POINTS, MAX_POINTS);
     }
 
@@ -588,7 +594,7 @@ class LMedSRobustEstimatorTest {
      */
     private static double[] computeParams() {
         // we will estimate parameters a and b for equation y = a*x + b
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var params = new double[NUM_PARAMS];
         // a parameter
         params[0] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -609,7 +615,7 @@ class LMedSRobustEstimatorTest {
     private static void computeSamples(final double[] params, final int numSamples, final int percentageOutliers,
                                        final double[] ys, final double[] xs) {
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < numSamples; i++) {
             // compute x values
             xs[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);

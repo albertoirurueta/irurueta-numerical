@@ -22,6 +22,7 @@ import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.statistics.NormalDist;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,11 @@ import org.junit.jupiter.api.Test;
  * Unit tests for {@link InfinityMidPointQuadratureMatrixIntegrator}.
  */
 class InfinityMidPointQuadratureMatrixIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_203_312_137L;
 
     /**
      * Min value used by the tests.
@@ -53,7 +59,7 @@ class InfinityMidPointQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         // Infinity Mid-Point requires that a * b > 0.0
         // (either a and be are positive, or both a and be are negative)
         final var a = randomizer.nextDouble(0.0, MAX_VALUE);

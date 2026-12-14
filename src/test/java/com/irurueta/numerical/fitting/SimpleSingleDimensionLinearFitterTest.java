@@ -20,6 +20,8 @@ import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -101,6 +103,10 @@ class SimpleSingleDimensionLinearFitterTest {
      * Factor applied to the absolute error when a parameter is freed after being held.
      */
     private static final double FREE_ERROR_FACTOR = 2.0;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_331_601_974L;
 
     /**
      * Checks that the constructor without arguments leaves the fitter with default values.
@@ -454,9 +460,9 @@ class SimpleSingleDimensionLinearFitterTest {
     @Test
     void fit_whenPolynomial_estimatesParameters() throws FittingException, NotReadyException {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var nparams = randomizer.nextInt(MIN_POLY_PARAMS, MAX_POLY_PARAMS);
             final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
 
@@ -469,7 +475,7 @@ class SimpleSingleDimensionLinearFitterTest {
 
             final var y = new double[npoints];
             final var x = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
                 y[i] = 0.0;
@@ -540,9 +546,9 @@ class SimpleSingleDimensionLinearFitterTest {
     @Test
     void fit_whenTrigonometricFunction_estimatesParameters() throws FittingException, NotReadyException {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
 
             final var sigma = randomizer.nextDouble(MIN_SIGMA_VALUE, MAX_SIGMA_VALUE);
@@ -554,7 +560,7 @@ class SimpleSingleDimensionLinearFitterTest {
 
             final var y = new double[npoints];
             final var x = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             // function: y(x) = a * cos(x) + b * sin(x)
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -624,9 +630,9 @@ class SimpleSingleDimensionLinearFitterTest {
     @Test
     void fit_whenHoldAndFreeParameters_estimatesFreeParameters() throws FittingException, NotReadyException {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
 
             final var sigma = randomizer.nextDouble(MIN_SIGMA_VALUE, MAX_SIGMA_VALUE);
@@ -638,7 +644,7 @@ class SimpleSingleDimensionLinearFitterTest {
 
             final var y = new double[npoints];
             final var x = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             // function: y(x) = a * cos(x) + b * sin(x)
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);

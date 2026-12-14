@@ -23,6 +23,8 @@ import com.irurueta.numerical.NotReadyException;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -68,6 +70,10 @@ class ThirdDegreePolynomialRootsEstimatorTest {
      * Expected number of roots of a polynomial of degree 3.
      */
     private static final int NUM_ROOTS = 3;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_260_629_273L;
 
     /**
      * Checks the default constructor.
@@ -194,9 +200,9 @@ class ThirdDegreePolynomialRootsEstimatorTest {
     void estimate_whenRandomPolynomials_estimatesRoots()
             throws LockedException, NotReadyException, RootEstimationException, NotAvailableException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
 
-            final var randomizer = new UniformRandomizer();
             final var realRoot1 = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT / 3.0);
             final var realRoot2 = randomizer.nextDouble(MAX_EVAL_POINT / 3.0, 2.0 / 3.0 * MAX_EVAL_POINT);
             final var realRoot3 = randomizer.nextDouble(2.0 / 3.0 * MAX_EVAL_POINT, MAX_EVAL_POINT);

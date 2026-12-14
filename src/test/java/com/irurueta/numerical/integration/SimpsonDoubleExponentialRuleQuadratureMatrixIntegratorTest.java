@@ -24,6 +24,7 @@ import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.statistics.Gamma;
 import com.irurueta.statistics.NormalDist;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +34,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link SimpsonDoubleExponentialRuleQuadratureMatrixIntegrator}.
  */
 class SimpsonDoubleExponentialRuleQuadratureMatrixIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_349_970_225L;
 
     /**
      * Min value used by the tests.
@@ -141,7 +147,7 @@ class SimpsonDoubleExponentialRuleQuadratureMatrixIntegratorTest {
      */
     @Test
     void constructor_whenCreated_makesNewInstance() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -287,7 +293,7 @@ class SimpsonDoubleExponentialRuleQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
         final var mu = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -333,7 +339,7 @@ class SimpsonDoubleExponentialRuleQuadratureMatrixIntegratorTest {
     @Test
     void integrate_whenExponentialFunction_returnsExpectedResult() throws WrongSizeException, IntegrationException {
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
         final var lambda = randomizer.nextDouble(MIN_LAMBDA, MAX_LAMBDA);
@@ -381,7 +387,7 @@ class SimpsonDoubleExponentialRuleQuadratureMatrixIntegratorTest {
         // for single dimension functions, integral of f(t) = e^(a*t) is f(t) = 1/a*e^(a*t)
         // Consequently, for matrix function f(t) = e^(A*t) where A is a matrix, should be:
         // f(t) = A^-1 * e^(A*t)
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -462,7 +468,7 @@ class SimpsonDoubleExponentialRuleQuadratureMatrixIntegratorTest {
         // for single dimension functions, integral of f(t) = e^(a*t) is f(t) = 1/a*e^(a*t)
         // Consequently, for matrix function f(t) = e^(A*t) where A is a matrix, should be:
         // f(t) = A^-1 * e^(A*t)
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -690,7 +696,7 @@ class SimpsonDoubleExponentialRuleQuadratureMatrixIntegratorTest {
         final var integrationPolynomial = polynomial.integrationAndReturnNew();
 
         // set integration interval
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -732,7 +738,7 @@ class SimpsonDoubleExponentialRuleQuadratureMatrixIntegratorTest {
      * @return build polynomial result.
      */
     private static Polynomial buildPolynomial(final int degree) {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var result = new Polynomial(1.0);
         for (var i = 0; i < degree; i++) {
             final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);

@@ -18,6 +18,8 @@ package com.irurueta.numerical;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -82,11 +84,16 @@ class DirectionalDerivativeEvaluatorTest {
     private static final double EXPONENT = 2.0;
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_282_469_494L;
+
+    /**
      * Checks that the evaluator can be created.
      */
     @Test
     void constructor_whenValidArguments_createsEvaluator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var minimum = new double[ndims];
@@ -115,7 +122,7 @@ class DirectionalDerivativeEvaluatorTest {
      */
     @Test
     void evaluateAt_whenRandomPointAndDirection_returnsFunctionAtDisplacedPoint() throws Throwable {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var minimum = new double[ndims];
@@ -155,7 +162,7 @@ class DirectionalDerivativeEvaluatorTest {
      */
     @Test
     void differentiateAt_whenRandomPointAndDirection_returnsDirectionalDerivative() throws Throwable {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var minimum = new double[ndims];

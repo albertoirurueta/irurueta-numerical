@@ -27,6 +27,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Random;
 
 /**
  * Unit tests for {@link BicubicSpline2DInterpolator}.
@@ -52,6 +53,11 @@ class BicubicSpline2DInterpolatorTest {
      * Absolute error 1.
      */
     private static final double ABSOLUTE_ERROR_1 = 1e-5;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_874_130_409L;
 
     /**
      * Verifies that interpolate returns expected result when first degree 2d polynomial.
@@ -89,6 +95,7 @@ class BicubicSpline2DInterpolatorTest {
      */
     private static void assertInterpolation(final int samples) throws WrongSizeException, SortingException,
             InterpolationException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
     /**
      * Roots 1.
      */
@@ -96,7 +103,7 @@ class BicubicSpline2DInterpolatorTest {
     /**
      * Polynomial 1.
      */
-        final var polynomial1 = buildPolynomial(roots1);
+        final var polynomial1 = buildPolynomial(randomizer, roots1);
 
     /**
      * Roots 2.
@@ -105,7 +112,7 @@ class BicubicSpline2DInterpolatorTest {
     /**
      * Polynomial 2.
      */
-        final var polynomial2 = buildPolynomial(roots2);
+        final var polynomial2 = buildPolynomial(randomizer, roots2);
 
         for (var i = 0; i < 1; i++) {
             assertEquals(0.0, polynomial1.evaluate(roots1[i]), ABSOLUTE_ERROR_1);
@@ -113,10 +120,6 @@ class BicubicSpline2DInterpolatorTest {
         }
 
         // create multiple samples and evaluations
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
     /**
      * Unordered x1.
      */
@@ -198,14 +201,11 @@ class BicubicSpline2DInterpolatorTest {
     /**
      * Builds a random polynomial.
      *
+     * @param randomizer randomizer used to generate random values
      * @param roots array where generated roots are stored
      * @return the built polynomial
      */
-    private static Polynomial buildPolynomial(final double[] roots) {
-    /**
-     * Randomizer.
-     */
-        final var randomizer = new UniformRandomizer();
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer, final double[] roots) {
     /**
      * Root.
      */

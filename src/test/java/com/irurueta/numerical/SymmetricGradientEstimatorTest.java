@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -137,6 +138,11 @@ class SymmetricGradientEstimatorTest {
     private static final double SMALL_VALUE_ERROR = 1e-6;
 
     /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 6_923_747_177L;
+
+    /**
      * Checks that the estimator can be created with a function evaluator.
      */
     @Test
@@ -153,8 +159,8 @@ class SymmetricGradientEstimatorTest {
      */
     @Test
     void gradient_whenRandomParaboloid_matchesRealGradient() throws EvaluationException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
             final var ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
             final var minimum = new double[ndims];

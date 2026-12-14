@@ -20,6 +20,7 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -27,6 +28,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Tests for {@link IntegralIntervalPolynomialEvaluation}.
  */
 class IntegralIntervalPolynomialEvaluationTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_400_979_517L;
 
     /**
      * Minimum random value.
@@ -72,7 +78,7 @@ class IntegralIntervalPolynomialEvaluationTest {
      */
     @Test
     void constructor_whenValuesAndOrder_setsValues() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -93,7 +99,7 @@ class IntegralIntervalPolynomialEvaluationTest {
      */
     @Test
     void constructor_whenValuesWithoutOrder_usesDefaultOrder() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -125,7 +131,7 @@ class IntegralIntervalPolynomialEvaluationTest {
     void setStartX_whenValidValue_updatesValue() {
         final var eval = new IntegralIntervalPolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setStartX(startX);
 
@@ -149,7 +155,7 @@ class IntegralIntervalPolynomialEvaluationTest {
     void setEndX_whenValidValue_updatesValue() {
         final var eval = new IntegralIntervalPolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var endX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setEndX(endX);
 
@@ -173,7 +179,7 @@ class IntegralIntervalPolynomialEvaluationTest {
     void setIntegralOrder_whenValidValue_updatesValue() {
         final var eval = new IntegralIntervalPolynomialEvaluation();
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var order = randomizer.nextInt(MIN_ORDER, MAX_ORDER);
         eval.setIntegralOrder(order);
 
@@ -188,7 +194,7 @@ class IntegralIntervalPolynomialEvaluationTest {
      */
     @Test
     void serializeDeserialize_whenValuesSet_keepsValues() throws IOException, ClassNotFoundException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
