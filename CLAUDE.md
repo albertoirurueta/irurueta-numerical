@@ -8,7 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 optimization, quadrature integration, interpolation, polynomial fitting/estimation, robust (RANSAC-family)
 estimation, curve fitting, and Kalman-filter based signal processing. It is part of the `com.irurueta` family of
 libraries and depends on `irurueta-algebra`, `irurueta-statistics`, and `irurueta-sorting` (also
-`com.irurueta` artifacts, likely siblings checked out separately).
+`com.irurueta` artifacts; their sources are on Maven Central, see
+[irurueta dependencies](#irurueta-dependencies)).
 
 ## Build and test commands
 
@@ -209,3 +210,33 @@ Full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`mandator
 - **Package-info + Javadoc are enforced**: Checkstyle's `JavadocPackage` module requires a `package-info.java` in
   every package, and Javadoc coverage (including private members, per the `maven-javadoc-plugin` `<show>private`
   config) is checked as part of the site build.
+
+## irurueta dependencies
+
+This library belongs to the `com.irurueta` family, so the source code of its irurueta dependencies must be taken into
+account: reuse what already exists there instead of reimplementing it.
+
+- Before implementing an algorithm, data structure or utility, search the sources of the declared irurueta
+  dependencies for an existing implementation.
+- When one covers the need, reuse it (call it, extend it) instead of reimplementing it here.
+- Adding a new irurueta dependency (or any other) is a decision to raise with the user, consistent with "no new
+  runtime dependency" in `.claude/skills/iru-java-code-one-task/reference/code-style.md`.
+
+The sources are published on Maven Central as `<artifactId>-<version>-sources.jar`, next to each binary, under group
+`com.irurueta`. Download them for the exact versions declared in `pom.xml`; they land in
+`~/.m2/repository/com/irurueta/<artifactId>/<version>/` and can be read without extracting them:
+
+```bash
+mvn dependency:resolve-sources -DincludeGroupIds=com.irurueta
+unzip -l ~/.m2/repository/com/irurueta/<artifactId>/<version>/<artifactId>-<version>-sources.jar
+unzip -p ~/.m2/repository/com/irurueta/<artifactId>/<version>/<artifactId>-<version>-sources.jar <path>
+```
+
+Current irurueta dependencies (keep in sync with `pom.xml` when one is added, removed, upgraded or rescoped):
+
+- `com.irurueta:irurueta-algebra` 1.7.0, compile: `Matrix`, `Complex`, `Utils`/`ArrayUtils`, decompositions
+  (`LUDecomposer`, `SingularValueDecomposer`, ...) and linear solvers (`GaussJordanElimination`).
+- `com.irurueta:irurueta-statistics` 1.4.2, compile: distributions (`NormalDist`, `ChiSqDist`,
+  `MultivariateNormalDist`), `Gamma`, randomizers (`UniformRandomizer`, `GaussianRandomizer`, used by tests).
+- `com.irurueta:irurueta-sorting` 1.4.2, compile: `Sorter` (sorting, median/selection).
+- Note: algebra and sorting depend transitively on the same `irurueta-statistics` 1.4.2.
