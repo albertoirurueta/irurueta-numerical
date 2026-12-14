@@ -20,26 +20,53 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link Integrator}.
+ */
 class IntegratorTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 1_783_285_019L;
+
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Min lambda.
+     */
     private static final double MIN_LAMBDA = -1.0;
 
+    /**
+     * Max lambda.
+     */
     private static final double MAX_LAMBDA = 1.0;
 
+    /**
+     * Eps.
+     */
     private static final double EPS = 1e-6;
 
+    /**
+     * Checks that create returns expected integrator when accuracy integrator and quadrature types.
+     */
     @Test
     void create_whenAccuracyIntegratorAndQuadratureTypes_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -159,9 +186,12 @@ class IntegratorTest {
         assertEquals(QuadratureType.DOUBLE_EXPONENTIAL_RULE, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that create returns expected integrator when default accuracy integrator and quadrature types.
+     */
     @Test
     void create_whenDefaultAccuracyIntegratorAndQuadratureTypes_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -276,9 +306,12 @@ class IntegratorTest {
         assertEquals(QuadratureType.DOUBLE_EXPONENTIAL_RULE, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that create returns expected integrator when accuracy and integrator type.
+     */
     @Test
     void create_whenAccuracyAndIntegratorType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -300,9 +333,12 @@ class IntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that create returns expected integrator when default accuracy and integrator type.
+     */
     @Test
     void create_whenDefaultAccuracyAndIntegratorType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -324,9 +360,12 @@ class IntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that create returns expected integrator when accuracy and default integrator type.
+     */
     @Test
     void create_whenAccuracyAndDefaultIntegratorType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -338,9 +377,12 @@ class IntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that create returns expected integrator when default accuracy and default integrator type.
+     */
     @Test
     void create_whenDefaultAccuracyAndDefaultIntegratorType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -352,9 +394,12 @@ class IntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Compares evaluations, duration and error of every integrator and quadrature type, logging the best ones.
+     */
     @Test
-    void comparePerformance() throws IntegrationException {
-        final var randomizer = new UniformRandomizer();
+    void integrate_whenComparingIntegratorAndQuadratureTypes_logsPerformance() throws IntegrationException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
         final var lambda = randomizer.nextDouble(MIN_LAMBDA, MAX_LAMBDA);
@@ -368,15 +413,15 @@ class IntegratorTest {
 
         final var expected = 1.0 / lambda * (Math.exp(lambda * b) - Math.exp(lambda * a));
 
-        int bestEvaluations = Integer.MAX_VALUE;
+        var bestEvaluations = Integer.MAX_VALUE;
         IntegratorType bestEvaluationsIntegratorType = null;
         QuadratureType bestEvaluationsQuadratureType = null;
 
-        long bestDuration = Long.MAX_VALUE;
+        var bestDuration = Long.MAX_VALUE;
         IntegratorType bestDurationIntegratorType = null;
         QuadratureType bestDurationQuadratureType = null;
 
-        double bestError = Double.MAX_VALUE;
+        var bestError = Double.MAX_VALUE;
         IntegratorType bestErrorIntegratorType = null;
         QuadratureType bestErrorQuadratureType = null;
 

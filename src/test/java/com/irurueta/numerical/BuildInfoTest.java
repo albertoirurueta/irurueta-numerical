@@ -23,18 +23,27 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+/**
+ * Unit tests for {@link BuildInfo}.
+ */
 class BuildInfoTest {
 
+    /**
+     * Checks that {@link BuildInfo#getInstance()} always returns the same instance.
+     */
     @Test
-    void testGetInstance() {
+    void getInstance_whenCalledTwice_returnsSameInstance() {
         final var info1 = BuildInfo.getInstance();
         final var info2 = BuildInfo.getInstance();
 
         assertSame(info1, info2);
     }
 
+    /**
+     * Checks that build information getters return the expected available values.
+     */
     @Test
-    void testGetters() {
+    void getters_whenInstanceAvailable_returnBuildInformation() {
         final var info = BuildInfo.getInstance();
 
         final var buildNumber = info.getBuildNumber();

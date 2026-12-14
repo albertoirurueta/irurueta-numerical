@@ -24,18 +24,35 @@ import com.irurueta.statistics.Gamma;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link RombergExponentialMidPointQuadratureMatrixIntegrator}.
+ */
 class RombergExponentialMidPointQuadratureMatrixIntegratorTest {
 
+    /**
+     * Absolute error improper 3 used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_3 = 1e-4;
 
+    /**
+     * Expected value of the improper integral.
+     */
+    private static final double EXPECTED_IMPROPER_INTEGRAL = 1.24663;
+
+    /**
+     * Checks that {@code integrate} returns expected result when improper integral from zero to infinity.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void integrate_whenImproperIntegralFromZeroToInfinity3_returnsExpectedResult() throws IntegrationException,
+    void integrate_whenImproperIntegralFromZeroToInfinity_returnsExpectedResult() throws IntegrationException,
             WrongSizeException {
 
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, Math.pow(point, -2.0 / 7.0) * Math.exp(-point * point));
             }
 
@@ -53,7 +70,7 @@ class RombergExponentialMidPointQuadratureMatrixIntegratorTest {
         final var integrator = new RombergExponentialMidPointQuadratureMatrixIntegrator(0.0, listener);
 
         final var expected = 0.5 * Math.exp(Gamma.gammln(5.0 / 14.0));
-        assertEquals(1.24663, expected, ABSOLUTE_ERROR_IMPROPER_3);
+        assertEquals(EXPECTED_IMPROPER_INTEGRAL, expected, ABSOLUTE_ERROR_IMPROPER_3);
 
         final var integrationResult = new Matrix(1, 1);
         integrator.integrate(integrationResult);
@@ -64,12 +81,17 @@ class RombergExponentialMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_IMPROPER_3));
     }
 
+    /**
+     * Checks that {@code getIntegratorType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() throws WrongSizeException {
+    void getIntegratorType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -88,12 +110,17 @@ class RombergExponentialMidPointQuadratureMatrixIntegratorTest {
         assertEquals(IntegratorType.ROMBERG, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that {@code getQuadratureType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() throws WrongSizeException {
+    void getQuadratureType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 

@@ -240,7 +240,7 @@ public class HistogramMaximumLikelihoodEstimator extends MaximumLikelihoodEstima
 
         // iterate over input data to add data to histogram
         double gaussianCenterPos;
-        for (var data : inputData) {
+        for (final var data : inputData) {
             gaussianCenterPos = (data - minValue) / delta;
             computeGaussian(gaussian, gaussianCenterPos);
 
@@ -251,7 +251,7 @@ public class HistogramMaximumLikelihoodEstimator extends MaximumLikelihoodEstima
         // find location of maximum in histogram
         var maxBin = 0.0;
         final double maxFuncValue;
-        int maxPos = 0;
+        var maxPos = 0;
         for (var i = 0; i < numberOfBins; i++) {
             if (bins[i] > maxBin) {
                 maxBin = bins[i];

@@ -270,7 +270,7 @@ public abstract class SimpsonMatrixIntegrator<T extends MatrixQuadrature> extend
      */
     private static double normMin(final Matrix a) {
         var min = Double.MAX_VALUE;
-        var buffer = a.getBuffer();
+        final var buffer = a.getBuffer();
         for (var v : buffer) {
             final var value = Math.abs(v);
             if (Double.isNaN(value)) {

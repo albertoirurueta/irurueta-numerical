@@ -19,10 +19,19 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link InterpolationException}.
+ */
 class InterpolationExceptionTest {
 
+    /**
+     * Verifies that the constructor when all variants instantiates.
+     */
     @Test
-    void testConstructor() {
+    void constructor_whenAllVariants_instantiates() {
+    /**
+     * Ex.
+     */
         var ex = new InterpolationException();
         assertNotNull(ex);
 

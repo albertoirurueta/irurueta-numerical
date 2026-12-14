@@ -22,20 +22,44 @@ import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.statistics.NormalDist;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link InfinityMidPointQuadratureMatrixIntegrator}.
+ */
 class InfinityMidPointQuadratureMatrixIntegratorTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_203_312_137L;
+
+    /**
+     * Min value used by the tests.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value used by the tests.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Absolute error gaussian used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_GAUSSIAN = 1e-10;
 
+    /**
+     * Checks that {@code integrate} returns expected result when gaussian.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         // Infinity Mid-Point requires that a * b > 0.0
         // (either a and be are positive, or both a and be are negative)
         final var a = randomizer.nextDouble(0.0, MAX_VALUE);
@@ -46,7 +70,7 @@ class InfinityMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, NormalDist.p(point, mu, sigma));
             }
 
@@ -74,12 +98,17 @@ class InfinityMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_GAUSSIAN));
     }
 
+    /**
+     * Checks that {@code getIntegratorType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() throws WrongSizeException {
+    void getIntegratorType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -98,12 +127,17 @@ class InfinityMidPointQuadratureMatrixIntegratorTest {
         assertEquals(IntegratorType.QUADRATURE, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that {@code getQuadratureType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() throws WrongSizeException {
+    void getQuadratureType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
                     @Override
-                    public void evaluate(double point, Matrix result) {
+                    public void evaluate(final double point, final Matrix result) {
                         // no action needed
                     }
 

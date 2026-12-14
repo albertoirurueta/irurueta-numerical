@@ -24,30 +24,78 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
+/**
+ * Unit tests for {@link ShepardInterpolator}.
+ */
 class ShepardInterpolatorTest {
 
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -1.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 1.0;
 
+    /**
+     * Samples.
+     */
     private static final int SAMPLES = 10000;
 
+    /**
+     * Absolute error 1.
+     */
     private static final double ABSOLUTE_ERROR_1 = 1e-2;
 
+    /**
+     * Absolute error 2.
+     */
     private static final double ABSOLUTE_ERROR_2 = 2.0;
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_800_784_376L;
+
+    /**
+     * Verifies that interpolate returns expected result when dim 1.
+     *
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
-    void interpolate_dim1_returnsExpectedResult() throws WrongSizeException {
+    void interpolate_whenDim1_returnsExpectedResult() throws WrongSizeException {
         assertInterpolation(1, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Verifies that interpolate returns expected result when dim 2.
+     *
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
-    void interpolate_dim2_returnsExpectedResult() throws WrongSizeException {
+    void interpolate_whenDim2_returnsExpectedResult() throws WrongSizeException {
         assertInterpolation(2, ABSOLUTE_ERROR_2);
     }
 
+    /**
+     * Asserts that interpolation of a generated polynomial behaves as expected.
+     *
+     * @param dim number of dimensions
+     * @param error absolute error tolerated
+     * @throws WrongSizeException if wrong size fails
+     */
     private static void assertInterpolation(final int dim, final double error) throws WrongSizeException {
+    /**
+     * Roots.
+     */
         final var roots = new double[dim];
+    /**
+     * Polynomials.
+     */
         final var polynomials = buildPolynomials(dim, roots);
 
         for (var i = 0; i < dim; i++) {
@@ -56,13 +104,25 @@ class ShepardInterpolatorTest {
         assertEquals(0.0, evaluate(polynomials, roots), 0.0);
 
         // create multiple samples and evaluations
-        final var randomizer = new UniformRandomizer();
+    /**
+     * Randomizer.
+     */
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+    /**
+     * Point.
+     */
         final var point = new double[dim];
+    /**
+     * Pts.
+     */
         final var pts = new Matrix(SAMPLES, dim);
+    /**
+     * Values.
+     */
         final var values = new double[SAMPLES];
         for (var i = 0; i < SAMPLES; i++) {
             randomizer.fill(point, MIN_VALUE, MAX_VALUE);
-            pts.setSubmatrix(i, 0, i, dim -1, point);
+            pts.setSubmatrix(i, 0, i, dim - 1, point);
             values[i] = evaluate(polynomials, point);
         }
 
@@ -72,6 +132,9 @@ class ShepardInterpolatorTest {
             assertEquals(values[i], evaluate(polynomials, point), 0.0);
         }
 
+    /**
+     * Interpolator.
+     */
         final var interpolator = new ShepardInterpolator(pts, values);
 
         // check that interpolator at provided points
@@ -87,31 +150,79 @@ class ShepardInterpolatorTest {
         }
     }
 
-    private static double evaluate(final Polynomial[] polynomials, double[] point) {
+    /**
+     * Evaluates the product of polynomials at provided point.
+     *
+     * @param polynomials polynomials
+     * @param point point values
+     * @return the evaluated value
+     */
+    private static double evaluate(final Polynomial[] polynomials, final double[] point) {
+    /**
+     * Dim.
+     */
         final var dim = polynomials.length;
+    /**
+     * Result.
+     */
         var result = 1.0;
-        for(var i = 0; i < dim; i++) {
+        for (var i = 0; i < dim; i++) {
             result *= polynomials[i].evaluate(point[i]);
         }
+    /**
+     * Result.
+     */
         return result;
     }
 
-    private static Polynomial[] buildPolynomials(int dim, final double[] roots) {
+    /**
+     * Builds random polynomials, one per dimension.
+     *
+     * @param dim number of dimensions
+     * @param roots array where generated roots are stored
+     * @return the built polynomial
+     */
+    private static Polynomial[] buildPolynomials(final int dim, final double[] roots) {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+    /**
+     * R.
+     */
         final var r = new double[1];
+    /**
+     * Result.
+     */
         final var result = new Polynomial[dim];
         for (var i = 0; i < dim; i++) {
-            result[i] = buildPolynomial(r);
+            result[i] = buildPolynomial(randomizer, r);
             roots[i] = r[0];
         }
+    /**
+     * Result.
+     */
         return result;
     }
 
-    private static Polynomial buildPolynomial(final double[] roots) {
-        final var randomizer = new UniformRandomizer();
+    /**
+     * Builds a random polynomial.
+     *
+     * @param randomizer randomizer used to generate random values
+     * @param roots array where generated roots are stored
+     * @return the built polynomial
+     */
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer, final double[] roots) {
+    /**
+     * Root.
+     */
         final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
+    /**
+     * Result.
+     */
         final var result = new Polynomial(-root, 1.0);
         roots[0] = root;
 
+    /**
+     * Result.
+     */
         return result;
     }
 }

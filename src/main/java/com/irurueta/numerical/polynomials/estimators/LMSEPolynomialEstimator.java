@@ -192,23 +192,20 @@ public class LMSEPolynomialEstimator extends PolynomialEstimator {
             final var b = new Matrix(evaluations.size(), 1);
 
             var counter = 0;
-            for (var evaluation : evaluations) {
+            for (final var evaluation : evaluations) {
                 switch (evaluation.getType()) {
-                    case DIRECT_EVALUATION:
-                        fillDirectEvaluation((DirectPolynomialEvaluation) evaluation, a, b, counter);
-                        break;
-                    case DERIVATIVE_EVALUATION:
-                        fillDerivativeEvaluation((DerivativePolynomialEvaluation) evaluation, a, b, counter);
-                        break;
-                    case INTEGRAL_EVALUATION:
-                        fillIntegralEvaluation((IntegralPolynomialEvaluation) evaluation, a, b, counter);
-                        break;
-                    case INTEGRAL_INTERVAL:
-                        fillIntegralIntervalEvaluation((IntegralIntervalPolynomialEvaluation) evaluation, a, b,
-                                counter);
-                        break;
-                    default:
+                    case DIRECT_EVALUATION ->
+                            fillDirectEvaluation((DirectPolynomialEvaluation) evaluation, a, b, counter);
+                    case DERIVATIVE_EVALUATION ->
+                            fillDerivativeEvaluation((DerivativePolynomialEvaluation) evaluation, a, b, counter);
+                    case INTEGRAL_EVALUATION ->
+                            fillIntegralEvaluation((IntegralPolynomialEvaluation) evaluation, a, b, counter);
+                    case INTEGRAL_INTERVAL ->
+                            fillIntegralIntervalEvaluation((IntegralIntervalPolynomialEvaluation) evaluation, a, b,
+                                    counter);
+                    default -> {
                         continue;
+                    }
                 }
 
                 normalize(a, b, counter);

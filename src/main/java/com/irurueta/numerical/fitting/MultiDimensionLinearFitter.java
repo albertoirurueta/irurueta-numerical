@@ -45,13 +45,6 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
 
     /**
      * Constructor.
-     */
-    MultiDimensionLinearFitter() {
-        super();
-    }
-
-    /**
-     * Constructor.
      *
      * @param x   input points x where a linear multidimensional function
      *            f(x1, x2, ...) = a * f0(x1, x2, ...) + b * f1(x1, x2, ...) + ...
@@ -138,6 +131,13 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
     }
 
     /**
+     * Constructor.
+     */
+    MultiDimensionLinearFitter() {
+        super();
+    }
+
+    /**
      * Returns function evaluator to evaluate function at a given point and
      * obtain the evaluation of function basis at such point.
      *
@@ -157,6 +157,19 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
     public void setFunctionEvaluator(
             final LinearFitterMultiDimensionFunctionEvaluator newEvaluator) throws FittingException {
         internalSetFunctionEvaluator(newEvaluator);
+    }
+
+    /**
+     * Indicates whether provided instance has enough data to start the function
+     * fitting.
+     *
+     * @return true if this instance is ready to start the function fitting,
+     * false otherwise
+     */
+    @Override
+    public boolean isReady() {
+        return evaluator != null && x != null && y != null && x.getRows() == y.length
+                && x.getColumns() == evaluator.getNumberOfDimensions();
     }
 
     /**
@@ -182,18 +195,5 @@ public abstract class MultiDimensionLinearFitter extends MultiDimensionFitter {
         } catch (final AlgebraException e) {
             throw new FittingException(e);
         }
-    }
-
-    /**
-     * Indicates whether provided instance has enough data to start the function
-     * fitting.
-     *
-     * @return true if this instance is ready to start the function fitting,
-     * false otherwise
-     */
-    @Override
-    public boolean isReady() {
-        return evaluator != null && x != null && y != null && x.getRows() == y.length
-                && x.getColumns() == evaluator.getNumberOfDimensions();
     }
 }

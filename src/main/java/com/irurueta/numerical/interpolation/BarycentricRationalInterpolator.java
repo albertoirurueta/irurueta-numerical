@@ -47,13 +47,13 @@ public class BarycentricRationalInterpolator extends BaseInterpolator {
             throw new IllegalArgumentException("d too large for number of points");
         }
 
-        for (int k = 0; k < n; k++) {
-            var imin = Math.max(k - d, 0);
-            var imax = k >= n - d ? n - d - 1 : k;
+        for (var k = 0; k < n; k++) {
+            final var imin = Math.max(k - d, 0);
+            final var imax = k >= n - d ? n - d - 1 : k;
             var temp = (imin & 1) != 0 ? -1.0 : 1.0;
             var sum = 0.0;
-            for (int i = imin; i <= imax; i++) {
-                var jmax = Math.min(i + d, n - 1);
+            for (var i = imin; i <= imax; i++) {
+                final var jmax = Math.min(i + d, n - 1);
                 var term = 1.0;
                 for (var j = i; j <= jmax; j++) {
                     if (j == k) {
@@ -98,15 +98,15 @@ public class BarycentricRationalInterpolator extends BaseInterpolator {
      * @return interpolated value.
      */
     @Override
-    public double rawinterp(int jlo, double x) {
+    public double rawinterp(final int jlo, final double x) {
         var num = 0.0;
         var den = 0.0;
         for (var i = 0; i < n; i++) {
-            var h = x - xx[i];
+            final var h = x - xx[i];
             if (h == 0.0) {
                 return yy[i];
             } else {
-                var temp = w[i] / h;
+                final var temp = w[i] / h;
                 num += temp * yy[i];
                 den += temp;
             }

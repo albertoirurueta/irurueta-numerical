@@ -188,7 +188,7 @@ public abstract class QuadratureIntegrator<T extends Quadrature> extends Integra
      * @param integrator integrator to be cast.
      * @return cast integrator.
      */
-    private static QuadratureIntegrator<Quadrature> cast(QuadratureIntegrator<?> integrator) {
+    private static QuadratureIntegrator<Quadrature> cast(final QuadratureIntegrator<?> integrator) {
         //noinspection unchecked
         return (QuadratureIntegrator<Quadrature>) integrator;
     }

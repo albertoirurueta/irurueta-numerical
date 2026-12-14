@@ -160,6 +160,18 @@ public abstract class SingleDimensionLinearFitter extends SingleDimensionFitter 
     }
 
     /**
+     * Indicates whether provided instance has enough data to start the function
+     * fitting.
+     *
+     * @return true if this instance is ready to start the function fitting,
+     * false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+        return evaluator != null && x != null && y != null && x.length == y.length;
+    }
+
+    /**
      * Internal method to set function evaluator to evaluate function at a given
      * point and obtain the evaluation of function basis at such point.
      *
@@ -182,17 +194,5 @@ public abstract class SingleDimensionLinearFitter extends SingleDimensionFitter 
         } catch (final AlgebraException e) {
             throw new FittingException(e);
         }
-    }
-
-    /**
-     * Indicates whether provided instance has enough data to start the function
-     * fitting.
-     *
-     * @return true if this instance is ready to start the function fitting,
-     * false otherwise.
-     */
-    @Override
-    public boolean isReady() {
-        return evaluator != null && x != null && y != null && x.length == y.length;
     }
 }

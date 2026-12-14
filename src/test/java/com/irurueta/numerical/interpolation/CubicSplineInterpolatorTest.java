@@ -26,83 +26,203 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Random;
 
- class CubicSplineInterpolatorTest {
+/**
+ * Unit tests for {@link CubicSplineInterpolator}.
+ */
+class CubicSplineInterpolatorTest {
 
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -100.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 100.0;
 
+    /**
+     * Samples.
+     */
     private static final int SAMPLES = 1000;
 
+    /**
+     * Interpolations.
+     */
     private static final int INTERPOLATIONS = 1000;
 
+    /**
+     * Absolute error 1.
+     */
     private static final double ABSOLUTE_ERROR_1 = 1e-7;
 
+    /**
+     * Absolute error 2.
+     */
     private static final double ABSOLUTE_ERROR_2 = 20.0;
 
+    /**
+     * Absolute error 3.
+     */
     private static final double ABSOLUTE_ERROR_3 = 1e-1;
 
+    /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Number of samples 3.
+     */
+    private static final int SAMPLES_3 = 3;
+
+    /**
+     * Number of samples 4.
+     */
+    private static final int SAMPLES_4 = 4;
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_732_641_569L;
+
+    /**
+     * Verifies that interpolate returns expected result when first degree polynomial.
+     *
+     * @throws InterpolationException if interpolation fails
+     * @throws SortingException if sorting fails
+     */
     @Test
     void interpolate_whenFirstDegreePolynomial_returnsExpectedResult() throws InterpolationException, SortingException {
         assertInterpolation(1, SAMPLES, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Verifies that interpolate returns expected result when first degree polynomial minimum samples.
+     *
+     * @throws InterpolationException if interpolation fails
+     * @throws SortingException if sorting fails
+     */
     @Test
     void interpolate_whenFirstDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
         assertInterpolation(1, 2, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Verifies that interpolate returns expected result when second degree polynomial.
+     *
+     * @throws InterpolationException if interpolation fails
+     * @throws SortingException if sorting fails
+     */
     @Test
     void interpolate_whenSecondDegreePolynomial_returnsExpectedResult() throws InterpolationException,
             SortingException {
         assertInterpolation(2, SAMPLES, ABSOLUTE_ERROR_2);
     }
 
+    /**
+     * Verifies that interpolate returns expected result when second degree polynomial minimum samples.
+     *
+     * @throws InterpolationException if interpolation fails
+     * @throws SortingException if sorting fails
+     */
     @Test
     void interpolate_whenSecondDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(2, 3, ABSOLUTE_ERROR_2);
+        assertInterpolation(2, SAMPLES_3, ABSOLUTE_ERROR_2);
     }
 
+    /**
+     * Verifies that interpolate returns expected result when third degree polynomial.
+     *
+     * @throws InterpolationException if interpolation fails
+     * @throws SortingException if sorting fails
+     */
     @Test
     void interpolate_whenThirdDegreePolynomial_returnsExpectedResult() throws InterpolationException, SortingException {
-        assertInterpolation(3, SAMPLES, ABSOLUTE_ERROR_3);
+        assertInterpolation(DEGREE_3, SAMPLES, ABSOLUTE_ERROR_3);
     }
 
+    /**
+     * Verifies that interpolate returns expected result when third degree polynomial minimum samples.
+     *
+     * @throws InterpolationException if interpolation fails
+     * @throws SortingException if sorting fails
+     */
     @Test
     void interpolate_whenThirdDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(3, 4, ABSOLUTE_ERROR_3);
+        assertInterpolation(DEGREE_3, SAMPLES_4, ABSOLUTE_ERROR_3);
     }
 
+    /**
+     * Verifies that interpolate throws illegal argument exception when mismatched length.
+     */
     @Test
     void interpolate_whenMismatchedLength_throwsIllegalArgumentException() {
+    /**
+     * X.
+     */
         final var x = new double[SAMPLES];
+    /**
+     * Y.
+     */
         final var y = new double[SAMPLES + 1];
         assertThrows(IllegalArgumentException.class, () -> new CubicSplineInterpolator(x, y));
     }
 
+    /**
+     * Verifies that interpolate throws illegal argument exception when not enough samples.
+     */
     @Test
     void interpolate_whenNotEnoughSamples_throwsIllegalArgumentException() {
+    /**
+     * X.
+     */
         final var x = new double[1];
+    /**
+     * Y.
+     */
         final var y = new double[1];
         assertThrows(IllegalArgumentException.class, () -> new CubicSplineInterpolator(x, y));
     }
 
+    /**
+     * Asserts that interpolation of a generated polynomial behaves as expected.
+     *
+     * @param degree degree of the polynomial
+     * @param samples number of samples
+     * @param error absolute error tolerated
+     * @throws InterpolationException if interpolation fails
+     * @throws SortingException if sorting fails
+     */
     private static void assertInterpolation(final int degree, final int samples, final double error)
             throws InterpolationException, SortingException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+    /**
+     * Roots.
+     */
         final var roots = new double[degree];
-        final var polynomial = buildPolynomial(degree, roots);
+    /**
+     * Polynomial.
+     */
+        final var polynomial = buildPolynomial(randomizer, degree, roots);
 
         for (var i = 0; i < degree; i++) {
             assertEquals(0.0, polynomial.evaluate(roots[i]), error);
         }
 
         // create multiple samples and evaluations
-        final var randomizer = new UniformRandomizer();
+    /**
+     * Unordered x.
+     */
         final var unorderedX = new double[samples];
+    /**
+     * Unordered y.
+     */
         final var unorderedY = new double[samples];
         for (var i = 0; i < samples; i++) {
             unorderedX[i] = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -110,8 +230,17 @@ import java.util.Arrays;
         }
 
         // order values by ascending x
+    /**
+     * X.
+     */
         final var x = Arrays.copyOf(unorderedX, samples);
+    /**
+     * Y.
+     */
         final var y = new double[samples];
+    /**
+     * Indices.
+     */
         final var indices = Sorter.create().sortWithIndices(x);
         for (var i = 0; i < samples; i++) {
             y[i] = unorderedY[indices[i]];
@@ -123,10 +252,22 @@ import java.util.Arrays;
         }
 
         // get derivatives at lowest and highest endpoints
+    /**
+     * Derivative polynomial.
+     */
         final var derivativePolynomial = polynomial.derivativeAndReturnNew();
+    /**
+     * Yp 1.
+     */
         final var yp1 = derivativePolynomial.evaluate(x[0]);
+    /**
+     * Ypn.
+     */
         final var ypn = derivativePolynomial.evaluate(x[samples - 1]);
 
+    /**
+     * Interpolator.
+     */
         final var interpolator = new CubicSplineInterpolator(x, y, yp1, ypn);
 
         // check that interpolator passes through provided points
@@ -136,22 +277,45 @@ import java.util.Arrays;
 
         // check random values
         for (var i = 0; i < INTERPOLATIONS; i++) {
+    /**
+     * Xi.
+     */
             final var xi = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
             assertEquals(polynomial.evaluate(xi), interpolator.interpolate(xi), error);
         }
     }
 
-    private static Polynomial buildPolynomial(final int degree, final double[] roots) {
-        final var randomizer = new UniformRandomizer();
+    /**
+     * Builds a random polynomial.
+     *
+     * @param randomizer randomizer used to generate random values
+     * @param degree degree of the polynomial
+     * @param roots array where generated roots are stored
+     * @return the built polynomial
+     */
+    private static Polynomial buildPolynomial(final UniformRandomizer randomizer,
+            final int degree, final double[] roots) {
+    /**
+     * Result.
+     */
         final var result = new Polynomial(1.0);
         for (var i = 0; i < degree; i++) {
+    /**
+     * Root.
+     */
             final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
+    /**
+     * Poly.
+     */
             final var poly = new Polynomial(-root, 1.0);
             result.multiply(poly);
 
             roots[i] = root;
         }
 
+    /**
+     * Result.
+     */
         return result;
     }
 }

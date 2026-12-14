@@ -19,20 +19,40 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * Unit tests for {@link FittingException}.
+ */
 class FittingExceptionTest {
 
+    /**
+     * Checks that the exception can be created without arguments.
+     */
     @Test
-    void testConstructor() {
-        var ex = new FittingException();
-        assertNotNull(ex);
+    void constructor_whenNoArguments_createsException() {
+        assertNotNull(new FittingException());
+    }
 
-        ex = new FittingException("message");
-        assertNotNull(ex);
+    /**
+     * Checks that the exception can be created with a message.
+     */
+    @Test
+    void constructor_whenMessage_createsException() {
+        assertNotNull(new FittingException("message"));
+    }
 
-        ex = new FittingException(new Exception());
-        assertNotNull(ex);
+    /**
+     * Checks that the exception can be created with a cause.
+     */
+    @Test
+    void constructor_whenCause_createsException() {
+        assertNotNull(new FittingException(new Exception()));
+    }
 
-        ex = new FittingException("message", new Exception());
-        assertNotNull(ex);
+    /**
+     * Checks that the exception can be created with a message and a cause.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsException() {
+        assertNotNull(new FittingException("message", new Exception()));
     }
 }

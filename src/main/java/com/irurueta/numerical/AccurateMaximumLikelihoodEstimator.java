@@ -317,7 +317,7 @@ public class AccurateMaximumLikelihoodEstimator extends MaximumLikelihoodEstimat
          */
         @Override
         public double evaluate(final double point) {
-            double out = 0.0;
+            var out = 0.0;
             double x;
             for (final var data : inputData) {
                 x = point - data;

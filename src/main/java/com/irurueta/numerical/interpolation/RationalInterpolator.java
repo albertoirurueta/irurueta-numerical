@@ -77,7 +77,7 @@ public class RationalInterpolator extends BaseInterpolator {
      */
     @SuppressWarnings("Duplicates")
     @Override
-    public double rawinterp(int jl, double x) throws InterpolationException {
+    public double rawinterp(final int jl, final double x) throws InterpolationException {
         int m;
         int i;
         var ns = 0;

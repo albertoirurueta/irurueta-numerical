@@ -49,7 +49,7 @@ public class ThinPlateRadialBasisFunction implements RadialBasisFunction {
      * @return result of evaluating RBF.
      */
     @Override
-    public double evaluate(double r) {
+    public double evaluate(final double r) {
         return r <= 0.0 ? 0.0 : r * r * Math.log(r / r0);
     }
 }

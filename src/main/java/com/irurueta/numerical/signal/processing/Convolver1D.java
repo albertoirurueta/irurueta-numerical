@@ -561,20 +561,104 @@ public class Convolver1D {
         }
 
         switch (edgeMethod) {
-            case MIRROR_EDGE:
-                internalConvolveMirror(signal, kernel, kernelCenter, result, listener);
-                break;
-            case REPEAT_EDGE:
-                internalConvolveRepeat(signal, kernel, kernelCenter, result, listener);
-                break;
-            case CONSTANT_EDGE:
-                internalConvolveConstant(signal, kernel, kernelCenter, constantValue, result, listener);
-                break;
-            case ZERO_EDGE:
-            default:
-                internalConvolveZero(signal, kernel, kernelCenter, result, listener);
-                break;
+            case MIRROR_EDGE -> internalConvolveMirror(signal, kernel, kernelCenter, result, listener);
+            case REPEAT_EDGE -> internalConvolveRepeat(signal, kernel, kernelCenter, result, listener);
+            case CONSTANT_EDGE ->
+                    internalConvolveConstant(signal, kernel, kernelCenter, constantValue, result, listener);
+            default -> internalConvolveZero(signal, kernel, kernelCenter, result, listener);
         }
+    }
+
+    /**
+     * Internal method to determine signal value even when a position outside
+     * its boundaries is requested when zero edge extension is being used.
+     *
+     * @param signal signal to request a value for.
+     * @param pos    requested position.
+     * @return signal value when position is within boundaries or zero
+     * otherwise.
+     */
+    protected static double getSignalValueZero(final double[] signal, final int pos) {
+        if (pos >= 0 && pos < signal.length) {
+            return signal[pos];
+        } else {
+            return 0.0;
+        }
+    }
+
+    /**
+     * Internal method to determine signal value even when a position outside
+     * its boundaries is requested for constant value edge extension.
+     *
+     * @param signal        signal to request a value for.
+     * @param pos           requested position.
+     * @param constantValue constant value to use when requesting a position
+     *                      outside signal boundaries.
+     * @return signal value when position is within boundaries or constant
+     * value otherwise.
+     */
+    protected static double getSignalValueConstant(final double[] signal, final int pos, final double constantValue) {
+        if (pos >= 0 && pos < signal.length) {
+            return signal[pos];
+        } else {
+            return constantValue;
+        }
+    }
+
+    /**
+     * Internal method to determine signal value even when a position outside
+     * its boundaries is requested for repeat edge extension.
+     *
+     * @param signal signal to request a value for.
+     * @param pos    requested position.
+     * @return signal value assuming that signal is repeated indefinitely
+     * outside its boundaries.
+     */
+    protected static double getSignalValueRepeat(final double[] signal, final int pos) {
+        final var signalLength = signal.length;
+        var localPos = pos % signalLength;
+        if (localPos < 0) {
+            localPos += signalLength;
+        }
+        return signal[localPos];
+    }
+
+    /**
+     * Internal method to determine signal value even when a position outside
+     * its boundaries is requested for mirror edge extension.
+     *
+     * @param signal signal to request a value for.
+     * @param pos    requested position.
+     * @return signal value when assuming that signal is mirrored outside its
+     * boundaries.
+     */
+    protected static double getSignalValueMirror(final double[] signal, final int pos) {
+        final var signalLength = signal.length;
+        var times = pos / signalLength;
+
+        var localPos = pos;
+        if (localPos < 0) {
+            times = Math.abs(times);
+            if (times == 0) {
+                times = 1;
+            }
+            localPos = 2 * signalLength * times + localPos;
+        }
+
+        times = localPos / signalLength;
+        final var reversed = times % 2 != 0;
+
+        localPos = localPos % signalLength;
+        if (localPos < 0) {
+            localPos += signalLength;
+        } else {
+            if (reversed) {
+                // reversed
+                localPos = signalLength - 1 - localPos;
+            }
+        }
+
+        return signal[localPos];
     }
 
     /**
@@ -617,23 +701,6 @@ public class Convolver1D {
 
         if (listener != null) {
             listener.onFinishConvolution();
-        }
-    }
-
-    /**
-     * Internal method to determine signal value even when a position outside
-     * its boundaries is requested when zero edge extension is being used.
-     *
-     * @param signal signal to request a value for.
-     * @param pos    requested position.
-     * @return signal value when position is within boundaries or zero
-     * otherwise.
-     */
-    protected static double getSignalValueZero(final double[] signal, final int pos) {
-        if (pos >= 0 && pos < signal.length) {
-            return signal[pos];
-        } else {
-            return 0.0;
         }
     }
 
@@ -684,25 +751,6 @@ public class Convolver1D {
     }
 
     /**
-     * Internal method to determine signal value even when a position outside
-     * its boundaries is requested for constant value edge extension.
-     *
-     * @param signal        signal to request a value for.
-     * @param pos           requested position.
-     * @param constantValue constant value to use when requesting a position
-     *                      outside signal boundaries.
-     * @return signal value when position is within boundaries or constant
-     * value otherwise.
-     */
-    protected static double getSignalValueConstant(final double[] signal, final int pos, final double constantValue) {
-        if (pos >= 0 && pos < signal.length) {
-            return signal[pos];
-        } else {
-            return constantValue;
-        }
-    }
-
-    /**
      * Internal method to convolve signal using a repeat extension method.
      *
      * @param signal       signal to be convolved.
@@ -746,24 +794,6 @@ public class Convolver1D {
     }
 
     /**
-     * Internal method to determine signal value even when a position outside
-     * its boundaries is requested for repeat edge extension.
-     *
-     * @param signal signal to request a value for.
-     * @param pos    requested position.
-     * @return signal value assuming that signal is repeated indefinitely
-     * outside its boundaries.
-     */
-    protected static double getSignalValueRepeat(final double[] signal, final int pos) {
-        final var signalLength = signal.length;
-        var localPos = pos % signalLength;
-        if (localPos < 0) {
-            localPos += signalLength;
-        }
-        return signal[localPos];
-    }
-
-    /**
      * Internal method to convolve signal using a mirror extension method.
      *
      * @param signal       signal to be convolved.
@@ -804,44 +834,6 @@ public class Convolver1D {
         if (listener != null) {
             listener.onFinishConvolution();
         }
-    }
-
-    /**
-     * Internal method to determine signal value even when a position outside
-     * its boundaries is requested for mirror edge extension.
-     *
-     * @param signal signal to request a value for.
-     * @param pos    requested position.
-     * @return signal value when assuming that signal is mirrored outside its
-     * boundaries.
-     */
-    protected static double getSignalValueMirror(final double[] signal, final int pos) {
-        final var signalLength = signal.length;
-        var times = pos / signalLength;
-
-        var localPos = pos;
-        if (localPos < 0) {
-            times = Math.abs(times);
-            if (times == 0) {
-                times = 1;
-            }
-            localPos = 2 * signalLength * times + localPos;
-        }
-
-        times = localPos / signalLength;
-        final var reversed = times % 2 != 0;
-
-        localPos = localPos % signalLength;
-        if (localPos < 0) {
-            localPos += signalLength;
-        } else {
-            if (reversed) {
-                // reversed
-                localPos = signalLength - 1 - localPos;
-            }
-        }
-
-        return signal[localPos];
     }
 
     /**

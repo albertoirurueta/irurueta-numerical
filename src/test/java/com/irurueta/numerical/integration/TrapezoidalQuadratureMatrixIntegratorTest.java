@@ -22,32 +22,71 @@ import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link TrapezoidalQuadratureMatrixIntegrator}.
+ */
 class TrapezoidalQuadratureMatrixIntegratorTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_496_311_443L;
+
+    /**
+     * Min value used by the tests.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value used by the tests.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Min lambda used by the tests.
+     */
     private static final double MIN_LAMBDA = -1.0;
 
+    /**
+     * Max lambda used by the tests.
+     */
     private static final double MAX_LAMBDA = 1.0;
 
+    /**
+     * Absolute error 1 used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_1 = 1e-10;
 
+    /**
+     * Absolute error exponential used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_EXPONENTIAL = 1e-6;
 
+    /**
+     * Checks that {@code integrate} returns expected result when first degree polynomial.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenFirstDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         assertPolynomialIntegration();
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when exponential function.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     * @throws IntegrationException if integration fails.
+     */
     @Test
-    void integrate_whenExponential1_returnsExpectedResult() throws WrongSizeException, IntegrationException {
+    void integrate_whenExponentialFunction_returnsExpectedResult() throws WrongSizeException, IntegrationException {
 
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
         final var lambda = randomizer.nextDouble(MIN_LAMBDA, MAX_LAMBDA);
@@ -55,7 +94,7 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double t, Matrix result) {
+            public void evaluate(final double t, final Matrix result) {
                 result.setElementAtIndex(0, Math.exp(lambda * t));
             }
 
@@ -83,12 +122,17 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_EXPONENTIAL));
     }
 
+    /**
+     * Checks that {@code getIntegratorType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() throws WrongSizeException {
+    void getIntegratorType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -107,12 +151,17 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
         assertEquals(IntegratorType.QUADRATURE, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that {@code getQuadratureType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() throws WrongSizeException {
+    void getQuadratureType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -131,12 +180,18 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Asserts polynomial integration.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     private static void assertPolynomialIntegration() throws IntegrationException, WrongSizeException {
         final var polynomial = buildPolynomial();
         final var integrationPolynomial = polynomial.integrationAndReturnNew();
 
         // set integration interval
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -145,7 +200,7 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, polynomial.evaluate(point));
             }
 
@@ -168,11 +223,16 @@ class TrapezoidalQuadratureMatrixIntegratorTest {
         // check
         final var expectedResult = new Matrix(1, 1);
         expectedResult.setElementAtIndex(0, expected);
-        assertTrue(expectedResult.equals(integrationResult, TrapezoidalQuadratureMatrixIntegratorTest.ABSOLUTE_ERROR_1));
+        assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_1));
     }
 
+    /**
+     * Builds polynomial.
+     *
+     * @return build polynomial result.
+     */
     private static Polynomial buildPolynomial() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         return new Polynomial(-root, 1.0);
     }

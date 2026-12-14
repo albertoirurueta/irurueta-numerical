@@ -17,16 +17,43 @@ package com.irurueta.numerical.polynomials.estimators;
 
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 
 import static com.irurueta.numerical.polynomials.estimators.PolynomialRobustEstimator.DEFAULT_PROGRESS_DELTA;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener {
+/**
+ * Tests for {@link PolynomialRobustEstimator}.
+ */
+@ExtendWith(MockitoExtension.class)
+class PolynomialRobustEstimatorTest {
 
+    /**
+     * Expected minimum number of evaluations required to estimate a polynomial of degree 2.
+     */
+    private static final int EXPECTED_MIN_EVALUATIONS = 3;
+
+    /**
+     * Field listener.
+     */
+    @Mock
+    private PolynomialRobustEstimatorListener listener;
+
+    /**
+     * Checks the behaviour of create when no method: creates prosac estimators.
+     */
     @Test
-    void testCreate() {
+    void create_whenNoMethod_createsProsacEstimators() {
         // test empty creator
         var estimator = PolynomialRobustEstimator.create();
 
@@ -51,7 +78,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -92,13 +119,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvaluations));
 
         // test creator with listener
-        estimator = PolynomialRobustEstimator.create(this);
+        estimator = PolynomialRobustEstimator.create(listener);
 
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -116,7 +143,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(estimator.getEvaluations(), evaluations);
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -134,13 +161,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 wrongEvaluations));
 
         // test creator with degree and listener
-        estimator = PolynomialRobustEstimator.create(2, this);
+        estimator = PolynomialRobustEstimator.create(2, listener);
 
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -152,16 +179,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertEquals(RobustEstimatorMethod.PROSAC, estimator.getMethod());
 
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, this));
+        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, listener));
 
         // test creator with evaluations and listener
-        estimator = PolynomialRobustEstimator.create(evaluations, this);
+        estimator = PolynomialRobustEstimator.create(evaluations, listener);
 
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(estimator.getEvaluations(), evaluations);
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -174,16 +201,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvaluations,
-                this));
+                listener));
 
         // test creator with degree, evaluations and listener
-        estimator = PolynomialRobustEstimator.create(2, evaluations, this);
+        estimator = PolynomialRobustEstimator.create(2, evaluations, listener);
 
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -196,13 +223,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, evaluations,
-                this));
+                listener));
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(2, wrongEvaluations,
-                this));
+                listener));
     }
 
+    /**
+     * Checks the behaviour of create when ransac method: creates ransac estimators.
+     */
     @Test
-    void testCreteRANSAC() {
+    void create_whenRansacMethod_createsRansacEstimators() {
         // test creator with method
         var estimator = PolynomialRobustEstimator.create(RobustEstimatorMethod.RANSAC);
 
@@ -227,7 +257,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -270,13 +300,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.RANSAC));
 
         // test creator with listener and method
-        estimator = PolynomialRobustEstimator.create(this, RobustEstimatorMethod.RANSAC);
+        estimator = PolynomialRobustEstimator.create(listener, RobustEstimatorMethod.RANSAC);
 
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -294,7 +324,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -313,13 +343,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.RANSAC));
 
         // test creator with degree, listener and method
-        estimator = PolynomialRobustEstimator.create(2, this, RobustEstimatorMethod.RANSAC);
+        estimator = PolynomialRobustEstimator.create(2, listener, RobustEstimatorMethod.RANSAC);
 
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -331,17 +361,17 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertEquals(RobustEstimatorMethod.RANSAC, estimator.getMethod());
 
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, this,
+        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, listener,
                 RobustEstimatorMethod.RANSAC));
 
         // test creator with evaluations and listener
-        estimator = PolynomialRobustEstimator.create(evaluations, this, RobustEstimatorMethod.RANSAC);
+        estimator = PolynomialRobustEstimator.create(evaluations, listener, RobustEstimatorMethod.RANSAC);
 
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -353,17 +383,17 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertEquals(RobustEstimatorMethod.RANSAC, estimator.getMethod());
 
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvals, this,
+        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvals, listener,
                 RobustEstimatorMethod.RANSAC));
 
         // test creator with degree, evaluations, listener and method
-        estimator = PolynomialRobustEstimator.create(2, evaluations, this, RobustEstimatorMethod.RANSAC);
+        estimator = PolynomialRobustEstimator.create(2, evaluations, listener, RobustEstimatorMethod.RANSAC);
 
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -376,13 +406,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, evaluations,
-                this, RobustEstimatorMethod.RANSAC));
+                listener, RobustEstimatorMethod.RANSAC));
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(2, wrongEvals,
-                this, RobustEstimatorMethod.RANSAC));
+                listener, RobustEstimatorMethod.RANSAC));
     }
 
+    /**
+     * Checks the behaviour of create when lmeds method: creates lmeds estimators.
+     */
     @Test
-    void testCreateLMedS() {
+    void create_whenLmedsMethod_createsLmedsEstimators() {
         // test creator with method
         var estimator = PolynomialRobustEstimator.create(RobustEstimatorMethod.LMEDS);
 
@@ -407,7 +440,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -450,13 +483,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.LMEDS));
 
         // test creator with listener and method
-        estimator = PolynomialRobustEstimator.create(this, RobustEstimatorMethod.LMEDS);
+        estimator = PolynomialRobustEstimator.create(listener, RobustEstimatorMethod.LMEDS);
 
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -474,7 +507,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -493,13 +526,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.LMEDS));
 
         // test creator with degree, listener and method
-        estimator = PolynomialRobustEstimator.create(2, this, RobustEstimatorMethod.LMEDS);
+        estimator = PolynomialRobustEstimator.create(2, listener, RobustEstimatorMethod.LMEDS);
 
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -511,17 +544,17 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertEquals(RobustEstimatorMethod.LMEDS, estimator.getMethod());
 
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, this,
+        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, listener,
                 RobustEstimatorMethod.LMEDS));
 
         // test creator with evaluations and listener
-        estimator = PolynomialRobustEstimator.create(evaluations, this, RobustEstimatorMethod.LMEDS);
+        estimator = PolynomialRobustEstimator.create(evaluations, listener, RobustEstimatorMethod.LMEDS);
 
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -533,17 +566,17 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertEquals(RobustEstimatorMethod.LMEDS, estimator.getMethod());
 
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvals, this,
+        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvals, listener,
                 RobustEstimatorMethod.LMEDS));
 
         // test creator with degree, evaluations, listener and method
-        estimator = PolynomialRobustEstimator.create(2, evaluations, this, RobustEstimatorMethod.LMEDS);
+        estimator = PolynomialRobustEstimator.create(2, evaluations, listener, RobustEstimatorMethod.LMEDS);
 
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -556,13 +589,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, evaluations,
-                this, RobustEstimatorMethod.LMEDS));
+                listener, RobustEstimatorMethod.LMEDS));
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(2, wrongEvals,
-                this, RobustEstimatorMethod.LMEDS));
+                listener, RobustEstimatorMethod.LMEDS));
     }
 
+    /**
+     * Checks the behaviour of create when msac method: creates msac estimators.
+     */
     @Test
-    void testCreateMSAC() {
+    void create_whenMsacMethod_createsMsacEstimators() {
         // test creator with method
         var estimator = PolynomialRobustEstimator.create(RobustEstimatorMethod.MSAC);
 
@@ -587,7 +623,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -630,13 +666,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.MSAC));
 
         // test creator with listener and method
-        estimator = PolynomialRobustEstimator.create(this, RobustEstimatorMethod.MSAC);
+        estimator = PolynomialRobustEstimator.create(listener, RobustEstimatorMethod.MSAC);
 
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -654,7 +690,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertSame(estimator.getEvaluations(), evaluations);
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -673,13 +709,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.MSAC));
 
         // test creator with degree, listener and method
-        estimator = PolynomialRobustEstimator.create(2, this, RobustEstimatorMethod.MSAC);
+        estimator = PolynomialRobustEstimator.create(2, listener, RobustEstimatorMethod.MSAC);
 
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -691,17 +727,17 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertEquals(RobustEstimatorMethod.MSAC, estimator.getMethod());
 
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, this,
+        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, listener,
                 RobustEstimatorMethod.MSAC));
 
         // test creator with evaluations and listener
-        estimator = PolynomialRobustEstimator.create(evaluations, this, RobustEstimatorMethod.MSAC);
+        estimator = PolynomialRobustEstimator.create(evaluations, listener, RobustEstimatorMethod.MSAC);
 
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -714,16 +750,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvaluations,
-                this, RobustEstimatorMethod.MSAC));
+                listener, RobustEstimatorMethod.MSAC));
 
         // test creator with degree, evaluations, listener and method
-        estimator = PolynomialRobustEstimator.create(2, evaluations, this, RobustEstimatorMethod.MSAC);
+        estimator = PolynomialRobustEstimator.create(2, evaluations, listener, RobustEstimatorMethod.MSAC);
 
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -736,13 +772,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, evaluations,
-                this, RobustEstimatorMethod.MSAC));
+                listener, RobustEstimatorMethod.MSAC));
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(2, wrongEvaluations,
-                this, RobustEstimatorMethod.MSAC));
+                listener, RobustEstimatorMethod.MSAC));
     }
 
+    /**
+     * Checks the behaviour of create when prosac method: creates prosac estimators.
+     */
     @Test
-    void testCreatePROSAC() {
+    void create_whenProsacMethod_createsProsacEstimators() {
         // test empty creator
         var estimator = PolynomialRobustEstimator.create(RobustEstimatorMethod.PROSAC);
 
@@ -767,7 +806,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -810,13 +849,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.PROSAC));
 
         // test creator with listener
-        estimator = PolynomialRobustEstimator.create(this, RobustEstimatorMethod.PROSAC);
+        estimator = PolynomialRobustEstimator.create(listener, RobustEstimatorMethod.PROSAC);
 
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -834,7 +873,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(estimator.getEvaluations(), evaluations);
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -853,13 +892,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.PROSAC));
 
         // test creator with degree and listener
-        estimator = PolynomialRobustEstimator.create(2, this, RobustEstimatorMethod.PROSAC);
+        estimator = PolynomialRobustEstimator.create(2, listener, RobustEstimatorMethod.PROSAC);
 
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -871,17 +910,17 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertEquals(RobustEstimatorMethod.PROSAC, estimator.getMethod());
 
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, this,
+        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, listener,
                 RobustEstimatorMethod.PROSAC));
 
         // test creator with evaluations and listener
-        estimator = PolynomialRobustEstimator.create(evaluations, this, RobustEstimatorMethod.PROSAC);
+        estimator = PolynomialRobustEstimator.create(evaluations, listener, RobustEstimatorMethod.PROSAC);
 
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -894,16 +933,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvaluations,
-                this, RobustEstimatorMethod.PROSAC));
+                listener, RobustEstimatorMethod.PROSAC));
 
         // test creator with degree, evaluations and listener
-        estimator = PolynomialRobustEstimator.create(2, evaluations, this, RobustEstimatorMethod.PROSAC);
+        estimator = PolynomialRobustEstimator.create(2, evaluations, listener, RobustEstimatorMethod.PROSAC);
 
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -916,13 +955,16 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, evaluations,
-                this, RobustEstimatorMethod.PROSAC));
+                listener, RobustEstimatorMethod.PROSAC));
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(2, wrongEvaluations,
-                this, RobustEstimatorMethod.PROSAC));
+                listener, RobustEstimatorMethod.PROSAC));
     }
 
+    /**
+     * Checks the behaviour of create when promeds method: creates promeds estimators.
+     */
     @Test
-    void testCreatePROMedS() {
+    void create_whenPromedsMethod_createsPromedsEstimators() {
         // test empty creator
         var estimator = PolynomialRobustEstimator.create(RobustEstimatorMethod.PROMEDS);
 
@@ -947,7 +989,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -990,13 +1032,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.PROMEDS));
 
         // test creator with listener
-        estimator = PolynomialRobustEstimator.create(this, RobustEstimatorMethod.PROMEDS);
+        estimator = PolynomialRobustEstimator.create(listener, RobustEstimatorMethod.PROMEDS);
 
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -1014,7 +1056,7 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -1033,13 +1075,13 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
                 RobustEstimatorMethod.PROMEDS));
 
         // test creator with degree and listener
-        estimator = PolynomialRobustEstimator.create(2, this, RobustEstimatorMethod.PROMEDS);
+        estimator = PolynomialRobustEstimator.create(2, listener, RobustEstimatorMethod.PROMEDS);
 
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -1051,17 +1093,17 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
         assertEquals(RobustEstimatorMethod.PROMEDS, estimator.getMethod());
 
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, this,
+        assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, listener,
                 RobustEstimatorMethod.PROMEDS));
 
         // test creator with evaluations and listener
-        estimator = PolynomialRobustEstimator.create(evaluations, this, RobustEstimatorMethod.PROMEDS);
+        estimator = PolynomialRobustEstimator.create(evaluations, listener, RobustEstimatorMethod.PROMEDS);
 
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -1074,17 +1116,17 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(wrongEvaluations,
-                this, RobustEstimatorMethod.PROMEDS));
+                listener, RobustEstimatorMethod.PROMEDS));
 
         // test creator with degree, evaluations and listener
-        estimator = PolynomialRobustEstimator.create(2, evaluations, this,
+        estimator = PolynomialRobustEstimator.create(2, evaluations, listener,
                 RobustEstimatorMethod.PROMEDS);
 
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -1097,28 +1139,8 @@ class PolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(0, evaluations,
-                this, RobustEstimatorMethod.PROMEDS));
+                listener, RobustEstimatorMethod.PROMEDS));
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(2, wrongEvaluations,
-                this, RobustEstimatorMethod.PROMEDS));
-    }
-
-    @Override
-    public void onEstimateStart(final PolynomialRobustEstimator estimator) {
-        // no action needed
-    }
-
-    @Override
-    public void onEstimateEnd(final PolynomialRobustEstimator estimator) {
-        // no action needed
-    }
-
-    @Override
-    public void onEstimateNextIteration(final PolynomialRobustEstimator estimator, final int iteration) {
-        // no action needed
-    }
-
-    @Override
-    public void onEstimateProgressChange(final PolynomialRobustEstimator estimator, final float progress) {
-        // no action needed
+                listener, RobustEstimatorMethod.PROMEDS));
     }
 }

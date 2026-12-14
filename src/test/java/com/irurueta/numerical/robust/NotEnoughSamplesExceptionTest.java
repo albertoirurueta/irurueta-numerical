@@ -19,20 +19,53 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * Tests for {@link NotEnoughSamplesException}.
+ */
 class NotEnoughSamplesExceptionTest {
 
+    /**
+     * Message used to build exceptions.
+     */
+    private static final String MESSAGE = "message";
+
+    /**
+     * Checks that the empty constructor creates an exception.
+     */
     @Test
-    void testConstructor() {
-        var ex = new NotEnoughSamplesException();
-        assertNotNull(ex);
+    void constructor_whenEmpty_createsException() {
+        final var ex = new NotEnoughSamplesException();
 
-        ex = new NotEnoughSamplesException("message");
         assertNotNull(ex);
+    }
 
-        ex = new NotEnoughSamplesException(new Exception());
+    /**
+     * Checks that the constructor with a message creates an exception.
+     */
+    @Test
+    void constructor_whenMessage_createsException() {
+        final var ex = new NotEnoughSamplesException(MESSAGE);
+
         assertNotNull(ex);
+    }
 
-        ex = new NotEnoughSamplesException("message", new Exception());
+    /**
+     * Checks that the constructor with a cause creates an exception.
+     */
+    @Test
+    void constructor_whenCause_createsException() {
+        final var ex = new NotEnoughSamplesException(new Exception());
+
+        assertNotNull(ex);
+    }
+
+    /**
+     * Checks that the constructor with a message and a cause creates an exception.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsException() {
+        final var ex = new NotEnoughSamplesException(MESSAGE, new Exception());
+
         assertNotNull(ex);
     }
 }

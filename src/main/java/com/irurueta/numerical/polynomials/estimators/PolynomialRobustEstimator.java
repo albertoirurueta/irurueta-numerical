@@ -519,32 +519,6 @@ public abstract class PolynomialRobustEstimator {
     }
 
     /**
-     * Checks that this estimator is not locked because an estimation is being
-     * computed.
-     *
-     * @throws LockedException if this estimator is locked.
-     */
-    final void checkNotLocked() throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-    }
-
-    /**
-     * Checks that this estimator is not locked and is ready to start an
-     * estimation.
-     *
-     * @throws LockedException   if this estimator is locked.
-     * @throws NotReadyException if this estimator is not ready.
-     */
-    final void checkCanEstimate() throws LockedException, NotReadyException {
-        checkNotLocked();
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-    }
-
-    /**
      * Estimates polynomial.
      *
      * @return estimated polynomial.
@@ -976,6 +950,32 @@ public abstract class PolynomialRobustEstimator {
         final var den = Math.sqrt(a * a + b * b);
 
         return Math.abs(num / den);
+    }
+
+    /**
+     * Checks that this estimator is not locked because an estimation is being
+     * computed.
+     *
+     * @throws LockedException if this estimator is locked.
+     */
+    final void checkNotLocked() throws LockedException {
+        if (isLocked()) {
+            throw new LockedException();
+        }
+    }
+
+    /**
+     * Checks that this estimator is not locked and is ready to start an
+     * estimation.
+     *
+     * @throws LockedException   if this estimator is locked.
+     * @throws NotReadyException if this estimator is not ready.
+     */
+    final void checkCanEstimate() throws LockedException, NotReadyException {
+        checkNotLocked();
+        if (!isReady()) {
+            throw new NotReadyException();
+        }
     }
 
     /**

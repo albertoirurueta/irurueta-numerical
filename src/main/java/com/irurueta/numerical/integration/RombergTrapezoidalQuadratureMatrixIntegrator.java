@@ -64,6 +64,16 @@ public class RombergTrapezoidalQuadratureMatrixIntegrator extends RombergMatrixI
     }
 
     /**
+     * Gets type of quadrature.
+     *
+     * @return type of quadrature.
+     */
+    @Override
+    public QuadratureType getQuadratureType() {
+        return QuadratureType.TRAPEZOIDAL;
+    }
+
+    /**
      * Computes the next step size from the previous one.
      * Step sizes are reduced by a factor of four on each step, since
      * successive trapezoidal quadratures double their number of points.
@@ -74,15 +84,5 @@ public class RombergTrapezoidalQuadratureMatrixIntegrator extends RombergMatrixI
     @Override
     double nextStep(final double previousStep) {
         return IntegrationConstants.QUARTER * previousStep;
-    }
-
-    /**
-     * Gets type of quadrature.
-     *
-     * @return type of quadrature.
-     */
-    @Override
-    public QuadratureType getQuadratureType() {
-        return QuadratureType.TRAPEZOIDAL;
     }
 }

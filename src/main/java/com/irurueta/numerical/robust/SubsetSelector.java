@@ -95,6 +95,23 @@ public abstract class SubsetSelector {
     }
 
     /**
+     * Computes a random subset of indices within range of number of samples to
+     * be used on robust estimators.
+     *
+     * @param subsetSize subset size to be computed. This value must be smaller
+     *                   than total number of samples.
+     * @param result     array containing indices to be picked. Provided array must
+     *                   be at least of length subsetSize. The former subsetSize entries of the
+     *                   array will be modified by this method.
+     * @throws NotEnoughSamplesException  if subset size is greater than the
+     *                                    total number of samples.
+     * @throws InvalidSubsetSizeException if subset size is zero or if result
+     *                                    array does not have at least a length of subsetSize.
+     */
+    public abstract void computeRandomSubsets(int subsetSize, int[] result)
+            throws NotEnoughSamplesException, InvalidSubsetSizeException;
+
+    /**
      * Computes a random subset of indices within provided range of positions to
      * be used on robust estimators.
      * If subsets need to be computed repeatedly in a small span of time then it
@@ -130,30 +147,6 @@ public abstract class SubsetSelector {
     }
 
     /**
-     * Returns type of this subset selector.
-     *
-     * @return type of this subset selector.
-     */
-    public abstract SubsetSelectorType getType();
-
-    /**
-     * Computes a random subset of indices within range of number of samples to
-     * be used on robust estimators.
-     *
-     * @param subsetSize subset size to be computed. This value must be smaller
-     *                   than total number of samples.
-     * @param result     array containing indices to be picked. Provided array must
-     *                   be at least of length subsetSize. The former subsetSize entries of the
-     *                   array will be modified by this method.
-     * @throws NotEnoughSamplesException  if subset size is greater than the
-     *                                    total number of samples.
-     * @throws InvalidSubsetSizeException if subset size is zero or if result
-     *                                    array does not have at least a length of subsetSize.
-     */
-    public abstract void computeRandomSubsets(int subsetSize, int[] result)
-            throws NotEnoughSamplesException, InvalidSubsetSizeException;
-
-    /**
      * Computes a random subset of indices within provided range of positions to
      * be used on robust estimators.
      *
@@ -183,6 +176,13 @@ public abstract class SubsetSelector {
     public abstract void computeRandomSubsetsInRange(int minPos, int maxPos, int subsetSize,
             boolean pickLast, int[] result) throws NotEnoughSamplesException, InvalidSubsetSizeException,
             InvalidSubsetRangeException;
+
+    /**
+     * Returns type of this subset selector.
+     *
+     * @return type of this subset selector.
+     */
+    public abstract SubsetSelectorType getType();
 
     /**
      * Creates a new subset selector instance using provided total number of

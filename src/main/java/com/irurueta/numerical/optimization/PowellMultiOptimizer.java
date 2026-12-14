@@ -205,23 +205,6 @@ public class PowellMultiOptimizer extends LineMultiOptimizer {
     }
 
     /**
-     * Internal method to set tolerance or accuracy to be expected on estimated
-     * local minimum.
-     * This method does not check whether this instance is locked.
-     *
-     * @param newTolerance Tolerance or accuracy to be expected on estimated local
-     *                  minimum.
-     * @throws IllegalArgumentException Raised if provided tolerance is
-     *                                  negative.
-     */
-    private void internalSetTolerance(final double newTolerance) {
-        if (newTolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        tolerance = newTolerance;
-    }
-
-    /**
      * Sets tolerance or accuracy to be expected on estimated local minimum.
      *
      * @param tolerance Tolerance or accuracy to be expected on estimated local
@@ -270,7 +253,7 @@ public class PowellMultiOptimizer extends LineMultiOptimizer {
 
         // in case that set of directions have been directly provided, we check
         // for correctness
-        final int n = p.length;
+        final var n = p.length;
         if (ximat.getRows() != ximat.getColumns() || ximat.getRows() != n) {
             locked = false;
             throw new OptimizationException();
@@ -380,6 +363,23 @@ public class PowellMultiOptimizer extends LineMultiOptimizer {
     }
 
     /**
+     * Internal method to set tolerance or accuracy to be expected on estimated
+     * local minimum.
+     * This method does not check whether this instance is locked.
+     *
+     * @param newTolerance Tolerance or accuracy to be expected on estimated local
+     *                  minimum.
+     * @throws IllegalArgumentException Raised if provided tolerance is
+     *                                  negative.
+     */
+    private void internalSetTolerance(final double newTolerance) {
+        if (newTolerance < MIN_TOLERANCE) {
+            throw new IllegalArgumentException();
+        }
+        tolerance = newTolerance;
+    }
+
+    /**
      * Internal method to set start point and set of directions to start looking
      * for minimum.
      * This method does not check whether this instance is locked.
@@ -434,7 +434,7 @@ public class PowellMultiOptimizer extends LineMultiOptimizer {
      * @param x Value to be squared.
      * @return Squared value.
      */
-    private double sqr(double x) {
+    private double sqr(final double x) {
         return x * x;
     }
 }

@@ -289,9 +289,9 @@ public class ExponentialMatrixEstimator {
      */
     private static double normmax(final Matrix a) {
         var max = 0.0;
-        var buffer = a.getBuffer();
-        for (var v : buffer) {
-            var value = Math.abs(v);
+        final var buffer = a.getBuffer();
+        for (final var v : buffer) {
+            final var value = Math.abs(v);
             if (value > max) {
                 max = value;
             }

@@ -86,6 +86,9 @@ only); issue #50 brought it to 0 by moving shared code into package-private base
 `LevenbergMarquardtSolver`, `ConfidenceRobustEstimator`, `ProgressiveRobustEstimator`, `ConjugateGradientHelper`,
 `ToleranceBracketedSingleRootEstimator`, `FiniteDifferenceStep`) without any public API change. If duplication must stay
 literal (a Numerical Recipes port), wrap it in `// CPD-OFF` / `// CPD-ON` with a rationale comment; none are used today.
+Reordering members (public before private) can join two formerly separated duplicate runs; fix that with a shared
+package-private helper (as issue #57 did with `Fitter#prepareFit`, `LevenbergMarquardtSolver#hold(int, double[], double)`
+and `MultiOptimizer#requireAvailable`), not with `CPD-OFF`.
 
 ### SpotBugs baseline
 
@@ -104,6 +107,52 @@ and their listeners are single-threaded by contract (documented in their Javadoc
 for configuration state. Result: 0 unfiltered findings (still 0 after issue #50; the `REC_CATCH_EXCEPTION`/`DE_MIGHT_IGNORE` entry now targets
 `InnerPolynomialListener#estimatePreliminarSolutions`). No `@SuppressFBWarnings` annotations are used. Shared base classes
 added in #50 are likewise not checked for the project-wide-excluded types above, so review them by hand.
+
+### Test-source Checkstyle and Mockito (issue #57)
+
+- Surefire runs with `-javaagent:${org.mockito:mockito-core:jar} -Xshare:off` (the jar path comes from
+  `maven-dependency-plugin:properties` at `initialize`) so Mockito's inline mock maker is loaded explicitly on JDK 21.
+  `pom.xml` declares an empty `<argLine>` property so JaCoCo's `@{argLine}` keeps working. Mockito is
+  `mockito-core` + `mockito-junit-jupiter` 5.25.0, test scope.
+- `checkstyle-test.xml` checks `src/test/java` through the report-only execution `checkstyle-test` of
+  `maven-checkstyle-plugin`: `mvn checkstyle:checkstyle@checkstyle-test` (output `target/checkstyle-test-result.xml`).
+  It enforces member order, `FinalParameters`, Javadoc on every test type/method/field, no `System.out`/`%n`, no AssertJ,
+  the test-method name pattern `^[a-z][a-zA-Z0-9]*_when[A-Z][a-zA-Z0-9]*_[a-z][a-zA-Z0-9]*$` (via `MatchXpath`), and
+  `MagicNumber` (ignoring -1, 0, 1, 2). A `SuppressionXpathSingleFilter` exempts worked-example data: numbers inside
+  array initializers, constructor arguments, array subscripts, `setElementAt*`/`getElementAt*` positions and
+  arithmetic expressions.
+- `checkstyle.xml` also gained `FinalParameters` and `OverloadMethodsDeclarationOrder`.
+- Baselines measured on 2026-12-14 after issue #57 (version 1.8.0-SNAPSHOT): Checkstyle main 0, Checkstyle test 0
+  (3848 before), PMD 0, CPD 0, SpotBugs 0; 2295 tests; coverage 94.98% line / 87.32% branch with all tests seeded
+  (93.21% / 84.0% at issue #50). No `// CPD-OFF` regions are used.
+
+## Code conventions
+
+Full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`mandatory-rules.md`, `code-style.md`,
+`class-member-ordering.md`, `testing.md`, `javadoc.md`). Summary:
+
+- **Member order**: public, then protected, package-private and private; constants and fields first, then constructors,
+  then methods, nested types last; overloads contiguous. Checkstyle enforces `DeclarationOrder`,
+  `OverloadMethodsDeclarationOrder` and `InnerTypeLast`, but **not** the visibility order of methods, so keep it by hand.
+- **Type inference**: initialised locals are `final var` (type witnesses such as `new Foo<Bar>(...)` when needed;
+  non-reassigned `var` is `final`). Allowed exceptions: no initialiser, a `null` initialiser, a lambda/method-reference
+  target, and a numeric width that matters (`long`/`float`/`double` from `int` arithmetic).
+- **Parameters** are `final` (not on interface/abstract methods); old `switch` statements become `switch` expressions;
+  no `System.out`/`System.err`.
+- **Tests**: names are `method_whenCondition_expectedResult` (`constructor_...` for constructors), one behaviour per
+  test (no `testGetSetX`); every test class, method, field and constant has Javadoc. Sizes, counts, tolerances, seeds
+  and other expected values are named `private static final` constants; worked-example data (polynomial coefficients,
+  expected arrays, matrix fixtures, formula coefficients) stays literal. Exception assertions name the documented type:
+  when a Mockito `useConstructor` mock wraps it, assert `MockitoException` and check its root cause.
+- **Randomised tests are deterministic**: every `UniformRandomizer`/`GaussianRandomizer`/`Random` in tests is seeded
+  from the class's `private static final long SEED` (`new UniformRandomizer(new Random(SEED))`; a second stream uses
+  `SEED + 1`). Create it once per test method, before any loop, and pass it to helpers: re-creating a seeded
+  randomizer inside a loop or helper replays the same values. Results whose magnitude varies widely are compared with a
+  tolerance relative to the expected value, not a fixed absolute one.
+- **Mockito** for collaborators and callbacks (progress/iteration/start-end listeners). Function evaluators stay real
+  lambdas, method references or classes, since they define the mathematics. Abstract classes are tested through
+  `mock(X.class, withSettings().useConstructor(...).defaultAnswer(CALLS_REAL_METHODS))`.
+- **One `*Test` per public type** (interfaces excepted).
 
 ## Architecture
 

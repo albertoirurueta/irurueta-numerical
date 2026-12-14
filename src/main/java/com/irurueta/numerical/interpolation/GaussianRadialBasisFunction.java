@@ -49,7 +49,7 @@ public class GaussianRadialBasisFunction implements RadialBasisFunction {
      * @return result of evaluating RBF.
      */
     @Override
-    public double evaluate(double r) {
+    public double evaluate(final double r) {
         final var value = r / r0;
         return Math.exp(InterpolationConstants.MINUS_HALF * value * value);
     }

@@ -424,7 +424,8 @@ public class LMedSRobustEstimator<T> extends ConfidenceRobustEstimator<T> {
      */
     private static <T> void computeInliers(
             final T iterResult, final int subsetSize, final double inlierFactor, final double[] residualsTemp,
-            final LMedSRobustEstimatorListener<T> listener, final Sorter<Double> sorter, LMedSInliersData inliersData) {
+            final LMedSRobustEstimatorListener<T> listener, final Sorter<Double> sorter,
+            final LMedSInliersData inliersData) {
 
         final var residuals = inliersData.getResiduals();
         final var inliers = inliersData.getInliers();

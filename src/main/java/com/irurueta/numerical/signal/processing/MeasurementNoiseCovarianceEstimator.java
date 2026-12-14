@@ -134,7 +134,7 @@ public class MeasurementNoiseCovarianceEstimator {
         ArrayUtils.subtract(sample, sampleAverage, sampleNoMean);
 
         // update sample average
-        for (int i = 0; i < mp; i++) {
+        for (var i = 0; i < mp; i++) {
             sampleAverage[i] = (sampleAverage[i] * sampleCount + sample[i]) / nextCount;
         }
 

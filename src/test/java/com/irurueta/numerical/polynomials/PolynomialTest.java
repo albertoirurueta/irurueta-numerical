@@ -22,27 +22,105 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests for {@link Polynomial}.
+ */
 class PolynomialTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 7_326_626_317L;
+
+    /**
+     * Constant min length.
+     */
     private static final int MIN_LENGTH = 1;
+    /**
+     * Constant max length.
+     */
     private static final int MAX_LENGTH = 10;
 
+    /**
+     * Constant min random value.
+     */
     private static final double MIN_RANDOM_VALUE = -10.0;
+    /**
+     * Constant max random value.
+     */
     private static final double MAX_RANDOM_VALUE = 10.0;
 
+    /**
+     * Constant absolute error.
+     */
     private static final double ABSOLUTE_ERROR = 1e-8;
+    /**
+     * Constant large absolute error.
+     */
     private static final double LARGE_ABSOLUTE_ERROR = 1e-5;
+    /**
+     * Constant very large absolute error.
+     */
     private static final double VERY_LARGE_ABSOLUTE_ERROR = 1e-3;
 
+    /**
+     * Constant times.
+     */
     private static final int TIMES = 50;
 
+    /**
+     * Length of the polynomial parameters array used to replace existing parameters.
+     */
+    private static final int NEW_PARAMS_LENGTH = 3;
+
+    /**
+     * Expected number of roots of a polynomial of degree 3.
+     */
+    private static final int NUM_CUBIC_ROOTS = 3;
+
+    /**
+     * Expected number of roots of a polynomial of degree 4.
+     */
+    private static final int NUM_QUARTIC_ROOTS = 4;
+
+    /**
+     * Order of the derivative used to test n-th derivatives.
+     */
+    private static final int THIRD_DERIVATIVE_ORDER = 3;
+
+    /**
+     * Third order used to test integrals.
+     */
+    private static final int THIRD_ORDER = 3;
+
+    /**
+     * Fourth order used to test integrals.
+     */
+    private static final int FOURTH_ORDER = 4;
+
+    /**
+     * Expected number of extrema of the tested polynomial.
+     */
+    private static final int NUM_EXTREMA = 3;
+
+    /**
+     * Checks the behaviour of constructor when empty: sets default values.
+     *
+     * @throws NumericalException if an error occurs.
+     */
     @Test
-    void testConstructor() throws NumericalException {
+    void constructor_whenEmpty_setsDefaultValues() throws NumericalException {
         // test empty constructor
-        var p = new Polynomial();
+        final var p = new Polynomial();
 
         // check correctness
         assertArrayEquals(new double[1], p.getPolyParams(), 0.0);
@@ -54,9 +132,17 @@ class PolynomialTest {
         assertNull(p.getMinima(1.0));
         assertNull(p.getExtrema());
         assertNull(p.getExtrema(1.0));
+    }
 
+    /**
+     * Checks the behaviour of constructor when number of parameters: sets values.
+     *
+     * @throws NumericalException if an error occurs.
+     */
+    @Test
+    void constructor_whenNumberOfParameters_setsValues() throws NumericalException {
         // test constructor with number of parameters
-        p = new Polynomial(2);
+        final var p = new Polynomial(2);
 
         // check correctness
         assertArrayEquals(new double[2], p.getPolyParams(), 0.0);
@@ -68,13 +154,29 @@ class PolynomialTest {
         assertNull(p.getMinima(1.0));
         assertNull(p.getExtrema());
         assertNull(p.getExtrema(1.0));
+    }
 
+    /**
+     * Checks the behaviour of constructor when number of parameters are invalid: throws illegal argument exception.
+     *
+     * @throws NumericalException if an error occurs.
+     */
+    @Test
+    void constructor_whenNumberOfParametersAreInvalid_throwsIllegalArgumentException() throws NumericalException {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new Polynomial(0));
+    }
 
+    /**
+     * Checks the behaviour of constructor when array of polynomial parameters: sets values.
+     *
+     * @throws NumericalException if an error occurs.
+     */
+    @Test
+    void constructor_whenArrayOfPolynomialParameters_setsValues() throws NumericalException {
         // test constructor with array of polynomial parameters
         final var polyParams = new double[1];
-        p = new Polynomial(polyParams);
+        final var p = new Polynomial(polyParams);
 
         // check correctness
         assertSame(p.getPolyParams(), polyParams);
@@ -86,34 +188,67 @@ class PolynomialTest {
         assertNull(p.getMinima(1.0));
         assertNull(p.getExtrema());
         assertNull(p.getExtrema(1.0));
+    }
 
+    /**
+     * Checks the behaviour of constructor when array of polynomial parameters are invalid: throws illegal argument exception.
+     *
+     * @throws NumericalException if an error occurs.
+     */
+    @Test
+    void constructor_whenArrayOfPolynomialParametersAreInvalid_throwsIllegalArgumentException()
+            throws NumericalException {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new Polynomial(new double[0]));
     }
 
+    /**
+     * Checks the behaviour of get poly params when constructed with array: returns same array.
+     */
     @Test
-    void testGetSetPolyParams() {
+    void getPolyParams_whenConstructedWithArray_returnsSameArray() {
         final var polyParams = new double[2];
 
         final var p = new Polynomial(polyParams);
 
         // check correctness
         assertSame(p.getPolyParams(), polyParams);
+    }
+
+    /**
+     * Checks the behaviour of set poly params when valid value: updates value.
+     */
+    @Test
+    void setPolyParams_whenValidValue_updatesValue() {
+        final var polyParams = new double[2];
+        final var p = new Polynomial(polyParams);
 
         // set new value
-        final var polyParams2 = new double[3];
+        final var polyParams2 = new double[NEW_PARAMS_LENGTH];
         p.setPolyParams(polyParams2);
 
         // check correctness
         assertSame(polyParams2, p.getPolyParams());
+    }
+
+    /**
+     * Checks the behaviour of set poly params when empty array: throws illegal argument exception.
+     */
+    @Test
+    void setPolyParams_whenEmptyArray_throwsIllegalArgumentException() {
+        final var polyParams = new double[2];
+        final var p = new Polynomial(polyParams);
 
         // Force IllegalArgumentException
         final var wrong = new double[0];
         assertThrows(IllegalArgumentException.class, () -> p.setPolyParams(wrong));
     }
 
+    /**
+     * Checks the behaviour of get degree when poly params change: returns highest non zero degree.
+     */
     @Test
-    void testGetDegree() {
+    void getDegree_whenPolyParamsChange_returnsHighestNonZeroDegree() {
         final var p = new Polynomial(1.0);
         assertEquals(0, p.getDegree());
 
@@ -133,8 +268,11 @@ class PolynomialTest {
         assertEquals(2, p.getDegree());
     }
 
+    /**
+     * Checks the behaviour of add when result provided: stores sum in result.
+     */
     @Test
-    void testAddWithResult() {
+    void add_whenResultProvided_storesSumInResult() {
         // test equal length
         var p1 = new Polynomial(1.0, 2.0);
         var p2 = new Polynomial(3.0, 4.0);
@@ -166,8 +304,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 6.0, 5.0}, p3.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of add when other provided: updates in place.
+     */
     @Test
-    void testAdd() {
+    void add_whenOtherProvided_updatesInPlace() {
         // test equal length
         var p1 = new Polynomial(1.0, 2.0);
         var p2 = new Polynomial(3.0, 4.0);
@@ -196,8 +337,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 6.0, 5.0}, p1.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of add and return new when other provided: returns new sum.
+     */
     @Test
-    void testAddAndReturnNew() {
+    void addAndReturnNew_whenOtherProvided_returnsNewSum() {
         // test equal length
         var p1 = new Polynomial(1.0, 2.0);
         var p2 = new Polynomial(3.0, 4.0);
@@ -226,8 +370,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 6.0, 5.0}, p3.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of subtract when result provided: stores difference in result.
+     */
     @Test
-    void testSubtractWithResult() {
+    void subtract_whenResultProvided_storesDifferenceInResult() {
         // test equal length
         var p1 = new Polynomial(1.0, 2.0);
         var p2 = new Polynomial(3.0, 4.0);
@@ -259,8 +406,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{-2.0, -2.0, -5.0}, p3.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of subtract when other provided: updates in place.
+     */
     @Test
-    void testSubtract() {
+    void subtract_whenOtherProvided_updatesInPlace() {
         // test equal length
         var p1 = new Polynomial(1.0, 2.0);
         var p2 = new Polynomial(3.0, 4.0);
@@ -289,8 +439,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{-2.0, -2.0, -5.0}, p1.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of subtract and return new when other provided: returns new difference.
+     */
     @Test
-    void testSubtractAndReturnNew() {
+    void subtractAndReturnNew_whenOtherProvided_returnsNewDifference() {
         // test equal length
         var p1 = new Polynomial(1.0, 2.0);
         var p2 = new Polynomial(3.0, 4.0);
@@ -319,8 +472,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{-2.0, -2.0, -5.0}, p3.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of multiply when result provided: stores product in result.
+     */
     @Test
-    void testMultiplyWithResult() {
+    void multiply_whenResultProvided_storesProductInResult() {
         // (x + 1) * (x - 1) = x^2 - 1 --> (1,1)*(-1,1) = (-1, 0, 1)
         var p1 = new Polynomial(1.0, 1.0);
         var p2 = new Polynomial(-1.0, 1.0);
@@ -409,8 +565,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0}, p3.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of multiply when other provided: updates in place.
+     */
     @Test
-    void testMultiply() {
+    void multiply_whenOtherProvided_updatesInPlace() {
         // (x + 1) * (x - 1) = x^2 - 1 --> (1,1)*(-1,1) = (-1, 0, 1)
         var p1 = new Polynomial(1.0, 1.0);
         var p2 = new Polynomial(-1.0, 1.0);
@@ -491,8 +650,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0}, p1.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of multiply and return new when other provided: returns new product.
+     */
     @Test
-    void testMultiplyAndReturnNew() {
+    void multiplyAndReturnNew_whenOtherProvided_returnsNewProduct() {
         // (x + 1) * (x - 1) = x^2 - 1 --> (1,1)*(-1,1) = (-1, 0, 1)
         var p1 = new Polynomial(1.0, 1.0);
         var p2 = new Polynomial(-1.0, 1.0);
@@ -574,9 +736,12 @@ class PolynomialTest {
                 p3.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of multiply by scalar when result provided: stores product in result.
+     */
     @Test
-    void testMultiplyByScalarWithResult() {
-        final var randomizer = new UniformRandomizer();
+    void multiplyByScalar_whenResultProvided_storesProductInResult() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
@@ -597,9 +762,12 @@ class PolynomialTest {
         assertArrayEquals(result, p2.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of multiply by scalar when scalar provided: updates in place.
+     */
     @Test
-    void testMultiplyByScalar() {
-        final var randomizer = new UniformRandomizer();
+    void multiplyByScalar_whenScalarProvided_updatesInPlace() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
@@ -618,9 +786,12 @@ class PolynomialTest {
         assertArrayEquals(result, p1.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of multiply by scalar and return new when scalar provided: returns new product.
+     */
     @Test
-    void testMultiplyByScalarAndReturnNew() {
-        final var randomizer = new UniformRandomizer();
+    void multiplyByScalarAndReturnNew_whenScalarProvided_returnsNewProduct() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
@@ -639,10 +810,15 @@ class PolynomialTest {
         assertArrayEquals(result, p2.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of get roots when polynomials of several degrees: returns expected roots.
+     *
+     * @throws NumericalException if an error occurs.
+     */
     @Test
-    void testGetRoots() throws NumericalException {
+    void getRoots_whenPolynomialsOfSeveralDegrees_returnsExpectedRoots() throws NumericalException {
         var numValid = 0;
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // test degree 0
@@ -692,7 +868,7 @@ class PolynomialTest {
             roots = p.getRoots();
 
             // check correctness
-            assertEquals(3, roots.length);
+            assertEquals(NUM_CUBIC_ROOTS, roots.length);
             assertTrue(Math.abs(roots[0].getReal() - root1) <= ABSOLUTE_ERROR
                     || Math.abs(roots[0].getReal() - root2) <= ABSOLUTE_ERROR
                     || Math.abs(roots[0].getReal() - root3) <= ABSOLUTE_ERROR);
@@ -717,7 +893,7 @@ class PolynomialTest {
             roots = p.getRoots();
 
             // check correctness
-            assertEquals(4, roots.length);
+            assertEquals(NUM_QUARTIC_ROOTS, roots.length);
             final var cond1 = Math.abs(roots[0].getReal() - root1) <= LARGE_ABSOLUTE_ERROR
                     || Math.abs(roots[0].getReal() - root2) <= LARGE_ABSOLUTE_ERROR
                     || Math.abs(roots[0].getReal() - root3) <= LARGE_ABSOLUTE_ERROR
@@ -766,9 +942,12 @@ class PolynomialTest {
         assertTrue(numValid > 0);
     }
 
+    /**
+     * Checks the behaviour of evaluate when random polynomial: returns expected value.
+     */
     @Test
-    void testEvaluate() {
-        final var randomizer = new UniformRandomizer();
+    void evaluate_whenRandomPolynomial_returnsExpectedValue() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -806,8 +985,11 @@ class PolynomialTest {
                 + 2 * x * x + 4 * x + 4, p.evaluate(x), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of derivative when result provided: stores derivative in result.
+     */
     @Test
-    void testDerivativeWithResult() {
+    void derivative_whenResultProvided_storesDerivativeInResult() {
         // 5 --> 0
         var p = new Polynomial(5.0);
         var d = new Polynomial();
@@ -878,8 +1060,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 4.0, 33.0, 4.0, 20.0, 12.0}, d.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of derivative when called: updates in place.
+     */
     @Test
-    void testDerivative() {
+    void derivative_whenCalled_updatesInPlace() {
         // 5 --> 0
         var p = new Polynomial(5.0);
         p.derivative();
@@ -947,8 +1132,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 4.0, 33.0, 4.0, 20.0, 12.0}, p.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of derivative and return new when called: returns new derivative.
+     */
     @Test
-    void testDerivativeAndReturnNew() {
+    void derivativeAndReturnNew_whenCalled_returnsNewDerivative() {
         // 5 --> 0
         var p = new Polynomial(5.0);
         var d = p.derivativeAndReturnNew();
@@ -1016,9 +1204,12 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 4.0, 33.0, 4.0, 20.0, 12.0}, d.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of evaluate derivative when random polynomial: returns expected value.
+     */
     @Test
-    void testEvaluateDerivative() {
-        final var randomizer = new UniformRandomizer();
+    void evaluateDerivative_whenRandomPolynomial_returnsExpectedValue() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -1054,8 +1245,11 @@ class PolynomialTest {
         assertEquals(p.derivativeAndReturnNew().evaluate(x), p.evaluateDerivative(x), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of second derivative when result provided: stores derivative in result.
+     */
     @Test
-    void testSecondDerivativeWithResult() {
+    void secondDerivative_whenResultProvided_storesDerivativeInResult() {
         final var dd = new Polynomial();
 
         // x^2 - 1
@@ -1107,8 +1301,11 @@ class PolynomialTest {
         assertArrayEquals(d.derivativeAndReturnNew().getPolyParams(), dd.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of second derivative when called: updates in place.
+     */
     @Test
-    void testSecondDerivative() {
+    void secondDerivative_whenCalled_updatesInPlace() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         var d = p.derivativeAndReturnNew();
@@ -1158,8 +1355,11 @@ class PolynomialTest {
         assertArrayEquals(d.derivativeAndReturnNew().getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of second derivative and return new when called: returns new derivative.
+     */
     @Test
-    void testSecondDerivativeAndReturnNew() {
+    void secondDerivativeAndReturnNew_whenCalled_returnsNewDerivative() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         var d = p.derivativeAndReturnNew();
@@ -1209,9 +1409,12 @@ class PolynomialTest {
         assertArrayEquals(d.derivativeAndReturnNew().getPolyParams(), dd.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of evaluate second derivative when random polynomial: returns expected value.
+     */
     @Test
-    void testEvaluateSecondDerivative() {
-        final var randomizer = new UniformRandomizer();
+    void evaluateSecondDerivative_whenRandomPolynomial_returnsExpectedValue() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -1247,8 +1450,11 @@ class PolynomialTest {
         assertEquals(p.secondDerivativeAndReturnNew().evaluate(x), p.evaluateSecondDerivative(x), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth derivative when result provided: stores derivative in result.
+     */
     @Test
-    void testNthDerivativeWithResult() {
+    void nthDerivative_whenResultProvided_storesDerivativeInResult() {
         // test first order derivatives
 
         // 5
@@ -1405,7 +1611,7 @@ class PolynomialTest {
         p = new Polynomial(5.0);
         var ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
         final var ddd2 = new Polynomial();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1413,7 +1619,7 @@ class PolynomialTest {
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1421,7 +1627,7 @@ class PolynomialTest {
         // x^2 - 2*x + 1
         p = new Polynomial(1.0, -2.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1429,7 +1635,7 @@ class PolynomialTest {
         // 2*x + 2
         p = new Polynomial(2.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1437,7 +1643,7 @@ class PolynomialTest {
         // x^2 + 5*x + 6
         p = new Polynomial(6.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1445,7 +1651,7 @@ class PolynomialTest {
         // 4*x^3 + 8*x^2 - 19*x - 21
         p = new Polynomial(-21.0, -19.0, 8.0, 4.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1453,7 +1659,7 @@ class PolynomialTest {
         // x^4 + 5*x^3 + 10*x^2 - 9*x - 34
         p = new Polynomial(-34.0, -9.0, 10.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1461,7 +1667,7 @@ class PolynomialTest {
         // 6*x^4 - 6*x^3 - 47*x^2 + 83*x - 35
         p = new Polynomial(-35.0, 83.0, -47.0, -6.0, 6.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1469,7 +1675,7 @@ class PolynomialTest {
         // 2*x^6 + 4*x^5 + x^4 + 11*x^3 + 2*x^2 + 4*x + 4
         p = new Polynomial(4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1479,8 +1685,11 @@ class PolynomialTest {
         assertThrows(IllegalArgumentException.class, () -> p2.nthDerivative(0, ddd2));
     }
 
+    /**
+     * Checks the behaviour of nth derivative when order provided: updates in place.
+     */
     @Test
-    void testNthDerivative() {
+    void nthDerivative_whenOrderProvided_updatesInPlace() {
         // test first order derivatives
 
         // 5
@@ -1634,7 +1843,7 @@ class PolynomialTest {
         // 5
         p = new Polynomial(5.0);
         var ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1642,7 +1851,7 @@ class PolynomialTest {
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1650,7 +1859,7 @@ class PolynomialTest {
         // x^2 - 2*x + 1
         p = new Polynomial(1.0, -2.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1658,7 +1867,7 @@ class PolynomialTest {
         // 2*x + 2
         p = new Polynomial(2.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1666,7 +1875,7 @@ class PolynomialTest {
         // x^2 + 5*x + 6
         p = new Polynomial(6.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1674,7 +1883,7 @@ class PolynomialTest {
         // 4*x^3 + 8*x^2 - 19*x - 21
         p = new Polynomial(-21.0, -19.0, 8.0, 4.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1682,7 +1891,7 @@ class PolynomialTest {
         // x^4 + 5*x^3 + 10*x^2 - 9*x - 34
         p = new Polynomial(-34.0, -9.0, 10.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1690,7 +1899,7 @@ class PolynomialTest {
         // 6*x^4 - 6*x^3 - 47*x^2 + 83*x - 35
         p = new Polynomial(-35.0, 83.0, -47.0, -6.0, 6.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1698,7 +1907,7 @@ class PolynomialTest {
         // 2*x^6 + 4*x^5 + x^4 + 11*x^3 + 2*x^2 + 4*x + 4
         p = new Polynomial(4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1708,8 +1917,11 @@ class PolynomialTest {
         assertThrows(IllegalArgumentException.class, () -> p2.nthDerivative(0));
     }
 
+    /**
+     * Checks the behaviour of nth derivative and return new when order provided: returns new derivative.
+     */
     @Test
-    void testNthDerivativeAndReturnNew() {
+    void nthDerivativeAndReturnNew_whenOrderProvided_returnsNewDerivative() {
         // test first order derivatives
 
         // 5
@@ -1863,7 +2075,7 @@ class PolynomialTest {
         // 5
         p = new Polynomial(5.0);
         var ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        var ddd2 = p.nthDerivativeAndReturnNew(3);
+        var ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1871,7 +2083,7 @@ class PolynomialTest {
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1879,7 +2091,7 @@ class PolynomialTest {
         // x^2 - 2*x + 1
         p = new Polynomial(1.0, -2.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1887,7 +2099,7 @@ class PolynomialTest {
         // 2*x + 2
         p = new Polynomial(2.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1895,7 +2107,7 @@ class PolynomialTest {
         // x^2 + 5*x + 6
         p = new Polynomial(6.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1903,7 +2115,7 @@ class PolynomialTest {
         // 4*x^3 + 8*x^2 - 19*x - 21
         p = new Polynomial(-21.0, -19.0, 8.0, 4.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1911,7 +2123,7 @@ class PolynomialTest {
         // x^4 + 5*x^3 + 10*x^2 - 9*x - 34
         p = new Polynomial(-34.0, -9.0, 10.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1919,7 +2131,7 @@ class PolynomialTest {
         // 6*x^4 - 6*x^3 - 47*x^2 + 83*x - 35 
         p = new Polynomial(-35.0, 83.0, -47.0, -6.0, 6.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1927,7 +2139,7 @@ class PolynomialTest {
         // 2*x^6 + 4*x^5 + x^4 + 11*x^3 + 2*x^2 + 4*x + 4
         p = new Polynomial(4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1937,9 +2149,12 @@ class PolynomialTest {
         assertThrows(IllegalArgumentException.class, () -> p2.nthDerivativeAndReturnNew(0));
     }
 
+    /**
+     * Checks the behaviour of evaluate nth derivative when random polynomial: returns expected value.
+     */
     @Test
-    void testEvaluateNthDerivative() {
-        final var randomizer = new UniformRandomizer();
+    void evaluateNthDerivative_whenRandomPolynomial_returnsExpectedValue() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // test first order derivatives
@@ -2022,53 +2237,56 @@ class PolynomialTest {
 
         // 5
         p = new Polynomial(5.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // x^2 - 2*x + 1
         p = new Polynomial(1.0, -2.0, 1.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // 2*x + 2
         p = new Polynomial(2.0, 2.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // x^2 + 5*x + 6
         p = new Polynomial(6.0, 5.0, 1.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // 4*x^3 + 8*x^2 - 19*x - 21
         p = new Polynomial(-21.0, -19.0, 8.0, 4.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // x^4 + 5*x^3 + 10*x^2 - 9*x - 34
         p = new Polynomial(-34.0, -9.0, 10.0, 5.0, 1.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // 6*x^4 - 6*x^3 - 47*x^2 + 83*x - 35
         p = new Polynomial(-35.0, 83.0, -47.0, -6.0, 6.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // 2*x^6 + 4*x^5 + x^4 + 11*x^3 + 2*x^2 + 4*x + 4
         p = new Polynomial(4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of integration when result and constant provided: stores integral in result.
+     */
     @Test
-    void testIntegrationWithResultAndConstant() {
-        final var randomizer = new UniformRandomizer();
+    void integration_whenResultAndConstantProvided_storesIntegralInResult() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var constant = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var i = new Polynomial();
@@ -2122,8 +2340,11 @@ class PolynomialTest {
         assertArrayEquals(p.getPolyParams(), id.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of integration when result provided: stores integral in result.
+     */
     @Test
-    void testIntegrationWithResult() {
+    void integration_whenResultProvided_storesIntegralInResult() {
 
         final var i = new Polynomial();
 
@@ -2176,9 +2397,12 @@ class PolynomialTest {
         assertArrayEquals(p.getPolyParams(), id.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of integration when constant provided: updates in place.
+     */
     @Test
-    void testIntegrationWithConstant() {
-        final var randomizer = new UniformRandomizer();
+    void integration_whenConstantProvided_updatesInPlace() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var constant = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -2230,8 +2454,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0}, d.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of integration when called: updates in place.
+     */
     @Test
-    void testIntegration() {
+    void integration_whenCalled_updatesInPlace() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         p.integration();
@@ -2281,9 +2508,12 @@ class PolynomialTest {
         assertArrayEquals(new double[]{4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0}, d.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of integration and return new when constant provided: returns new integral.
+     */
     @Test
-    void testIntegrationAndReturnNewWithConstant() {
-        final var randomizer = new UniformRandomizer();
+    void integrationAndReturnNew_whenConstantProvided_returnsNewIntegral() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final double constant = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         // x^2 - 1
@@ -2335,8 +2565,11 @@ class PolynomialTest {
         assertArrayEquals(p.getPolyParams(), id.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of integration and return new when called: returns new integral.
+     */
     @Test
-    void testIntegrationAndReturnNew() {
+    void integrationAndReturnNew_whenCalled_returnsNewIntegral() {
 
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
@@ -2387,9 +2620,12 @@ class PolynomialTest {
         assertArrayEquals(p.getPolyParams(), id.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of integrate interval when interval provided: returns expected integral.
+     */
     @Test
-    void testIntegrateInterval() {
-        final var randomizer = new UniformRandomizer();
+    void integrateInterval_whenIntervalProvided_returnsExpectedIntegral() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(startX, startX + MAX_RANDOM_VALUE);
 
@@ -2434,9 +2670,12 @@ class PolynomialTest {
         assertEquals(i.evaluate(endX) - i.evaluate(startX), p.integrateInterval(startX, endX), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth integration when result and constants provided: stores integral in result.
+     */
     @Test
-    void testNthIntegrationWithResultAndConstant() {
-        final var randomizer = new UniformRandomizer();
+    void nthIntegration_whenResultAndConstantsProvided_storesIntegralInResult() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         // test 1st order
         var order = 1;
@@ -2550,7 +2789,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -2613,7 +2852,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -2676,8 +2915,11 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth integration when result provided: stores integral in result.
+     */
     @Test
-    void testNthIntegrationWithResult() {
+    void nthIntegration_whenResultProvided_storesIntegralInResult() {
         // test 1st order
         var order = 1;
 
@@ -2785,7 +3027,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
 
         i2 = new Polynomial();
 
@@ -2838,7 +3080,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
 
         i2 = new Polynomial();
 
@@ -2891,9 +3133,12 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth integration when constants provided: updates in place.
+     */
     @Test
-    void testNthIntegrationWithConstant() {
-        final var randomizer = new UniformRandomizer();
+    void nthIntegration_whenConstantsProvided_updatesInPlace() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         // test 1st order
         var order = 1;
@@ -3002,7 +3247,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3063,7 +3308,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3124,8 +3369,11 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth integration when order provided: updates in place.
+     */
     @Test
-    void testNthIntegration() {
+    void nthIntegration_whenOrderProvided_updatesInPlace() {
         // test 1st order
         var order = 1;
 
@@ -3229,7 +3477,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -3280,7 +3528,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -3331,9 +3579,12 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth integration and return new when constants provided: returns new integral.
+     */
     @Test
-    void testNthIntegrationAndReturnNewWithConstant() {
-        final var randomizer = new UniformRandomizer();
+    void nthIntegrationAndReturnNew_whenConstantsProvided_returnsNewIntegral() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         // test 1st order
         var order = 1;
@@ -3442,7 +3693,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3503,7 +3754,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3564,8 +3815,11 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth integration and return new when order provided: returns new integral.
+     */
     @Test
-    void testNthIntegrationAndReturnNew() {
+    void nthIntegrationAndReturnNew_whenOrderProvided_returnsNewIntegral() {
         // test 1st order
         var order = 1;
 
@@ -3669,7 +3923,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -3720,7 +3974,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -3771,9 +4025,12 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth order integrate interval when constants provided: returns expected integral.
+     */
     @Test
-    void testNthOrderIntegrateIntervalWithConstants() {
-        final var randomizer = new UniformRandomizer();
+    void nthOrderIntegrateInterval_whenConstantsProvided_returnsExpectedIntegral() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(startX, startX + MAX_RANDOM_VALUE);
 
@@ -3884,7 +4141,7 @@ class PolynomialTest {
                 p.nthOrderIntegrateInterval(startX, endX, order, constants), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3937,7 +4194,7 @@ class PolynomialTest {
                 p.nthOrderIntegrateInterval(startX, endX, order, constants), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3990,9 +4247,12 @@ class PolynomialTest {
                 p.nthOrderIntegrateInterval(startX, endX, order, constants), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of nth order integrate interval when order provided: returns expected integral.
+     */
     @Test
-    void testNthOrderIntegrateInterval() {
-        final var randomizer = new UniformRandomizer();
+    void nthOrderIntegrateInterval_whenOrderProvided_returnsExpectedIntegral() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var startX = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var endX = randomizer.nextDouble(startX, startX + MAX_RANDOM_VALUE);
 
@@ -4099,7 +4359,7 @@ class PolynomialTest {
                 ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -4150,7 +4410,7 @@ class PolynomialTest {
                 ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -4201,14 +4461,17 @@ class PolynomialTest {
                 ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of trim when result provided: stores trimmed in result.
+     */
     @Test
-    void testTrim() {
+    void trim_whenResultProvided_storesTrimmedInResult() {
         final var p = new Polynomial(1.0, 2.0, 0.0);
 
         assertArrayEquals(new double[]{1.0, 2.0, 0.0}, p.getPolyParams(), 0.0);
 
         // trim
-        var result = new Polynomial();
+        final var result = new Polynomial();
         p.trim(result);
 
         // check
@@ -4219,12 +4482,28 @@ class PolynomialTest {
 
         // check
         assertArrayEquals(new double[]{1.0, 2.0}, result.getPolyParams(), 0.0);
+    }
+
+    /**
+     * Checks the behaviour of trim and return new when called: returns new trimmed polynomial.
+     */
+    @Test
+    void trimAndReturnNew_whenCalled_returnsNewTrimmedPolynomial() {
+        final var p = new Polynomial(1.0, 2.0, 0.0);
 
         // trim and return new
-        result = p.trimAndReturnNew();
+        final var result = p.trimAndReturnNew();
 
         // check
         assertArrayEquals(new double[]{1.0, 2.0}, result.getPolyParams(), 0.0);
+    }
+
+    /**
+     * Checks the behaviour of trim when called: updates in place.
+     */
+    @Test
+    void trim_whenCalled_updatesInPlace() {
+        final var p = new Polynomial(1.0, 2.0, 0.0);
 
         // trim this instance
         p.trim();
@@ -4233,8 +4512,11 @@ class PolynomialTest {
         assertArrayEquals(new double[]{1.0, 2.0}, p.getPolyParams(), 0.0);
     }
 
+    /**
+     * Checks the behaviour of normalize when result provided: stores normalized in result.
+     */
     @Test
-    void testNormalizeWithResult() {
+    void normalize_whenResultProvided_storesNormalizedInResult() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         final var result = new Polynomial();
@@ -4301,8 +4583,11 @@ class PolynomialTest {
                 result.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of normalize when called: updates in place.
+     */
     @Test
-    void testNormalize() {
+    void normalize_whenCalled_updatesInPlace() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         p.normalize();
@@ -4368,8 +4653,11 @@ class PolynomialTest {
                 p.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of normalize and return new when called: returns new normalized.
+     */
     @Test
-    void testNormalizeAndReturnNew() {
+    void normalizeAndReturnNew_whenCalled_returnsNewNormalized() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         var result = p.normalizeAndReturnNew();
@@ -4435,8 +4723,11 @@ class PolynomialTest {
                 result.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of normalize highest degree term when result provided: stores normalized in result.
+     */
     @Test
-    void testNormalizeHighestDegreeTermWithResult() {
+    void normalizeHighestDegreeTerm_whenResultProvided_storesNormalizedInResult() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         var result = new Polynomial();
@@ -4505,8 +4796,11 @@ class PolynomialTest {
                 ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of normalize highest degree term when called: updates in place.
+     */
     @Test
-    void testNormalizeHighestDegreeTerm() {
+    void normalizeHighestDegreeTerm_whenCalled_updatesInPlace() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         p.normalizeHighestDegreeTerm();
@@ -4573,8 +4867,11 @@ class PolynomialTest {
                 new double[]{4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0}, 1.0 / 2.0), p.getPolyParams(), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of normalize highest degree term and return new when called: returns new normalized.
+     */
     @Test
-    void testNormalizeHighestDegreeTermAndReturnNew() {
+    void normalizeHighestDegreeTermAndReturnNew_whenCalled_returnsNewNormalized() {
         // x^2 - 1
         var p = new Polynomial(-1.0, 0.0, 1.0);
         var result = p.normalizeHighestDegreeTermAndReturnNew();
@@ -4643,9 +4940,14 @@ class PolynomialTest {
                 ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks the behaviour of get maxima when no threshold: returns expected maxima.
+     *
+     * @throws NumericalException if an error occurs.
+     */
     @Test
-    void testGetMaxima() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+    void getMaxima_whenNoThreshold_returnsExpectedMaxima() throws NumericalException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -4693,9 +4995,14 @@ class PolynomialTest {
         }
     }
 
+    /**
+     * Checks the behaviour of get maxima when threshold provided: returns expected maxima.
+     *
+     * @throws NumericalException if an error occurs.
+     */
     @Test
-    void testGetMaximaWithThreshold() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+    void getMaxima_whenThresholdProvided_returnsExpectedMaxima() throws NumericalException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -4747,9 +5054,14 @@ class PolynomialTest {
         }
     }
 
+    /**
+     * Checks the behaviour of get minima when no threshold: returns expected minima.
+     *
+     * @throws NumericalException if an error occurs.
+     */
     @Test
-    void testGetMinima() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+    void getMinima_whenNoThreshold_returnsExpectedMinima() throws NumericalException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -4797,9 +5109,14 @@ class PolynomialTest {
         }
     }
 
+    /**
+     * Checks the behaviour of get minima when threshold provided: returns expected minima.
+     *
+     * @throws NumericalException if an error occurs.
+     */
     @Test
-    void testGetMinimaWithThreshold() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+    void getMinima_whenThresholdProvided_returnsExpectedMinima() throws NumericalException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -4847,9 +5164,14 @@ class PolynomialTest {
         }
     }
 
+    /**
+     * Checks the behaviour of get extrema when no threshold: returns expected extrema.
+     *
+     * @throws NumericalException if an error occurs.
+     */
     @Test
-    void testGetExtrema() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+    void getExtrema_whenNoThreshold_returnsExpectedExtrema() throws NumericalException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -4878,16 +5200,21 @@ class PolynomialTest {
             p = p1.multiplyAndReturnNew(p2).multiplyAndReturnNew(p3).multiplyAndReturnNew(p4);
 
             extrema = p.getExtrema();
-            assertEquals(3, extrema.length);
+            assertEquals(NUM_EXTREMA, extrema.length);
             assertTrue(extrema[0] >= root1 && extrema[0] <= root2);
             assertTrue(extrema[1] >= root2 && extrema[1] <= root3);
             assertTrue(extrema[2] >= root3 && extrema[2] <= root4);
         }
     }
 
+    /**
+     * Checks the behaviour of get extrema when threshold provided: returns expected extrema.
+     *
+     * @throws NumericalException if an error occurs.
+     */
     @Test
-    void testGetExtremaWithThreshold() throws NumericalException {
-        final var randomizer = new UniformRandomizer();
+    void getExtrema_whenThresholdProvided_returnsExpectedExtrema() throws NumericalException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         for (var t = 0; t < TIMES; t++) {
             // 1st degree
@@ -4916,16 +5243,22 @@ class PolynomialTest {
             p = p1.multiplyAndReturnNew(p2).multiplyAndReturnNew(p3).multiplyAndReturnNew(p4);
 
             extrema = p.getExtrema(ABSOLUTE_ERROR);
-            assertEquals(3, extrema.length);
+            assertEquals(NUM_EXTREMA, extrema.length);
             assertTrue(extrema[0] >= root1 && extrema[0] <= root2);
             assertTrue(extrema[1] >= root2 && extrema[1] <= root3);
             assertTrue(extrema[2] >= root3 && extrema[2] <= root4);
         }
     }
 
+    /**
+     * Checks the behaviour of serialize deserialize when polynomial set: keeps values.
+     *
+     * @throws IOException if an error occurs.
+     * @throws ClassNotFoundException if an error occurs.
+     */
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
-        final var randomizer = new UniformRandomizer();
+    void serializeDeserialize_whenPolynomialSet_keepsValues() throws IOException, ClassNotFoundException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
         final var polyParams = new double[length];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
