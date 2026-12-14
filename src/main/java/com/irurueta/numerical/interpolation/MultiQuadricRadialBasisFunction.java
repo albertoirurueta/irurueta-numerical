@@ -49,7 +49,7 @@ public class MultiQuadricRadialBasisFunction implements RadialBasisFunction {
      * @return result of evaluating RBF.
      */
     @Override
-    public double evaluate(double r) {
+    public double evaluate(final double r) {
         return Math.sqrt((r * r) + r02);
     }
 }

@@ -25,24 +25,36 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link ThirdDegreePolynomialRootsEstimator}.
+ */
 class ThirdDegreePolynomialRootsEstimatorTest {
 
+    /**
+     * Minimum value of the evaluation points used in tests.
+     */
     private static final double MIN_EVAL_POINT = 0.0;
+    /**
+     * Maximum value of the evaluation points used in tests.
+     */
     private static final double MAX_EVAL_POINT = 1.0;
 
+    /**
+     * Tolerance used when comparing estimated roots with expected values.
+     */
     private static final double TOLERANCE = 3e-7;
 
+    /**
+     * Number of times that randomized tests are repeated to avoid random failures.
+     */
     private static final int TIMES = 100;
 
+    /**
+     * Checks the default constructor.
+     */
     @Test
-    void testConstructor() throws NotAvailableException, NotReadyException {
-
-        final var polyParams = new double[4];
-        // to ensure it's third degree
-        polyParams[3] = 1.0;
-
-        // test 1st constructor
-        var estimator = new ThirdDegreePolynomialRootsEstimator();
+    void constructor_whenNoArguments_setsDefaultValues() {
+        final var estimator = new ThirdDegreePolynomialRootsEstimator();
         assertNotNull(estimator);
 
         assertFalse(estimator.arePolynomialParametersAvailable());
@@ -56,9 +68,18 @@ class ThirdDegreePolynomialRootsEstimatorTest {
         assertThrows(NotReadyException.class, estimator::hasThreeDistinctRealRoots);
         assertThrows(NotReadyException.class, estimator::hasMultipleRealRoot);
         assertThrows(NotReadyException.class, estimator::hasOneRealRootAndTwoComplexConjugateRoots);
+    }
 
-        // test 2nd constructor
-        estimator = new ThirdDegreePolynomialRootsEstimator(polyParams);
+    /**
+     * Checks the constructor with valid polynomial parameters.
+     */
+    @Test
+    void constructor_whenValidParameters_setsPolynomialParameters() throws NotAvailableException, NotReadyException {
+        final var polyParams = new double[4];
+        // to ensure it's of the expected degree
+        polyParams[3] = 1.0;
+
+        final var estimator = new ThirdDegreePolynomialRootsEstimator(polyParams);
         assertNotNull(estimator);
 
         assertTrue(estimator.arePolynomialParametersAvailable());
@@ -72,55 +93,85 @@ class ThirdDegreePolynomialRootsEstimatorTest {
         estimator.hasThreeDistinctRealRoots();
         estimator.hasMultipleRealRoot();
         estimator.hasOneRealRootAndTwoComplexConjugateRoots();
+    }
 
-        // Force IllegalArgumentException
-        final var badPolyParams = new double[1];
+    /**
+     * Checks that the constructor fails when the polynomial parameters have the wrong length.
+     */
+    @Test
+    void constructor_whenInvalidParameters_throwsIllegalArgumentException() {
+        final var badPolyParams = new double[3];
 
         assertThrows(IllegalArgumentException.class, () -> new ThirdDegreePolynomialRootsEstimator(badPolyParams));
     }
 
+    /**
+     * Checks the default polynomial parameters.
+     */
     @Test
-    void testGetSetPolynomialParameters() throws LockedException, NotAvailableException {
+    void getPolynomialParameters_whenDefault_throwsNotAvailableException() {
+        final var estimator = new ThirdDegreePolynomialRootsEstimator();
 
+        assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
+        assertThrows(NotAvailableException.class, estimator::getRealPolynomialParameters);
+        assertFalse(estimator.arePolynomialParametersAvailable());
+    }
+
+    /**
+     * Checks that valid polynomial parameters are stored.
+     */
+    @Test
+    void setPolynomialParameters_whenValidParameters_updatesParameters()
+            throws LockedException, NotAvailableException {
         final var polyParams = new double[4];
         polyParams[3] = 1.0;
         final var polyParams2 = new double[5];
         polyParams2[3] = 1.0;
         polyParams2[4] = 0.0;
-        final var badPolyParams = new double[3];
-        final var badPolyParams2 = new double[4];
-        badPolyParams2[3] = 0.0;
-
         final var estimator = new ThirdDegreePolynomialRootsEstimator();
 
-        // check default values
-        assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
-        assertThrows(NotAvailableException.class, estimator::getRealPolynomialParameters);
-        assertFalse(estimator.arePolynomialParametersAvailable());
-
-        // set polynomial parameters
         estimator.setPolynomialParameters(polyParams);
-        // check correctness
+
         assertEquals(polyParams, estimator.getRealPolynomialParameters());
         assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
 
         estimator.setPolynomialParameters(polyParams2);
-        // check correctness
+
         assertEquals(polyParams2, estimator.getRealPolynomialParameters());
         assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that polynomial parameters of the wrong degree or length are rejected.
+     */
+    @Test
+    void setPolynomialParameters_whenInvalidParameters_throwsIllegalArgumentException() {
+        final var badPolyParams = new double[3];
+        final var badPolyParams2 = new double[4];
+        badPolyParams2[3] = 0.0;
+        final var estimator = new ThirdDegreePolynomialRootsEstimator();
+
         assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(badPolyParams));
-
         assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(badPolyParams2));
+    }
 
-        // attempting to use complex parameters will also raise an
-        // IllegalArgumentException
+    /**
+     * Checks that complex parameters are rejected.
+     */
+    @Test
+    void setPolynomialParameters_whenComplexParameters_throwsIllegalArgumentException() {
+        final var estimator = new ThirdDegreePolynomialRootsEstimator();
+
+        // attempting to use complex parameters will also raise an IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(new Complex[4]));
     }
 
+    /**
+     * Checks root estimation of random polynomials of several degrees.
+     */
     @Test
-    void testEstimate() throws LockedException, NotReadyException, RootEstimationException, NotAvailableException {
+    void estimate_whenRandomPolynomials_estimatesRoots()
+            throws LockedException, NotReadyException, RootEstimationException, NotAvailableException {
 
         for (var t = 0; t < TIMES; t++) {
 
@@ -285,6 +336,12 @@ class ThirdDegreePolynomialRootsEstimatorTest {
         }
     }
 
+    /**
+     * Computes the Euclidean norm of a vector.
+     *
+     * @param v vector to compute the norm for.
+     * @return norm of the vector.
+     */
     private static double vectorNorm(final double[] v) {
         var normValue = 0.0;
         for (var value : v) {
@@ -295,12 +352,24 @@ class ThirdDegreePolynomialRootsEstimatorTest {
         return Math.sqrt(normValue);
     }
 
+    /**
+     * Generates the parameters of a constant polynomial.
+     *
+     * @param param constant value of the polynomial.
+     * @return polynomial parameters.
+     */
     private static double[] generateConstantPolynomialParams(final double param) {
         final var out = new double[1];
         out[0] = param;
         return out;
     }
 
+    /**
+     * Generates the normalized parameters of a first degree polynomial with the given root.
+     *
+     * @param root1 root of the polynomial.
+     * @return polynomial parameters.
+     */
     private static double[] generateFirstDegreePolynomialParams(final double root1) {
         final var out = new double[2];
         // p(x) = x - root1
@@ -313,6 +382,13 @@ class ThirdDegreePolynomialRootsEstimatorTest {
         return out;
     }
 
+    /**
+     * Generates the normalized parameters of a second degree polynomial with the given roots.
+     *
+     * @param root1 first root of the polynomial.
+     * @param root2 second root of the polynomial.
+     * @return polynomial parameters.
+     */
     private static double[] generateSecondDegreePolynomialParams(final Complex root1, final Complex root2) {
         final var out = new double[3];
         // p(x) = (x - root1) * (x - root2) = x * x - (root1 + root2) * x +
@@ -327,6 +403,14 @@ class ThirdDegreePolynomialRootsEstimatorTest {
         return out;
     }
 
+    /**
+     * Generates the normalized parameters of a third degree polynomial with the given roots.
+     *
+     * @param root1 first root of the polynomial.
+     * @param root2 second root of the polynomial.
+     * @param root3 third root of the polynomial.
+     * @return polynomial parameters.
+     */
     private static double[] generateThirdDegreePolynomialParams(final Complex root1, final Complex root2,
                                                                 final Complex root3) {
 

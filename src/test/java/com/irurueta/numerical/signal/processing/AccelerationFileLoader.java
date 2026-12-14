@@ -26,6 +26,13 @@ import java.nio.file.Files;
  */
 class AccelerationFileLoader {
 
+    /**
+     * Loads accelerometer samples from a file.
+     *
+     * @param f file containing the samples.
+     * @return loaded samples.
+     * @throws IOException if the file cannot be read.
+     */
     static Data load(final File f) throws IOException {
         final var bufferSize = computeBufferSizes(f);
         final var stream = new DataInputStream(Files.newInputStream(f.toPath()));
@@ -59,6 +66,12 @@ class AccelerationFileLoader {
         return data;
     }
 
+    /**
+     * Computes the number of samples contained in a file.
+     *
+     * @param f file containing the samples.
+     * @return number of samples.
+     */
     private static int computeBufferSizes(final File f) {
         final var fileLength = f.length();
 
@@ -68,12 +81,39 @@ class AccelerationFileLoader {
         return (int) fileLength / (3 * floatSize + 2 * longSize);
     }
 
+    /**
+     * Accelerometer samples loaded from a file.
+     */
     public static class Data {
-        float[] accelerationX;
-        float[] accelerationY;
-        float[] accelerationZ;
-        long[] timestamp;
-        long[] count;
+
+        /**
+         * Number of loaded samples.
+         */
         public int numSamples;
+
+        /**
+         * Acceleration along the x axis of each sample.
+         */
+        float[] accelerationX;
+
+        /**
+         * Acceleration along the y axis of each sample.
+         */
+        float[] accelerationY;
+
+        /**
+         * Acceleration along the z axis of each sample.
+         */
+        float[] accelerationZ;
+
+        /**
+         * Timestamp of each sample.
+         */
+        long[] timestamp;
+
+        /**
+         * Sequence count of each sample.
+         */
+        long[] count;
     }
 }

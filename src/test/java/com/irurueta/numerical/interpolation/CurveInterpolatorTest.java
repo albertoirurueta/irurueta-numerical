@@ -24,22 +24,49 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link CurveInterpolator}.
+ */
 class CurveInterpolatorTest {
 
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -1.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 1.0;
 
+    /**
+     * Interpolations.
+     */
     private static final int INTERPOLATIONS = 1000;
 
+    /**
+     * Absolute error.
+     */
     private static final double ABSOLUTE_ERROR = 3.0;
 
+    /**
+     * Verifies that interpolate returns expected result when first degree polynomial 1.
+     *
+     * @throws InterpolationException if interpolation fails
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
     void interpolate_whenFirstDegreePolynomial1_returnsExpectedResult() throws InterpolationException,
             WrongSizeException {
         assertInterpolation(1);
     }
 
+    /**
+     * Verifies that interpolate returns expected result when first degree polynomial 2.
+     *
+     * @throws InterpolationException if interpolation fails
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
     void interpolate_whenFirstDegreePolynomial2_returnsExpectedResult() throws InterpolationException,
             WrongSizeException {
@@ -47,29 +74,63 @@ class CurveInterpolatorTest {
     }
 
 
+    /**
+     * Asserts that interpolation of a generated polynomial behaves as expected.
+     *
+     * @param dims number of dimensions
+     * @throws WrongSizeException if wrong size fails
+     * @throws InterpolationException if interpolation fails
+     */
     private static void assertInterpolation(final int dims) throws WrongSizeException, InterpolationException {
+    /**
+     * Polynomials.
+     */
         final var polynomials = new Polynomial[dims];
         for (var i = 0; i < dims; i++) {
             polynomials[i] = buildPolynomial();
         }
 
         // create multiple points
+    /**
+     * N points.
+     */
         final var nPoints = 1 + 1;
+    /**
+     * Points.
+     */
         final var points = new Matrix(nPoints, dims);
         for (var i = 0; i < nPoints; i++) {
+    /**
+     * X.
+     */
             final var x = (double) i / (double) nPoints;
             for (var j = 0; j < dims; j++) {
                 points.setElementAt(i, j, polynomials[j].evaluate(x));
             }
         }
 
+    /**
+     * Interpolator.
+     */
         final var interpolator = new CurveInterpolator(points);
 
         // check random values
+    /**
+     * Randomizer.
+     */
         final var randomizer = new UniformRandomizer();
         for (var i = 0; i < INTERPOLATIONS; i++) {
+    /**
+     * X.
+     */
             final var x = randomizer.nextDouble(0.0, 1.0);
+    /**
+     * Result.
+     */
             final var result = interpolator.interpolate(x);
+    /**
+     * Expected.
+     */
             final var expected = new double[dims];
             for (var j = 0; j < dims; j++) {
                 expected[j] = polynomials[j].evaluate(x);
@@ -79,8 +140,19 @@ class CurveInterpolatorTest {
         }
     }
 
+    /**
+     * Builds a random polynomial.
+     *
+     * @return the built polynomial
+     */
     private static Polynomial buildPolynomial() {
+    /**
+     * Randomizer.
+     */
         final var randomizer = new UniformRandomizer();
+    /**
+     * Root.
+     */
         final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
         return new Polynomial(-root, 1.0);

@@ -28,64 +28,164 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 
+/**
+ * Unit tests for {@link BilinearInterpolator}.
+ */
 class BilinearInterpolatorTest {
 
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -100.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 100.0;
 
+    /**
+     * Samples.
+     */
     private static final int SAMPLES = 1000;
 
+    /**
+     * Degree.
+     */
     private static final int DEGREE = 1;
 
+    /**
+     * Min samples.
+     */
     private static final int MIN_SAMPLES = 2;
 
+    /**
+     * Absolute error.
+     */
     private static final double ABSOLUTE_ERROR = 1e-8;
 
+    /**
+     * Verifies that interpolate returns expected result when first degree 2d polynomial.
+     *
+     * @throws SortingException if sorting fails
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
     void interpolate_whenFirstDegree2DPolynomial_returnsExpectedResult() throws SortingException, WrongSizeException {
         assertInterpolation(SAMPLES);
     }
 
+    /**
+     * Verifies that interpolate returns expected result when first degree 2d polynomial minimum samples.
+     *
+     * @throws SortingException if sorting fails
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
     void interpolate_whenFirstDegree2DPolynomialMinimumSamples_returnsExpectedResult() throws SortingException,
             WrongSizeException {
         assertInterpolation(MIN_SAMPLES);
     }
 
+    /**
+     * Verifies that interpolate throws illegal argument exception when not enough samples.
+     *
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
     void interpolate_whenNotEnoughSamples_throwsIllegalArgumentException() throws WrongSizeException {
+    /**
+     * X 1.
+     */
         final var x1 = new double[1];
+    /**
+     * X 2.
+     */
         final var x2 = new double[1];
+    /**
+     * Y.
+     */
         final var y = new Matrix(SAMPLES, SAMPLES);
         assertThrows(IllegalArgumentException.class, () -> new BilinearInterpolator(x1, x2, y));
     }
 
+    /**
+     * Verifies that getM returns expected value when valid interpolator.
+     *
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
-    void getM_returnsExpectedValue() throws WrongSizeException {
+    void getM_whenValidInterpolator_returnsExpectedValue() throws WrongSizeException {
+    /**
+     * X 1.
+     */
         final var x1 = new double[SAMPLES];
+    /**
+     * X 2.
+     */
         final var x2 = new double[SAMPLES + 1];
+    /**
+     * Y.
+     */
         final var y = new Matrix(SAMPLES, SAMPLES + 1);
+    /**
+     * Interpolator.
+     */
         final var interpolator = new BilinearInterpolator(x1, x2, y);
 
         assertEquals(SAMPLES, interpolator.getM());
     }
 
+    /**
+     * Verifies that getN returns expected value when valid interpolator.
+     *
+     * @throws WrongSizeException if wrong size fails
+     */
     @Test
-    void getN_returnsExpectedValue() throws WrongSizeException {
+    void getN_whenValidInterpolator_returnsExpectedValue() throws WrongSizeException {
+    /**
+     * X 1.
+     */
         final var x1 = new double[SAMPLES];
+    /**
+     * X 2.
+     */
         final var x2 = new double[SAMPLES + 1];
+    /**
+     * Y.
+     */
         final var y = new Matrix(SAMPLES, SAMPLES + 1);
+    /**
+     * Interpolator.
+     */
         final var interpolator = new BilinearInterpolator(x1, x2, y);
 
         assertEquals(SAMPLES + 1, interpolator.getN());
     }
 
+    /**
+     * Asserts that interpolation of a generated polynomial behaves as expected.
+     *
+     * @param samples number of samples
+     * @throws SortingException if sorting fails
+     * @throws WrongSizeException if wrong size fails
+     */
     private static void assertInterpolation(final int samples) throws SortingException, WrongSizeException {
+    /**
+     * Roots 1.
+     */
         final var roots1 = new double[DEGREE];
+    /**
+     * Polynomial 1.
+     */
         final var polynomial1 = buildPolynomial(roots1);
 
+    /**
+     * Roots 2.
+     */
         final var roots2 = new double[DEGREE];
+    /**
+     * Polynomial 2.
+     */
         final var polynomial2 = buildPolynomial(roots2);
 
         for (var i = 0; i < DEGREE; i++) {
@@ -94,8 +194,17 @@ class BilinearInterpolatorTest {
         }
 
         // create multiple samples and evaluations
+    /**
+     * Randomizer.
+     */
         final var randomizer = new UniformRandomizer();
+    /**
+     * Unordered x1.
+     */
         final var unorderedX1 = new double[samples];
+    /**
+     * Unordered x2.
+     */
         final var unorderedX2 = new double[samples];
         for (var i = 0; i < samples; i++) {
             unorderedX1[i] = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -103,9 +212,21 @@ class BilinearInterpolatorTest {
         }
 
         // order values by ascending x and create evaluations
+    /**
+     * X 1.
+     */
         final var x1 = Arrays.copyOf(unorderedX1, samples);
+    /**
+     * X 2.
+     */
         final var x2 = Arrays.copyOf(unorderedX2, samples);
+    /**
+     * Y.
+     */
         final var y = new Matrix(samples, samples);
+    /**
+     * Sorter.
+     */
         final var sorter = Sorter.<Double>create();
         sorter.sort(x1);
         sorter.sort(x2);
@@ -123,6 +244,9 @@ class BilinearInterpolatorTest {
             }
         }
 
+    /**
+     * Interpolator.
+     */
         final var interpolator = new BilinearInterpolator(x1, x2, y);
 
         assertEquals(samples, interpolator.getM());
@@ -137,8 +261,14 @@ class BilinearInterpolatorTest {
 
         // check random values
         for (var i = 0; i < SAMPLES; i++) {
+    /**
+     * Xi.
+     */
             final var xi = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
             for (var j = 0; j < SAMPLES; j++) {
+    /**
+     * Xj.
+     */
                 final var xj = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
                 assertEquals(polynomial1.evaluate(xi) * polynomial2.evaluate(xj),
                         interpolator.interpolate(xi, xj), ABSOLUTE_ERROR);
@@ -146,17 +276,38 @@ class BilinearInterpolatorTest {
         }
     }
 
+    /**
+     * Builds a random polynomial.
+     *
+     * @param roots array where generated roots are stored
+     * @return the built polynomial
+     */
     private static Polynomial buildPolynomial(final double[] roots) {
+    /**
+     * Randomizer.
+     */
         final var randomizer = new UniformRandomizer();
+    /**
+     * Result.
+     */
         final var result = new Polynomial(1.0);
         for (var i = 0; i < DEGREE; i++) {
+    /**
+     * Root.
+     */
             final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
+    /**
+     * Poly.
+     */
             final var poly = new Polynomial(-root, 1.0);
             result.multiply(poly);
 
             roots[i] = root;
         }
 
+    /**
+     * Result.
+     */
         return result;
     }
 }

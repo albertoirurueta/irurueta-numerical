@@ -37,21 +37,6 @@ public abstract class InterpolatingPolynomialEstimator {
     }
 
     /**
-     * Estimates polynomial coefficients from provided x and y points.
-     *
-     * @param x x points the estimated polynomial passes through.
-     * @param y y points the estimated polynomial passes through.
-     * @return coefficients of estimated polynomial.
-     * @throws IllegalArgumentException if any of the provided values doesn't have the same length.
-     * @throws InterpolationException   if interpolation fails for numerical reasons.
-     */
-    public double[] estimateCoefficients(final double[] x, final double[] y) throws InterpolationException {
-        final var result = new double[x.length];
-        estimate(x, y, result);
-        return result;
-    }
-
-    /**
      * Estimates polynomial from provided x and y points.
      *
      * @param x      x points the estimated polynomial passes through.
@@ -76,4 +61,19 @@ public abstract class InterpolatingPolynomialEstimator {
      */
     public abstract void estimate(double[] x, double[] y, double[] cof)
             throws InterpolationException;
+
+    /**
+     * Estimates polynomial coefficients from provided x and y points.
+     *
+     * @param x x points the estimated polynomial passes through.
+     * @param y y points the estimated polynomial passes through.
+     * @return coefficients of estimated polynomial.
+     * @throws IllegalArgumentException if any of the provided values doesn't have the same length.
+     * @throws InterpolationException   if interpolation fails for numerical reasons.
+     */
+    public double[] estimateCoefficients(final double[] x, final double[] y) throws InterpolationException {
+        final var result = new double[x.length];
+        estimate(x, y, result);
+        return result;
+    }
 }

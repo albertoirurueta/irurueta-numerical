@@ -37,7 +37,7 @@ public class LinearInterpolator extends BaseInterpolator {
      * @return interpolated value.
      */
     @Override
-    public double rawinterp(int j, double x) {
+    public double rawinterp(final int j, final double x) {
         if (xx[j] == xx[j + 1]) {
             return yy[j];
         } else {

@@ -17,24 +17,62 @@ package com.irurueta.numerical.signal.processing;
 
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
-class Convolver1DTest implements Convolver1D.Convolver1DListener {
+/**
+ * Tests for {@link Convolver1D}.
+ */
+@ExtendWith(MockitoExtension.class)
+class Convolver1DTest {
 
-    public static final double MIN_RANDOM_VALUE = -10.0;
-    public static final double MAX_RANDOM_VALUE = 10.0;
+    /**
+     * Minimum value used to generate random values.
+     */
+    private static final double MIN_RANDOM_VALUE = -10.0;
 
-    private int startConvolution;
-    private int finishConvolution;
-    private int convolveProgressChange;
+    /**
+     * Maximum value used to generate random values.
+     */
+    private static final double MAX_RANDOM_VALUE = 10.0;
 
+    /**
+     * Length of the convolution result for the signal and kernel used in tests.
+     */
+    private static final int RESULT_LENGTH = 7;
+
+    /**
+     * Value used for constant edge handling.
+     */
+    private static final double CONSTANT_EDGE_VALUE = 10.0;
+
+    /**
+     * Mocked listener notified during convolutions.
+     */
+    @Mock
+    private Convolver1D.Convolver1DListener listener;
+
+    /**
+     * Checks the empty constructor.
+     */
     @Test
-    void testConstructor() {
-        // empty constructor
-        var convolver = new Convolver1D();
+    void constructor_whenEmpty_setsDefaultValues() {
+        final var convolver = new Convolver1D();
 
-        // check default values
         assertNull(convolver.getSignal());
         assertNull(convolver.getKernel());
         assertEquals(0, convolver.getKernelCenter());
@@ -42,13 +80,17 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertEquals(0.0, convolver.getConstantValue(), 0.0);
         assertNull(convolver.getListener());
         assertFalse(convolver.isReady());
+    }
 
-        // constructor with signal and kernel
+    /**
+     * Checks the constructor with signal and kernel.
+     */
+    @Test
+    void constructor_whenSignalAndKernel_setsValuesAndIsReady() {
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
         final double[] kernel = {1.0, 2.0, 1.0};
-        convolver = new Convolver1D(signal, kernel);
+        final var convolver = new Convolver1D(signal, kernel);
 
-        // check default values
         assertSame(signal, convolver.getSignal());
         assertSame(kernel, convolver.getKernel());
         assertEquals(0, convolver.getKernelCenter());
@@ -58,324 +100,349 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertTrue(convolver.isReady());
     }
 
+    /**
+     * Checks the default signal.
+     */
     @Test
-    void testGetSetSignal() {
+    void getSignal_whenDefault_returnsNull() {
         final var convolver = new Convolver1D();
 
-        // check default value
         assertNull(convolver.getSignal());
+    }
 
-        // set new value
+    /**
+     * Checks that a signal can be set.
+     */
+    @Test
+    void setSignal_whenValidValue_updatesValue() {
+        final var convolver = new Convolver1D();
+
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
         convolver.setSignal(signal);
 
-        // check correctness
         assertSame(convolver.getSignal(), signal);
     }
 
+    /**
+     * Checks the default kernel.
+     */
     @Test
-    void testGetSetKernel() {
+    void getKernel_whenDefault_returnsNull() {
         final var convolver = new Convolver1D();
 
-        // check default value
         assertNull(convolver.getKernel());
+    }
 
-        // set new value
+    /**
+     * Checks that a kernel can be set.
+     */
+    @Test
+    void setKernel_whenValidValue_updatesValue() {
+        final var convolver = new Convolver1D();
+
         final double[] kernel = {1.0, 2.0, 1.0};
         convolver.setKernel(kernel);
 
-        // check correctness
         assertSame(convolver.getKernel(), kernel);
     }
 
+    /**
+     * Checks the default kernel center.
+     */
     @Test
-    void testGetSetKernelCenter() {
+    void getKernelCenter_whenDefault_returnsZero() {
         final var convolver = new Convolver1D();
 
-        // check default value
         assertEquals(0, convolver.getKernelCenter());
+    }
 
-        // set new value
+    /**
+     * Checks that a kernel center can be set.
+     */
+    @Test
+    void setKernelCenter_whenValidValue_updatesValue() {
+        final var convolver = new Convolver1D();
+
         convolver.setKernelCenter(2);
 
-        // check correctness
         assertEquals(2, convolver.getKernelCenter());
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative kernel center is rejected.
+     */
+    @Test
+    void setKernelCenter_whenNegative_throwsIllegalArgumentException() {
+        final var convolver = new Convolver1D();
+
         assertThrows(IllegalArgumentException.class, () -> convolver.setKernelCenter(-1));
     }
 
+    /**
+     * Checks the default edge method.
+     */
     @Test
-    void testGetSetEdgeMethod() {
+    void getEdgeMethod_whenDefault_returnsZeroEdge() {
         final var convolver = new Convolver1D();
 
-        // check default value
         assertEquals(ConvolverEdgeMethod.ZERO_EDGE, convolver.getEdgeMethod());
+    }
 
-        // set new value
+    /**
+     * Checks that an edge method can be set.
+     */
+    @Test
+    void setEdgeMethod_whenValidValue_updatesValue() {
+        final var convolver = new Convolver1D();
+
         convolver.setEdgeMethod(ConvolverEdgeMethod.REPEAT_EDGE);
 
-        // check correctness
         assertEquals(ConvolverEdgeMethod.REPEAT_EDGE, convolver.getEdgeMethod());
     }
 
+    /**
+     * Checks the default constant value.
+     */
     @Test
-    void testGetSetConstantValue() {
-        final var randomizer = new UniformRandomizer();
+    void getConstantValue_whenDefault_returnsZero() {
+        final var convolver = new Convolver1D();
 
+        assertEquals(0.0, convolver.getConstantValue(), 0.0);
+    }
+
+    /**
+     * Checks that a constant value can be set.
+     */
+    @Test
+    void setConstantValue_whenValidValue_updatesValue() {
+        final var randomizer = new UniformRandomizer();
         final var constantValue = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var convolver = new Convolver1D();
 
-        // default value
-        assertEquals(0.0, convolver.getConstantValue(), 0.0);
-
-        // set new value
         convolver.setConstantValue(constantValue);
 
-        // check correctness
         assertEquals(constantValue, convolver.getConstantValue(), 0.0);
     }
 
+    /**
+     * Checks the default listener.
+     */
     @Test
-    void testGetSetListener() {
+    void getListener_whenDefault_returnsNull() {
         final var convolver = new Convolver1D();
 
-        // check default value
         assertNull(convolver.getListener());
-
-        // new value
-        convolver.setListener(this);
-
-        // check correctness
-        assertSame(this, convolver.getListener());
     }
 
+    /**
+     * Checks that a listener can be set.
+     */
     @Test
-    void testIsReady() {
+    void setListener_whenValidValue_updatesValue() {
         final var convolver = new Convolver1D();
 
-        // check default value
+        convolver.setListener(listener);
+
+        assertSame(listener, convolver.getListener());
+    }
+
+    /**
+     * Checks readiness depending on signal, kernel and kernel center.
+     */
+    @Test
+    void isReady_whenSignalKernelAndCenterChange_returnsExpectedValue() {
+        final var convolver = new Convolver1D();
+
         assertFalse(convolver.isReady());
 
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
         convolver.setSignal(signal);
 
-        // check correctness
         assertFalse(convolver.isReady());
 
         final double[] kernel = {1.0, 2.0, 1.0};
         convolver.setKernel(kernel);
 
-        // check correctness
         assertTrue(convolver.isReady());
 
         convolver.setKernelCenter(3);
 
-        // check correctness
         assertFalse(convolver.isReady());
 
         convolver.setKernelCenter(2);
 
-        // check correctness
         assertTrue(convolver.isReady());
     }
 
+    /**
+     * Checks convolution using zero edge handling for every overload.
+     */
     @Test
-    void testConvolveZero() {
+    void convolve_whenZeroEdge_notifiesListenerAndReturnsExpectedResult() {
 
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
         final double[] kernel = {1.0, 2.0, 1.0};
 
-        reset();
+        clearInvocations(listener);
 
-        assertEquals(0, startConvolution);
-        assertEquals(0, finishConvolution);
-        assertEquals(0, convolveProgressChange);
+        verifyNoInteractions(listener);
 
         // test: center = 0, zero edge
-        final var result = new double[7];
-        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, 0.0, result,
-                this);
+        final var result = new double[RESULT_LENGTH];
+        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, 0.0, result, listener);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 0,
-                ConvolverEdgeMethod.ZERO_EDGE, 0.0, new double[1], this));
+                ConvolverEdgeMethod.ZERO_EDGE, 0.0, new double[1], listener));
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 3,
-                ConvolverEdgeMethod.ZERO_EDGE, 0.0, result, this));
+                ConvolverEdgeMethod.ZERO_EDGE, 0.0, result, listener));
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, 0.0, result);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         var result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE,
-                0.0, this);
+                0.0, listener);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
         result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, 0.0);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        reset();
+        clearInvocations(listener);
 
-        assertEquals(0, startConvolution);
-        assertEquals(0, finishConvolution);
-        assertEquals(0, convolveProgressChange);
+        verifyNoInteractions(listener);
 
-        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, result, this);
+        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, result);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
-        result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, this);
+        result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, listener);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        Convolver1D.convolve(signal, kernel, 0, result, this);
+        Convolver1D.convolve(signal, kernel, 0, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, 0, result);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
-        result2 = Convolver1D.convolve(signal, kernel, 0, this);
+        result2 = Convolver1D.convolve(signal, kernel, 0, listener);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel, 0);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        Convolver1D.convolve(signal, kernel, result, this);
+        Convolver1D.convolve(signal, kernel, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, result);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
-        result2 = Convolver1D.convolve(signal, kernel, this);
+        result2 = Convolver1D.convolve(signal, kernel, listener);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        final Convolver1D convolver = new Convolver1D(signal, kernel);
-        convolver.setListener(this);
+        final var convolver = new Convolver1D(signal, kernel);
+        convolver.setListener(listener);
         convolver.convolve(result);
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = convolver.convolve();
 
         // check correctness
         assertArrayEquals(new double[]{1.0, 4.0, 8.0, 12.0, 16.0, 14.0, 5.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
 
         // test: center = 1, zero edge
-        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, 0.0, result,
-                this);
+        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, 0.0, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, 0.0, result);
 
@@ -384,81 +451,70 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
                 result, 0.0);
 
 
-        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, 0.0,
-                this);
+        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, 0.0, listener);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, 0.0);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result2, 0.0);
 
-        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, result, this);
+        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, result);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result, 0.0);
 
-        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, this);
+        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE, listener);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.ZERO_EDGE);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result2, 0.0);
 
-        Convolver1D.convolve(signal, kernel, 1, result, this);
+        Convolver1D.convolve(signal, kernel, 1, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, 1, result);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result, 0.0);
 
-        result2 = Convolver1D.convolve(signal, kernel, 1, this);
+        result2 = Convolver1D.convolve(signal, kernel, 1, listener);
 
         // check correctness
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel, 1);
 
@@ -466,38 +522,36 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertArrayEquals(new double[]{0.0, 1.0, 4.0, 8.0, 12.0, 16.0, 14.0}, result2, 0.0);
     }
 
+    /**
+     * Checks convolution using constant edge handling for every overload.
+     */
     @Test
-    void testConvolveConstant() {
+    void convolve_whenConstantEdge_notifiesListenerAndReturnsExpectedResult() {
 
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
         final double[] kernel = {1.0, 2.0, 1.0};
-        final double constantValue = 10.0;
+        final var constantValue = CONSTANT_EDGE_VALUE;
 
-        reset();
+        clearInvocations(listener);
 
-        assertEquals(0, startConvolution);
-        assertEquals(0, finishConvolution);
-        assertEquals(0, convolveProgressChange);
+        verifyNoInteractions(listener);
 
         // test: center = 0, constant edge
-        final var result = new double[7];
-        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result,
-                this);
+        final var result = new double[RESULT_LENGTH];
+        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result, listener);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         // check correctness
         assertArrayEquals(new double[]{31.0, 14.0, 8.0, 12.0, 16.0, 24.0, 35.0}, result, 0.0);
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 0,
-                ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, new double[1], this));
+                ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, new double[1], listener));
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 3,
-                ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result, this));
+                ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result, listener));
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result);
 
@@ -505,39 +559,32 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertArrayEquals(new double[]{31.0, 14.0, 8.0, 12.0, 16.0, 24.0, 35.0}, result, 0.0);
 
         var result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.CONSTANT_EDGE,
-                constantValue, this);
+                constantValue, listener);
 
         // check correctness
         assertArrayEquals(new double[]{31.0, 14.0, 8.0, 12.0, 16.0, 24.0, 35.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
         result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue);
 
         // check correctness
         assertArrayEquals(new double[]{31.0, 14.0, 8.0, 12.0, 16.0, 24.0, 35.0}, result2, 0.0);
 
-        reset();
+        clearInvocations(listener);
 
-        assertEquals(0, startConvolution);
-        assertEquals(0, finishConvolution);
-        assertEquals(0, convolveProgressChange);
+        verifyNoInteractions(listener);
 
 
         // test: center = 1, constant edge
-        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result,
-                this);
+        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{40.0, 31.0, 14.0, 8.0, 12.0, 16.0, 24.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result);
 
@@ -545,17 +592,14 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertArrayEquals(new double[]{40.0, 31.0, 14.0, 8.0, 12.0, 16.0, 24.0}, result, 0.0);
 
 
-        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue,
-                this);
+        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, listener);
 
         // check correctness
         assertArrayEquals(new double[]{40.0, 31.0, 14.0, 8.0, 12.0, 16.0, 24.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue);
 
@@ -563,36 +607,34 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertArrayEquals(new double[]{40.0, 31.0, 14.0, 8.0, 12.0, 16.0, 24.0}, result2, 0.0);
     }
 
+    /**
+     * Checks convolution using repeat edge handling for every overload.
+     */
     @Test
-    void testConvolveRepeat() {
+    void convolve_whenRepeatEdge_notifiesListenerAndReturnsExpectedResult() {
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
         final double[] kernel = {1.0, 2.0, 1.0};
 
-        reset();
+        clearInvocations(listener);
 
-        assertEquals(0, startConvolution);
-        assertEquals(0, finishConvolution);
-        assertEquals(0, convolveProgressChange);
+        verifyNoInteractions(listener);
 
         // test: center = 0, repeat edge
-        final var result = new double[7];
-        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result,
-                this);
+        final var result = new double[RESULT_LENGTH];
+        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result, listener);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         // check correctness
         assertArrayEquals(new double[]{15.0, 9.0, 8.0, 12.0, 16.0, 15.0, 9.0}, result, 0.0);
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 0,
-                ConvolverEdgeMethod.REPEAT_EDGE, 0.0, new double[1], this));
+                ConvolverEdgeMethod.REPEAT_EDGE, 0.0, new double[1], listener));
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 3,
-                ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result, this));
+                ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result, listener));
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result);
 
@@ -600,14 +642,12 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertArrayEquals(new double[]{15.0, 9.0, 8.0, 12.0, 16.0, 15.0, 9.0}, result, 0.0);
 
         var result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.REPEAT_EDGE,
-                0.0, this);
+                0.0, listener);
 
         // check correctness
         assertArrayEquals(new double[]{15.0, 9.0, 8.0, 12.0, 16.0, 15.0, 9.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
         result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.REPEAT_EDGE,
                 0.0);
@@ -615,41 +655,33 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         // check correctness
         assertArrayEquals(new double[]{15.0, 9.0, 8.0, 12.0, 16.0, 15.0, 9.0}, result2, 0.0);
 
-        reset();
+        clearInvocations(listener);
 
-        assertEquals(0, startConvolution);
-        assertEquals(0, finishConvolution);
-        assertEquals(0, convolveProgressChange);
+        verifyNoInteractions(listener);
 
         // test: center = 1, repeat edge
-        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result,
-                this);
+        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{16.0, 15.0, 9.0, 8.0, 12.0, 16.0, 15.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result);
 
         // check correctness
         assertArrayEquals(new double[]{16.0, 15.0, 9.0, 8.0, 12.0, 16.0, 15.0}, result, 0.0);
 
-        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.REPEAT_EDGE, 0.0,
-                this);
+        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.REPEAT_EDGE, 0.0, listener);
 
         // check correctness
         assertArrayEquals(new double[]{16.0, 15.0, 9.0, 8.0, 12.0, 16.0, 15.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.REPEAT_EDGE,
                 0.0);
@@ -658,36 +690,34 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertArrayEquals(new double[]{16.0, 15.0, 9.0, 8.0, 12.0, 16.0, 15.0}, result2, 0.0);
     }
 
+    /**
+     * Checks convolution using mirror edge handling for every overload.
+     */
     @Test
-    void testConvolveMirror() {
+    void convolve_whenMirrorEdge_notifiesListenerAndReturnsExpectedResult() {
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
         final double[] kernel = {1.0, 2.0, 1.0};
 
-        reset();
+        clearInvocations(listener);
 
-        assertEquals(0, startConvolution);
-        assertEquals(0, finishConvolution);
-        assertEquals(0, convolveProgressChange);
+        verifyNoInteractions(listener);
 
         // test: center = 0, mirror edge
-        final var result = new double[7];
-        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result,
-                this);
+        final var result = new double[RESULT_LENGTH];
+        Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result, listener);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         // check correctness
         assertArrayEquals(new double[]{5.0, 5.0, 8.0, 12.0, 16.0, 19.0, 19.0}, result, 0.0);
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 0,
-                ConvolverEdgeMethod.MIRROR_EDGE, 0.0, new double[1], this));
+                ConvolverEdgeMethod.MIRROR_EDGE, 0.0, new double[1], listener));
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 3,
-                ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result, this));
+                ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result, listener));
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result);
 
@@ -695,56 +725,46 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertArrayEquals(new double[]{5.0, 5.0, 8.0, 12.0, 16.0, 19.0, 19.0}, result, 0.0);
 
         var result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.MIRROR_EDGE,
-                0.0, this);
+                0.0, listener);
 
         // check correctness
         assertArrayEquals(new double[]{5.0, 5.0, 8.0, 12.0, 16.0, 19.0, 19.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
         result2 = Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.MIRROR_EDGE, 0.0);
 
         // check correctness
         assertArrayEquals(new double[]{5.0, 5.0, 8.0, 12.0, 16.0, 19.0, 19.0}, result2, 0.0);
 
-        reset();
+        clearInvocations(listener);
 
-        assertEquals(0, startConvolution);
-        assertEquals(0, finishConvolution);
-        assertEquals(0, convolveProgressChange);
+        verifyNoInteractions(listener);
 
 
         // test: center = 1, mirror edge
-        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result,
-                this);
+        Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result, listener);
 
         // check correctness
         assertArrayEquals(new double[]{8.0, 5.0, 5.0, 8.0, 12.0, 16.0, 19.0}, result, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result);
 
         // check correctness
         assertArrayEquals(new double[]{8.0, 5.0, 5.0, 8.0, 12.0, 16.0, 19.0}, result, 0.0);
 
-        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.MIRROR_EDGE, 0.0,
-                this);
+        result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.MIRROR_EDGE, 0.0, listener);
 
         // check correctness
         assertArrayEquals(new double[]{8.0, 5.0, 5.0, 8.0, 12.0, 16.0, 19.0}, result2, 0.0);
 
-        assertEquals(1, startConvolution);
-        assertEquals(1, finishConvolution);
-        assertEquals(7, convolveProgressChange);
+        verifyConvolutionNotified();
 
-        reset();
+        clearInvocations(listener);
 
         result2 = Convolver1D.convolve(signal, kernel, 1, ConvolverEdgeMethod.MIRROR_EDGE,
                 0.0);
@@ -753,8 +773,11 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertArrayEquals(new double[]{8.0, 5.0, 5.0, 8.0, 12.0, 16.0, 19.0}, result2, 0.0);
     }
 
+    /**
+     * Checks signal values using zero edge handling.
+     */
     @Test
-    void testGetSignalValueZero() {
+    void getSignalValueZero_whenIndexInAndOutOfRange_returnsExpectedValue() {
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
 
         assertEquals(0.0, Convolver1D.getSignalValueZero(signal, -1), 0.0);
@@ -766,8 +789,11 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertEquals(0.0, Convolver1D.getSignalValueZero(signal, 5), 0.0);
     }
 
+    /**
+     * Checks signal values using constant edge handling.
+     */
     @Test
-    void testGetSignalValueConstant() {
+    void getSignalValueConstant_whenIndexInAndOutOfRange_returnsExpectedValue() {
         final var randomizer = new UniformRandomizer();
         final var constantValue = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -782,8 +808,11 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertEquals(Convolver1D.getSignalValueConstant(signal, 5, constantValue), constantValue, 0.0);
     }
 
+    /**
+     * Checks signal values using repeat edge handling.
+     */
     @Test
-    void testGetSignalValueRepeat() {
+    void getSignalValueRepeat_whenIndexInAndOutOfRange_returnsExpectedValue() {
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
 
         assertEquals(4.0, Convolver1D.getSignalValueRepeat(signal, -12), 0.0);
@@ -812,8 +841,11 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertEquals(2.0, Convolver1D.getSignalValueRepeat(signal, 11), 0.0);
     }
 
+    /**
+     * Checks signal values using mirror edge handling.
+     */
     @Test
-    void testGetSignalValueMirror() {
+    void getSignalValueMirror_whenIndexInAndOutOfRange_returnsExpectedValue() {
         final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
 
         assertEquals(2.0, Convolver1D.getSignalValueMirror(signal, -12), 0.0);
@@ -841,23 +873,12 @@ class Convolver1DTest implements Convolver1D.Convolver1DListener {
         assertEquals(1.0, Convolver1D.getSignalValueMirror(signal, 10), 0.0);
         assertEquals(2.0, Convolver1D.getSignalValueMirror(signal, 11), 0.0);
     }
-
-    private void reset() {
-        startConvolution = finishConvolution = convolveProgressChange = 0;
-    }
-
-    @Override
-    public void onStartConvolution() {
-        startConvolution++;
-    }
-
-    @Override
-    public void onFinishConvolution() {
-        finishConvolution++;
-    }
-
-    @Override
-    public void onConvolveProgressChange(final float progress) {
-        convolveProgressChange++;
+    /**
+     * Verifies that the mocked listener was notified of exactly one complete convolution.
+     */
+    private void verifyConvolutionNotified() {
+        verify(listener, times(1)).onStartConvolution();
+        verify(listener, times(1)).onFinishConvolution();
+        verify(listener, times(RESULT_LENGTH)).onConvolveProgressChange(anyFloat());
     }
 }

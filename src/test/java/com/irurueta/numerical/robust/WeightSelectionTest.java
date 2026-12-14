@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2016 Alberto Irurueta Carro (alberto@irurueta.com)
+ * Copyright (C) 2013 Alberto Irurueta Carro (alberto@irurueta.com)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,28 +19,47 @@ import com.irurueta.sorting.SortingException;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests for {@link WeightSelection}.
+ */
 class WeightSelectionTest {
 
+    /**
+     * Minimum number of weights.
+     */
     private static final int MIN_LENGTH = 6;
+
+    /**
+     * Maximum number of weights.
+     */
     private static final int MAX_LENGTH = 50;
 
+    /**
+     * Minimum random weight value.
+     */
     private static final double MIN_RANDOM_VALUE = 0.0;
+
+    /**
+     * Maximum random weight value.
+     */
     private static final double MAX_RANDOM_VALUE = 1.0;
 
+    /**
+     * Checks that the first weights are selected when sorting is disabled and fewer weights than available are
+     * requested.
+     */
     @Test
-    void testSelectWeights() throws SortingException {
+    void selectWeights_whenSortingDisabledAndLowerNumSelected_selectsFirstWeights() throws SortingException {
+        final var length = randomLength();
+        final var weights = randomWeights(length);
 
-        final var randomizer = new UniformRandomizer();
-        final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
+        final var maxPoints = length - 1;
+        final var selection = WeightSelection.selectWeights(weights, false, maxPoints);
 
-        final var weights = new double[length];
-        randomizer.fill(weights, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-
-        // test with sorting disabled and num selected lower than length
-        var maxPoints = length - 1;
-        var selection = WeightSelection.selectWeights(weights, false, maxPoints);
         assertEquals(selection.getNumSelected(), maxPoints);
         // check first maxPoints values are true
         for (var i = 0; i < maxPoints; i++) {
@@ -49,21 +68,40 @@ class WeightSelectionTest {
         for (var i = maxPoints; i < length; i++) {
             assertFalse(selection.getSelected()[i]);
         }
+    }
 
-        // test with sorting disabled and num selected greater than length
-        maxPoints = length + 1;
-        selection = WeightSelection.selectWeights(weights, false, maxPoints);
+    /**
+     * Checks that all weights are selected when sorting is disabled and more weights than available are
+     * requested.
+     */
+    @Test
+    void selectWeights_whenSortingDisabledAndGreaterNumSelected_selectsAllWeights() throws SortingException {
+        final var length = randomLength();
+        final var weights = randomWeights(length);
+
+        final var maxPoints = length + 1;
+        final var selection = WeightSelection.selectWeights(weights, false, maxPoints);
+
         assertEquals(selection.getNumSelected(), length);
         // check all values are true
         for (var i = 0; i < length; i++) {
             assertTrue(selection.getSelected()[i]);
         }
+    }
 
-        // test with sorting enabled
-        maxPoints = length - 1;
-        selection = WeightSelection.selectWeights(weights, true, maxPoints);
+    /**
+     * Checks that the requested number of weights is selected when sorting is enabled.
+     */
+    @Test
+    void selectWeights_whenSortingEnabled_selectsRequestedNumberOfWeights() throws SortingException {
+        final var length = randomLength();
+        final var weights = randomWeights(length);
+
+        final var maxPoints = length - 1;
+        final var selection = WeightSelection.selectWeights(weights, true, maxPoints);
+
         assertEquals(selection.getNumSelected(), maxPoints);
-        // check all values are true
+        // check selected values match number of selected values
         var counter = 0;
         for (var i = 0; i < length; i++) {
             if (selection.getSelected()[i]) {
@@ -71,5 +109,28 @@ class WeightSelectionTest {
             }
         }
         assertEquals(counter, selection.getNumSelected());
+    }
+
+    /**
+     * Gets a random number of weights.
+     *
+     * @return number of weights.
+     */
+    private static int randomLength() {
+        final var randomizer = new UniformRandomizer();
+        return randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
+    }
+
+    /**
+     * Gets random weights.
+     *
+     * @param length number of weights.
+     * @return random weights.
+     */
+    private static double[] randomWeights(final int length) {
+        final var randomizer = new UniformRandomizer();
+        final var weights = new double[length];
+        randomizer.fill(weights, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+        return weights;
     }
 }

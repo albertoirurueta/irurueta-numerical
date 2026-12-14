@@ -18,61 +18,110 @@ package com.irurueta.numerical.robust;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests for {@link SubsetSelector}.
+ */
 class SubsetSelectorTest {
 
+    /**
+     * Minimum number of samples.
+     */
     private static final int MIN_SAMPLES = 100;
+
+    /**
+     * Maximum number of samples.
+     */
     private static final int MAX_SAMPLES = 500;
 
+    /**
+     * Minimum subset size.
+     */
     private static final int MIN_SUBSET_SIZE = 5;
+
+    /**
+     * Maximum subset size.
+     */
     private static final int MAX_SUBSET_SIZE = 10;
 
+    /**
+     * Checks that a selector is created with the default type and the provided number of samples.
+     */
     @Test
-    void testCreate() {
-        final var randomizer = new UniformRandomizer();
-        final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
+    void create_whenNumSamples_returnsSelectorWithDefaultType() {
+        final var numSamples = randomNumSamples();
 
-        // Test create with number of samples
         final var selector = SubsetSelector.create(numSamples);
+
         assertEquals(SubsetSelector.DEFAULT_SUBSET_SELECTOR_TYPE, selector.getType());
         assertEquals(selector.getNumSamples(), numSamples);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an invalid number of samples is rejected.
+     */
+    @Test
+    void create_whenZeroSamples_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> SubsetSelector.create(0));
     }
 
+    /**
+     * Checks that the type of the selector is the fast random subset selector.
+     */
     @Test
-    void testGetType() {
-        final var randomizer = new UniformRandomizer();
-        final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
+    void getType_whenCreated_returnsFastRandomSubsetSelector() {
+        final var selector = SubsetSelector.create(randomNumSamples());
 
-        final var selector = SubsetSelector.create(numSamples);
         assertEquals(SubsetSelectorType.FAST_RANDOM_SUBSET_SELECTOR, selector.getType());
     }
 
+    /**
+     * Checks that the number of samples is the one provided when the selector is created.
+     */
     @Test
-    void testGetSetNumSamples() {
+    void getNumSamples_whenCreated_returnsProvidedValue() {
+        final var numSamples = randomNumSamples();
+
+        final var selector = SubsetSelector.create(numSamples);
+
+        assertEquals(selector.getNumSamples(), numSamples);
+    }
+
+    /**
+     * Checks that the number of samples can be updated.
+     */
+    @Test
+    void setNumSamples_whenValidValue_updatesValue() {
         final var randomizer = new UniformRandomizer();
         final var numSamples1 = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var numSamples2 = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
-
         final var selector = SubsetSelector.create(numSamples1);
-        // check correctness
         assertEquals(selector.getNumSamples(), numSamples1);
 
-        // set new value
         selector.setNumSamples(numSamples2);
 
-        // check correctness
         assertEquals(selector.getNumSamples(), numSamples2);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an invalid number of samples is rejected.
+     */
+    @Test
+    void setNumSamples_whenZero_throwsIllegalArgumentException() {
+        final var selector = SubsetSelector.create(randomNumSamples());
+
         assertThrows(IllegalArgumentException.class, () -> selector.setNumSamples(0));
     }
 
+    /**
+     * Checks that random subsets are valid, both when computed into an array and when returned.
+     */
     @Test
-    void testComputeRandomSubsets() throws NotEnoughSamplesException, InvalidSubsetSizeException {
+    void computeRandomSubsets_whenValidSubsetSize_returnsValidIndices() throws NotEnoughSamplesException,
+            InvalidSubsetSizeException {
         final var randomizer = new UniformRandomizer();
         final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
@@ -80,7 +129,7 @@ class SubsetSelectorTest {
         final var selector = SubsetSelector.create(numSamples);
         final var result1 = new int[subsetSize];
         selector.computeRandomSubsets(subsetSize, result1);
-        var result2 = selector.computeRandomSubsets(subsetSize);
+        final var result2 = selector.computeRandomSubsets(subsetSize);
 
         // check length of results
         assertEquals(result1.length, subsetSize);
@@ -91,24 +140,45 @@ class SubsetSelectorTest {
             assertTrue(result1[i] >= 0 && result1[i] < numSamples);
             assertTrue(result2[i] >= 0 && result2[i] < numSamples);
         }
-
-        // Force InvalidSubsetSizeException
-        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsets(0));
-        final var finalResult2 = result2;
-        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsets(0, finalResult2));
-        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsets(numSamples + 1,
-                finalResult2));
-
-        // Force NotEnoughSamplesException
-        assertThrows(NotEnoughSamplesException.class, () -> selector.computeRandomSubsets(numSamples + 1));
-        final var result3 = new int[numSamples + 1];
-        assertThrows(NotEnoughSamplesException.class, () -> selector.computeRandomSubsets(numSamples + 1,
-                result3));
     }
 
+    /**
+     * Checks that invalid subset sizes are rejected when computing random subsets.
+     */
     @Test
-    void testComputeRandomSubsetsInRange() throws NotEnoughSamplesException, InvalidSubsetSizeException,
-            InvalidSubsetRangeException {
+    void computeRandomSubsets_whenInvalidSubsetSize_throwsInvalidSubsetSizeException() {
+        final var randomizer = new UniformRandomizer();
+        final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
+        final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
+        final var selector = SubsetSelector.create(numSamples);
+        final var result = new int[subsetSize];
+
+        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsets(0));
+        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsets(0, result));
+        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsets(numSamples + 1,
+                result));
+    }
+
+    /**
+     * Checks that requesting more samples than available is rejected when computing random subsets.
+     */
+    @Test
+    void computeRandomSubsets_whenNotEnoughSamples_throwsNotEnoughSamplesException() {
+        final var numSamples = randomNumSamples();
+        final var selector = SubsetSelector.create(numSamples);
+        final var result = new int[numSamples + 1];
+
+        assertThrows(NotEnoughSamplesException.class, () -> selector.computeRandomSubsets(numSamples + 1));
+        assertThrows(NotEnoughSamplesException.class, () -> selector.computeRandomSubsets(numSamples + 1,
+                result));
+    }
+
+    /**
+     * Checks that random subsets computed within a range are valid and inside such range.
+     */
+    @Test
+    void computeRandomSubsetsInRange_whenValidRange_returnsIndicesInRange() throws NotEnoughSamplesException,
+            InvalidSubsetSizeException, InvalidSubsetRangeException {
         final var randomizer = new UniformRandomizer();
         final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
         final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
@@ -118,7 +188,7 @@ class SubsetSelectorTest {
         final var selector = SubsetSelector.create(numSamples);
         final var result1 = new int[subsetSize];
         selector.computeRandomSubsetsInRange(minPos, maxPos, subsetSize, false, result1);
-        final int[] result2 = selector.computeRandomSubsetsInRange(minPos, maxPos, subsetSize, false);
+        final var result2 = selector.computeRandomSubsetsInRange(minPos, maxPos, subsetSize, false);
 
         // check length of results
         assertEquals(result1.length, subsetSize);
@@ -131,33 +201,81 @@ class SubsetSelectorTest {
             assertTrue(result2[i] >= minPos && result2[i] < maxPos && result2[i] >= 0
                     && result2[i] < numSamples);
         }
+    }
 
-        // Force InvalidSubsetSizeException
-        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsetsInRange(minPos, maxPos,
-                0, false));
-        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsetsInRange(minPos, maxPos,
-                0, false, result2));
-        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsetsInRange(minPos, maxPos,
-                numSamples + 1, false, result2));
+    /**
+     * Checks that invalid subset sizes are rejected when computing random subsets within a range.
+     */
+    @Test
+    void computeRandomSubsetsInRange_whenInvalidSubsetSize_throwsInvalidSubsetSizeException() {
+        final var randomizer = new UniformRandomizer();
+        final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
+        final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
+        final var minPos = randomizer.nextInt(0, MIN_SAMPLES - subsetSize - 1);
+        final var maxPos = randomizer.nextInt(MIN_SAMPLES - 1, numSamples);
+        final var selector = SubsetSelector.create(numSamples);
+        final var result = new int[subsetSize];
+
+        assertThrows(InvalidSubsetSizeException.class,
+                () -> selector.computeRandomSubsetsInRange(minPos, maxPos, 0, false));
+        assertThrows(InvalidSubsetSizeException.class,
+                () -> selector.computeRandomSubsetsInRange(minPos, maxPos, 0, false, result));
+        assertThrows(InvalidSubsetSizeException.class,
+                () -> selector.computeRandomSubsetsInRange(minPos, maxPos, numSamples + 1, false, result));
         assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsetsInRange(minPos,
                 minPos + subsetSize - 1, subsetSize, false));
         assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsetsInRange(minPos,
-                minPos + subsetSize - 1, subsetSize, false, result2));
-        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsetsInRange(minPos, maxPos,
-                numSamples + 1, false));
-        assertThrows(InvalidSubsetSizeException.class, () -> selector.computeRandomSubsetsInRange(minPos, maxPos,
-                numSamples + 1, false, result2));
+                minPos + subsetSize - 1, subsetSize, false, result));
+        assertThrows(InvalidSubsetSizeException.class,
+                () -> selector.computeRandomSubsetsInRange(minPos, maxPos, numSamples + 1, false));
+        assertThrows(InvalidSubsetSizeException.class,
+                () -> selector.computeRandomSubsetsInRange(minPos, maxPos, numSamples + 1, false, result));
+    }
 
-        // Force NotEnoughSamplesException
+    /**
+     * Checks that a range exceeding the available samples is rejected.
+     */
+    @Test
+    void computeRandomSubsetsInRange_whenRangeExceedsSamples_throwsNotEnoughSamplesException() {
+        final var randomizer = new UniformRandomizer();
+        final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
+        final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
+        final var minPos = randomizer.nextInt(0, MIN_SAMPLES - subsetSize - 1);
+        final var selector = SubsetSelector.create(numSamples);
+        final var result = new int[subsetSize];
+
         assertThrows(NotEnoughSamplesException.class, () -> selector.computeRandomSubsetsInRange(minPos,
                 numSamples + 1, subsetSize, false));
         assertThrows(NotEnoughSamplesException.class, () -> selector.computeRandomSubsetsInRange(minPos,
-                numSamples + 1, subsetSize, false, result2));
+                numSamples + 1, subsetSize, false, result));
+    }
 
-        // Force InvalidSubsetRangeException
+    /**
+     * Checks that an inverted range is rejected.
+     */
+    @Test
+    void computeRandomSubsetsInRange_whenInvertedRange_throwsInvalidSubsetRangeException() {
+        final var randomizer = new UniformRandomizer();
+        final var numSamples = randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
+        final var subsetSize = randomizer.nextInt(MIN_SUBSET_SIZE, MAX_SUBSET_SIZE);
+        final var minPos = randomizer.nextInt(0, MIN_SAMPLES - subsetSize - 1);
+        final var maxPos = randomizer.nextInt(MIN_SAMPLES - 1, numSamples);
+        final var selector = SubsetSelector.create(numSamples);
+        final var result = new int[subsetSize];
+
         assertThrows(InvalidSubsetRangeException.class, () -> selector.computeRandomSubsetsInRange(maxPos, minPos,
                 subsetSize, false));
         assertThrows(InvalidSubsetRangeException.class, () -> selector.computeRandomSubsetsInRange(maxPos, minPos,
-                subsetSize, false, result2));
+                subsetSize, false, result));
+    }
+
+    /**
+     * Gets a random number of samples.
+     *
+     * @return number of samples.
+     */
+    private static int randomNumSamples() {
+        final var randomizer = new UniformRandomizer();
+        return randomizer.nextInt(MIN_SAMPLES, MAX_SAMPLES);
     }
 }

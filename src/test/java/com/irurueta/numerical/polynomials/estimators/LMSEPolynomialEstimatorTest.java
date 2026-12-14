@@ -20,28 +20,66 @@ import com.irurueta.numerical.NotReadyException;
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
-class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
+/**
+ * Tests for {@link LMSEPolynomialEstimator}.
+ */
+@ExtendWith(MockitoExtension.class)
+class LMSEPolynomialEstimatorTest {
 
+    /**
+     * Constant min random value.
+     */
     private static final double MIN_RANDOM_VALUE = -10.0;
+    /**
+     * Constant max random value.
+     */
     private static final double MAX_RANDOM_VALUE = 10.0;
 
+    /**
+     * Constant min degree.
+     */
     private static final int MIN_DEGREE = 1;
+    /**
+     * Constant max degree.
+     */
     private static final int MAX_DEGREE = 5;
 
+    /**
+     * Constant absolute error.
+     */
     private static final double ABSOLUTE_ERROR = 1e-8;
 
-    private int estimateStart;
-    private int estimateEnd;
+    /**
+     * Field listener.
+     */
+    @Mock
+    private PolynomialEstimatorListener listener;
 
+    /**
+     * Checks the behaviour of constructor when empty: sets default values.
+     */
     @Test
-    void testConstructor() {
+    void constructor_whenEmpty_setsDefaultValues() {
         // empty constructor
-        var estimator = new LMSEPolynomialEstimator();
+        final var estimator = new LMSEPolynomialEstimator();
 
         // check correctness
         assertEquals(1, estimator.getDegree());
@@ -52,9 +90,15 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertNull(estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
+    }
 
+    /**
+     * Checks the behaviour of constructor when degree: sets degree.
+     */
+    @Test
+    void constructor_whenDegree_setsDegree() {
         // constructor with degree
-        estimator = new LMSEPolynomialEstimator(2);
+        final var estimator = new LMSEPolynomialEstimator(2);
 
         // check correctness
         assertEquals(2, estimator.getDegree());
@@ -65,13 +109,25 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertNull(estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
+    }
 
+    /**
+     * Checks the behaviour of constructor when invalid degree: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenInvalidDegree_throwsIllegalArgumentException() {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new LMSEPolynomialEstimator(0));
+    }
 
+    /**
+     * Checks the behaviour of constructor when evaluations: sets evaluations.
+     */
+    @Test
+    void constructor_whenEvaluations_setsEvaluations() {
         // constructor with evaluations
         final var evaluations = new ArrayList<PolynomialEvaluation>();
-        estimator = new LMSEPolynomialEstimator(evaluations);
+        final var estimator = new LMSEPolynomialEstimator(evaluations);
 
         // check correctness
         assertEquals(1, estimator.getDegree());
@@ -82,9 +138,15 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertNull(estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
+    }
 
+    /**
+     * Checks the behaviour of constructor when listener: sets listener.
+     */
+    @Test
+    void constructor_whenListener_setsListener() {
         // constructor with listener
-        estimator = new LMSEPolynomialEstimator(this);
+        final var estimator = new LMSEPolynomialEstimator(listener);
 
         // check correctness
         assertEquals(1, estimator.getDegree());
@@ -92,12 +154,20 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
+    }
+
+    /**
+     * Checks the behaviour of constructor when degree and evaluations: sets values.
+     */
+    @Test
+    void constructor_whenDegreeAndEvaluations_setsValues() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
 
         // constructor with degree and evaluations
-        estimator = new LMSEPolynomialEstimator(2, evaluations);
+        final var estimator = new LMSEPolynomialEstimator(2, evaluations);
 
         // check correctness
         assertEquals(2, estimator.getDegree());
@@ -108,12 +178,26 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertNull(estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
+    }
+
+    /**
+     * Checks the behaviour of constructor when invalid degree and evaluations: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenInvalidDegreeAndEvaluations_throwsIllegalArgumentException() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new LMSEPolynomialEstimator(0, evaluations));
+    }
 
+    /**
+     * Checks the behaviour of constructor when degree and listener: sets values.
+     */
+    @Test
+    void constructor_whenDegreeAndListener_setsValues() {
         // constructor with degree and listener
-        estimator = new LMSEPolynomialEstimator(2, this);
+        final var estimator = new LMSEPolynomialEstimator(2, listener);
 
         // check correctness
         assertEquals(2, estimator.getDegree());
@@ -121,15 +205,29 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(3, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
+    }
 
+    /**
+     * Checks the behaviour of constructor when invalid degree and listener: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenInvalidDegreeAndListener_throwsIllegalArgumentException() {
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new LMSEPolynomialEstimator(0, this));
+        assertThrows(IllegalArgumentException.class, () -> new LMSEPolynomialEstimator(0, listener));
+    }
+
+    /**
+     * Checks the behaviour of constructor when evaluations and listener: sets values.
+     */
+    @Test
+    void constructor_whenEvaluationsAndListener_setsValues() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
 
         // constructor with evaluations and listener
-        estimator = new LMSEPolynomialEstimator(evaluations, this);
+        final var estimator = new LMSEPolynomialEstimator(evaluations, listener);
 
         // check correctness
         assertEquals(1, estimator.getDegree());
@@ -137,12 +235,20 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
+    }
+
+    /**
+     * Checks the behaviour of constructor when degree evaluations and listener: sets values.
+     */
+    @Test
+    void constructor_whenDegreeEvaluationsAndListener_setsValues() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
 
         // constructor with degree, evaluations and listener
-        estimator = new LMSEPolynomialEstimator(2, evaluations, this);
+        final var estimator = new LMSEPolynomialEstimator(2, evaluations, listener);
 
         // check correctness
         assertEquals(2, estimator.getDegree());
@@ -150,21 +256,44 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(3, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
+    }
+
+    /**
+     * Checks the behaviour of constructor when invalid degree evaluations and listener: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenInvalidDegreeEvaluationsAndListener_throwsIllegalArgumentException() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new LMSEPolynomialEstimator(0, evaluations,
-                this));
+                listener));
     }
 
+    /**
+     * Checks the behaviour of is lmsesolution allowed when default: returns false.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testIsSetLMSESolutionAllowed() throws LockedException {
+    void isLMSESolutionAllowed_whenDefault_returnsFalse() throws LockedException {
         final var estimator = new LMSEPolynomialEstimator();
 
         // check default value
         assertFalse(estimator.isLMSESolutionAllowed());
+    }
+
+    /**
+     * Checks the behaviour of set lmsesolution allowed when true: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setLMSESolutionAllowed_whenTrue_updatesValue() throws LockedException {
+        final var estimator = new LMSEPolynomialEstimator();
 
         // set new value
         estimator.setLMSESolutionAllowed(true);
@@ -173,29 +302,69 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isLMSESolutionAllowed());
     }
 
+    /**
+     * Checks the behaviour of get degree when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetDegree() throws LockedException {
+    void getDegree_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new LMSEPolynomialEstimator();
 
         // check default value
         assertEquals(1, estimator.getDegree());
+    }
+
+    /**
+     * Checks the behaviour of set degree when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setDegree_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new LMSEPolynomialEstimator();
 
         // set new value
         estimator.setDegree(2);
 
         // check correctness
         assertEquals(2, estimator.getDegree());
+    }
+
+    /**
+     * Checks the behaviour of set degree when invalid value: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setDegree_whenInvalidValue_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new LMSEPolynomialEstimator();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setDegree(0));
     }
 
+    /**
+     * Checks the behaviour of get evaluations when default: returns null.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetEvaluations() throws LockedException {
+    void getEvaluations_whenDefault_returnsNull() throws LockedException {
         final var estimator = new LMSEPolynomialEstimator();
 
         // check default value
         assertNull(estimator.getEvaluations());
+    }
+
+    /**
+     * Checks the behaviour of set evaluations when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setEvaluations_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new LMSEPolynomialEstimator();
 
         // set new value
         final var evaluations = new ArrayList<PolynomialEvaluation>();
@@ -205,8 +374,13 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertSame(evaluations, estimator.getEvaluations());
     }
 
+    /**
+     * Checks the behaviour of set degree and evaluations when valid values: updates values.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testSetDegreeAndEvaluations() throws LockedException {
+    void setDegreeAndEvaluations_whenValidValues_updatesValues() throws LockedException {
         final var estimator = new LMSEPolynomialEstimator();
 
         // check default values
@@ -220,13 +394,29 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         // check correctness
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
+    }
+
+    /**
+     * Checks the behaviour of set degree and evaluations when invalid degree: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setDegreeAndEvaluations_whenInvalidDegree_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new LMSEPolynomialEstimator();
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setDegreeAndEvaluations(0, evaluations));
     }
 
+    /**
+     * Checks the behaviour of is ready when enough evaluations: returns true.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testIsReady() throws LockedException {
+    void isReady_whenEnoughEvaluations_returnsTrue() throws LockedException {
         final var estimator = new LMSEPolynomialEstimator();
 
         // check default value
@@ -257,8 +447,11 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
     }
 
+    /**
+     * Checks the behaviour of get min number of evaluations when degree set: returns degree plus one.
+     */
     @Test
-    void testGetMinNumberOfEvaluations() {
+    void getMinNumberOfEvaluations_whenDegreeSet_returnsDegreePlusOne() {
         final var randomizer = new UniformRandomizer();
 
         final var degree = randomizer.nextInt(MIN_DEGREE, MAX_DEGREE);
@@ -271,22 +464,45 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertEquals(degree + 1, estimator.getMinNumberOfEvaluations());
     }
 
+    /**
+     * Checks the behaviour of get listener when default: returns null.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetListener() throws LockedException {
+    void getListener_whenDefault_returnsNull() throws LockedException {
         final var estimator = new LMSEPolynomialEstimator();
 
         // check default value
         assertNull(estimator.getListener());
-
-        // set new value
-        estimator.setListener(this);
-
-        // check correctness
-        assertSame(this, estimator.getListener());
     }
 
+    /**
+     * Checks the behaviour of set listener when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testEstimateWithDirectEvaluationsNoLMSEAllowed() throws LockedException, NotReadyException,
+    void setListener_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new LMSEPolynomialEstimator();
+
+        // set new value
+        estimator.setListener(listener);
+
+        // check correctness
+        assertSame(listener, estimator.getListener());
+    }
+
+    /**
+     * Checks the behaviour of estimate when direct evaluations and lmse not allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
+    @Test
+    void estimate_whenDirectEvaluationsAndLmseNotAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
 
@@ -322,24 +538,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
-
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when direct evaluations and lmse allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithDirectEvaluationsLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenDirectEvaluationsAndLmseAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
         estimator.setLMSESolutionAllowed(true);
@@ -376,23 +599,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when direct and derivative evaluations and lmse not allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithDirectAndDerivativeEvaluationsNoLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenDirectAndDerivativeEvaluationsAndLmseNotAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
 
@@ -432,23 +663,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polynomial.getPolyParams(), polyParams);
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when direct and derivative evaluation and lmse allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithDirectAndDerivativeEvaluationLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenDirectAndDerivativeEvaluationAndLmseAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
         estimator.setLMSESolutionAllowed(true);
@@ -491,23 +730,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polynomial.getPolyParams(), polyParams);
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when integral evaluations and lmse not allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithIntegralEvaluationsNoLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenIntegralEvaluationsAndLmseNotAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
 
@@ -545,23 +792,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when integral evaluations and lmse allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithIntegralEvaluationsLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenIntegralEvaluationsAndLmseAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
         estimator.setLMSESolutionAllowed(true);
@@ -600,23 +855,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when integral interval evaluations and lmse not allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithIntegralIntervalEvaluationsNoLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenIntegralIntervalEvaluationsAndLmseNotAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
 
@@ -654,23 +917,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polyParams, polynomial2.getPolyParams(), ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when integral interval evaluations and lmse allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithIntegralIntervalEvaluationsLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenIntegralIntervalEvaluationsAndLmseAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
         estimator.setLMSESolutionAllowed(true);
@@ -709,24 +980,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
-
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when direct evaluations and lmse not allowed and second degree: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithDirectEvaluationsNoLMSEAllowedSecondDegree() throws LockedException, NotReadyException,
+    void estimate_whenDirectEvaluationsAndLmseNotAllowedAndSecondDegree_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
 
         final var estimator = new LMSEPolynomialEstimator(2);
@@ -763,23 +1041,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when direct evaluations and lmse allowed and second degree: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithDirectEvaluationsLMSEAllowedSecondDegree() throws LockedException, NotReadyException,
+    void estimate_whenDirectEvaluationsAndLmseAllowedAndSecondDegree_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
 
         final var estimator = new LMSEPolynomialEstimator(2);
@@ -817,23 +1103,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polyParams, polynomial2.getPolyParams(), ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when direct and second order derivative evaluations and lmse not allowed and second degree: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithDirectAndSecondOrderDerivativeEvaluationsNoLMSEAllowedSecondDegree() throws LockedException,
+    void estimate_whenDirectAndSecondOrderDerivativeEvaluationsAndLmseNotAllowedAndSecondDegree_returnsPolynomial()
+            throws LockedException,
             NotReadyException, PolynomialEstimationException {
 
         final var estimator = new LMSEPolynomialEstimator(2);
@@ -880,24 +1174,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polynomial.getPolyParams(), polyParams);
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
-
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when direct and second order derivative evaluation and lmse allowed and second degree: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithDirectAndSecondOrderDerivativeEvaluationLMSEAllowedSecondDegree() throws LockedException,
+    void estimate_whenDirectAndSecondOrderDerivativeEvaluationAndLmseAllowedAndSecondDegree_returnsExpectedPolynomial()
+            throws LockedException,
             NotReadyException, PolynomialEstimationException {
 
         final var estimator = new LMSEPolynomialEstimator(2);
@@ -945,23 +1246,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when second order integral evaluations and lmse not allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithSecondOrderIntegralEvaluationsNoLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenSecondOrderIntegralEvaluationsAndLmseNotAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
 
@@ -1000,23 +1309,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when second order integral evaluation and lmse allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithSecondOrderIntegralEvaluationLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenSecondOrderIntegralEvaluationAndLmseAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
         estimator.setLMSESolutionAllowed(true);
@@ -1056,24 +1373,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
-
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when second order integral interval evaluations and lmse not allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithSecondOrderIntegralIntervalEvaluationsNoLMSEAllowed() throws LockedException,
+    void estimate_whenSecondOrderIntegralIntervalEvaluationsAndLmseNotAllowed_returnsExpectedPolynomial()
+            throws LockedException,
             NotReadyException, PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
 
@@ -1114,23 +1438,31 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
+    /**
+     * Checks the behaviour of estimate when second order integral interval evaluation and lmse allowed: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws PolynomialEstimationException if an error occurs.
+     */
     @Test
-    void testEstimateWithSecondOrderIntegralIntervalEvaluationLMSEAllowed() throws LockedException, NotReadyException,
+    void estimate_whenSecondOrderIntegralIntervalEvaluationAndLmseAllowed_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             PolynomialEstimationException {
         final var estimator = new LMSEPolynomialEstimator();
         estimator.setLMSESolutionAllowed(true);
@@ -1172,38 +1504,41 @@ class LMSEPolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertTrue(estimator.isReady());
         assertSame(polyParams, polynomial.getPolyParams());
 
-        estimator.setListener(this);
-        reset();
+        estimator.setListener(listener);
+        stubLockedChecks();
 
-        assertEquals(0, estimateStart);
-        assertEquals(0, estimateEnd);
+        verify(listener, never()).onEstimateStart(any());
+        verify(listener, never()).onEstimateEnd(any());
 
         // estimate
         final var polynomial2 = estimator.estimate();
 
         // check correctness
         assertArrayEquals(polyParams, polynomial2.getPolyParams(), ABSOLUTE_ERROR);
-        assertEquals(1, estimateStart);
-        assertEquals(1, estimateEnd);
+        verify(listener).onEstimateStart(estimator);
+        verify(listener).onEstimateEnd(estimator);
     }
 
 
-    private void reset() {
-        estimateStart = estimateEnd = 0;
+    /**
+     * Stubs the listener so that the estimator is verified to be locked while start and end callbacks run.
+     */
+    private void stubLockedChecks() {
+        doAnswer((final var invocation) -> {
+            checkIsLocked(invocation.getArgument(0));
+            return null;
+        }).when(listener).onEstimateStart(any());
+        doAnswer((final var invocation) -> {
+            checkIsLocked(invocation.getArgument(0));
+            return null;
+        }).when(listener).onEstimateEnd(any());
     }
 
-    @Override
-    public void onEstimateStart(final PolynomialEstimator estimator) {
-        estimateStart++;
-        checkIsLocked(estimator);
-    }
-
-    @Override
-    public void onEstimateEnd(final PolynomialEstimator estimator) {
-        estimateEnd++;
-        checkIsLocked(estimator);
-    }
-
+    /**
+     * Checks that the estimator is locked and rejects configuration changes.
+     *
+     * @param estimator estimator being checked.
+     */
     private void checkIsLocked(final PolynomialEstimator estimator) {
         assertTrue(estimator.isLocked());
 

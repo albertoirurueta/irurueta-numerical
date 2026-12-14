@@ -24,10 +24,32 @@ import com.irurueta.statistics.NormalDist;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link SimpsonInfinityMidPointQuadratureMatrixIntegrator}.
+ */
 class SimpsonInfinityMidPointQuadratureMatrixIntegratorTest {
 
+    /**
+     * Absolute error gaussian used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_GAUSSIAN = 1e-3;
 
+    /**
+     * Maximum number of function evaluations expected when integrating a smooth function. Mid-point quadratures
+     * triple the number of points on each refinement, so a 9/8 extrapolation with a reduced maximum number of
+     * refinements must converge with fewer evaluations than the former 4/3 extrapolation did.
+     * Note: 729 (3^6) evaluations is the minimum possible, since convergence is first checked
+     * at the 7th stage (after JMIN); smooth integrands converge there. Before the fix this took
+     * 6561 to 59049 evaluations.
+     */
+    private static final int MAX_EVALUATIONS = 1000;
+
+    /**
+     * Checks that {@code integrate} returns expected result when gaussian.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         final var a = 10.0;
@@ -40,7 +62,7 @@ class SimpsonInfinityMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, NormalDist.p(point, mu, sigma));
             }
 
@@ -66,12 +88,17 @@ class SimpsonInfinityMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_GAUSSIAN));
     }
 
+    /**
+     * Checks that {@code getIntegratorType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() throws WrongSizeException {
+    void getIntegratorType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -90,12 +117,17 @@ class SimpsonInfinityMidPointQuadratureMatrixIntegratorTest {
         assertEquals(IntegratorType.SIMPSON, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that {@code getQuadratureType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() throws WrongSizeException {
+    void getQuadratureType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -115,15 +147,11 @@ class SimpsonInfinityMidPointQuadratureMatrixIntegratorTest {
     }
 
     /**
-     * Maximum number of function evaluations expected when integrating a smooth function. Mid-point quadratures
-     * triple the number of points on each refinement, so a 9/8 extrapolation with a reduced maximum number of
-     * refinements must converge with fewer evaluations than the former 4/3 extrapolation did.
-     * Note: 729 (3^6) evaluations is the minimum possible, since convergence is first checked
-     * at the 7th stage (after JMIN); smooth integrands converge there. Before the fix this took
-     * 6561 to 59049 evaluations.
+     * Checks that {@code integrate} returns expected result with few evaluations when smooth function.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
      */
-    private static final int MAX_EVALUATIONS = 1000;
-
     @Test
     void integrate_whenSmoothFunction_returnsExpectedResultWithFewEvaluations()
             throws IntegrationException, WrongSizeException {

@@ -127,7 +127,7 @@ public class SavitzkyGolayDerivativeEstimator extends DerivativeEstimator {
             // normalize to increase accuracy
             ArrayUtils.multiplyByScalar(b, 1.0 / normA, b);
 
-            final SingularValueDecomposer decomposer = new SingularValueDecomposer(a);
+            final var decomposer = new SingularValueDecomposer(a);
 
             decomposer.decompose();
 

@@ -349,34 +349,32 @@ public class Polynomial implements Serializable {
     public Complex[] getRoots() throws NumericalException {
         final var degree = getDegree();
 
-        final PolynomialRootsEstimator estimator;
-        switch (degree) {
-            case 0:
-                // no roots
-                return null;
-            case 1:
+        if (degree == 0) {
+            // no roots
+            return null;
+        }
+
+        final PolynomialRootsEstimator estimator = switch (degree) {
+            case 1 ->
                 // first degree
-                estimator = new FirstDegreePolynomialRootsEstimator(polyParams);
-                break;
-            case 2:
+                    new FirstDegreePolynomialRootsEstimator(polyParams);
+            case 2 ->
                 // second degree
-                estimator = new SecondDegreePolynomialRootsEstimator(polyParams);
-                break;
-            case THIRD_DEGREE:
+                    new SecondDegreePolynomialRootsEstimator(polyParams);
+            case THIRD_DEGREE ->
                 // third degree
-                estimator = new ThirdDegreePolynomialRootsEstimator(polyParams);
-                break;
-            default:
+                    new ThirdDegreePolynomialRootsEstimator(polyParams);
+            default -> {
                 // greater degree
 
                 // copy real parameters into complex values
                 final var params = new Complex[polyParams.length];
-                for (int i = 0; i < polyParams.length; i++) {
+                for (var i = 0; i < polyParams.length; i++) {
                     params[i] = new Complex(polyParams[i]);
                 }
-                estimator = new LaguerrePolynomialRootsEstimator(params);
-                break;
-        }
+                yield new LaguerrePolynomialRootsEstimator(params);
+            }
+        };
 
         estimator.estimate();
         return estimator.getRoots();
@@ -391,7 +389,7 @@ public class Polynomial implements Serializable {
     public double evaluate(final double x) {
         var result = 0.0;
         var powX = 1.0;
-        for (var polyParam : polyParams) {
+        for (final var polyParam : polyParams) {
             result += polyParam * powX;
             powX *= x;
         }
@@ -417,7 +415,8 @@ public class Polynomial implements Serializable {
             resultPolyParams[0] = 0.0;
         }
 
-        for (int i = 0, j = 1; i < resultLength; i++, j++) {
+        for (var i = 0; i < resultLength; i++) {
+            final var j = i + 1;
             resultPolyParams[i] = j * polyParams[j];
         }
 
@@ -478,7 +477,9 @@ public class Polynomial implements Serializable {
             resultPolyParams[0] = 0.0;
         }
 
-        for (int i = 0, j = 2, k = 1; i < resultLength; i++, j++, k++) {
+        for (var i = 0; i < resultLength; i++) {
+            final var j = i + 2;
+            final var k = i + 1;
             resultPolyParams[i] = j * k * polyParams[j];
         }
 
@@ -513,7 +514,8 @@ public class Polynomial implements Serializable {
     public double evaluateSecondDerivative(final double x) {
         var result = 0.0;
         var powX = 1.0;
-        for (int j = 2, k = 1; j < polyParams.length; j++, k++) {
+        for (var j = 2; j < polyParams.length; j++) {
+            final var k = j - 1;
             result += j * k * polyParams[j] * powX;
             powX *= x;
         }
@@ -545,7 +547,8 @@ public class Polynomial implements Serializable {
             resultPolyParams[0] = 0.0;
         }
 
-        for (int i = 0, j = order; i < resultLength; i++, j++) {
+        for (var i = 0; i < resultLength; i++) {
+            final var j = i + order;
             var param = j;
             for (var k = 1; k < order; k++) {
                 param *= j - k;
@@ -623,7 +626,8 @@ public class Polynomial implements Serializable {
         }
 
         resultPolyParams[0] = constant;
-        for (int i = 0, j = 1; i < polyParams.length; i++, j++) {
+        for (var i = 0; i < polyParams.length; i++) {
+            final var j = i + 1;
             resultPolyParams[j] = polyParams[i] / j;
         }
 
@@ -695,7 +699,8 @@ public class Polynomial implements Serializable {
         var powStartX = startX;
         var powEndX = endX;
         double polyParam;
-        for (int i = 0, j = 1; i < polyParams.length; i++, j++) {
+        for (var i = 0; i < polyParams.length; i++) {
+            final var j = i + 1;
             polyParam = polyParams[i] / j;
             resultStart += polyParam * powStartX;
             powStartX *= startX;
@@ -743,7 +748,8 @@ public class Polynomial implements Serializable {
                 resultPolyParams[i] = 0.0;
             }
         }
-        for (int i = 0, j = order; i < polyParams.length; i++, j++) {
+        for (var i = 0; i < polyParams.length; i++) {
+            final var j = i + order;
             var param = j;
             for (var k = 1; k < order; k++) {
                 param *= j - k;
@@ -859,7 +865,8 @@ public class Polynomial implements Serializable {
             powEndX *= endX;
         }
 
-        for (int i = 0, j = order; i < polyParams.length; i++, j++) {
+        for (var i = 0; i < polyParams.length; i++) {
+            final var j = i + order;
             var param = j;
             for (var k = 1; k < order; k++) {
                 param *= j - k;
@@ -1040,7 +1047,7 @@ public class Polynomial implements Serializable {
         final var derivativeRoots = derivative.getRoots();
         final var maxima = new ArrayList<Complex>();
         if (derivativeRoots != null) {
-            for (var derivativeRoot : derivativeRoots) {
+            for (final var derivativeRoot : derivativeRoots) {
                 if (Math.abs(derivativeRoot.getImaginary()) > threshold) {
                     // root is imaginary (not allowed)
                     continue;
@@ -1062,7 +1069,7 @@ public class Polynomial implements Serializable {
         }
 
         final var result = new double[maxima.size()];
-        int i = 0;
+        var i = 0;
         for (final var m : maxima) {
             result[i] = m.getReal();
             i++;
@@ -1094,7 +1101,7 @@ public class Polynomial implements Serializable {
      * @throws IllegalArgumentException if provided threshold is negative.
      */
     @SuppressWarnings("Duplicates")
-    public double[] getMinima(double threshold) throws NumericalException {
+    public double[] getMinima(final double threshold) throws NumericalException {
         if (threshold < 0.0) {
             throw new IllegalArgumentException();
         }
@@ -1189,7 +1196,7 @@ public class Polynomial implements Serializable {
         }
 
         final var result = new double[minimaOrMaxima.size()];
-        int i = 0;
+        var i = 0;
         for (final var m : minimaOrMaxima) {
             result[i] = m.getReal();
             i++;

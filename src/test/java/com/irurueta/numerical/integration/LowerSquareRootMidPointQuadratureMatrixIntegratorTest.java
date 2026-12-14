@@ -23,10 +23,22 @@ import com.irurueta.algebra.WrongSizeException;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link LowerSquareRootMidPointQuadratureMatrixIntegrator}.
+ */
 class LowerSquareRootMidPointQuadratureMatrixIntegratorTest {
 
+    /**
+     * Absolute error improper 1 used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_1 = 1e-5;
 
+    /**
+     * Checks that {@code integrate} returns expected result when improper integrand with singularities.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenImproperIntegrandWithSingularities_returnsExpectedResult() throws IntegrationException,
             WrongSizeException {
@@ -34,7 +46,7 @@ class LowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, Math.log(point) * Math.log(1 - point));
             }
 
@@ -62,12 +74,17 @@ class LowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_IMPROPER_1));
     }
 
+    /**
+     * Checks that {@code getIntegratorType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() throws WrongSizeException {
+    void getIntegratorType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -86,12 +103,17 @@ class LowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         assertEquals(IntegratorType.QUADRATURE, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that {@code getQuadratureType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() throws WrongSizeException {
+    void getQuadratureType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 

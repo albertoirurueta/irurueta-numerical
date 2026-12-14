@@ -16,15 +16,35 @@
 package com.irurueta.numerical.polynomials.estimators;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
-class PolynomialEstimatorTest implements PolynomialEstimatorListener {
+/**
+ * Tests for {@link PolynomialEstimator}.
+ */
+@ExtendWith(MockitoExtension.class)
+class PolynomialEstimatorTest {
 
+    /**
+     * Listener used to build estimators.
+     */
+    @Mock
+    private PolynomialEstimatorListener listener;
+
+    /**
+     * Checks the behaviour of create when no type: creates lmse estimators.
+     */
     @Test
-    void testCreate() {
+    void create_whenNoType_createsLmseEstimators() {
         // default type
         var estimator = PolynomialEstimator.create();
 
@@ -66,7 +86,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with listener
-        estimator = PolynomialEstimator.create(this);
+        estimator = PolynomialEstimator.create(listener);
 
         // check correctness
         assertInstanceOf(LMSEPolynomialEstimator.class, estimator);
@@ -75,7 +95,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree and evaluations
@@ -92,7 +112,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree and listener
-        estimator = PolynomialEstimator.create(2, this);
+        estimator = PolynomialEstimator.create(2, listener);
 
         // check correctness
         assertInstanceOf(LMSEPolynomialEstimator.class, estimator);
@@ -101,11 +121,11 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(3, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with evaluations and listener
-        estimator = PolynomialEstimator.create(evaluations, this);
+        estimator = PolynomialEstimator.create(evaluations, listener);
 
         // check correctness
         assertInstanceOf(LMSEPolynomialEstimator.class, estimator);
@@ -114,11 +134,11 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree, evaluations and listener
-        estimator = PolynomialEstimator.create(2, evaluations, this);
+        estimator = PolynomialEstimator.create(2, evaluations, listener);
 
         // check correctness
         assertInstanceOf(LMSEPolynomialEstimator.class, estimator);
@@ -127,12 +147,15 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(3, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
     }
 
+    /**
+     * Checks the behaviour of create when lmse type: creates lmse estimators.
+     */
     @Test
-    void testCreateLMSE() {
+    void create_whenLmseType_createsLmseEstimators() {
         // default type
         var estimator = PolynomialEstimator.create(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR);
 
@@ -174,7 +197,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with listener
-        estimator = PolynomialEstimator.create(this, PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR);
+        estimator = PolynomialEstimator.create(listener, PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR);
 
         // check correctness
         assertInstanceOf(LMSEPolynomialEstimator.class, estimator);
@@ -183,7 +206,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree and evaluations
@@ -201,7 +224,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree and listener
-        estimator = PolynomialEstimator.create(2, this,
+        estimator = PolynomialEstimator.create(2, listener,
                 PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR);
 
         // check correctness
@@ -211,11 +234,11 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(3, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with evaluations and listener
-        estimator = PolynomialEstimator.create(evaluations, this,
+        estimator = PolynomialEstimator.create(evaluations, listener,
                 PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR);
 
         // check correctness
@@ -225,11 +248,11 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree, evaluations and listener
-        estimator = PolynomialEstimator.create(2, evaluations, this,
+        estimator = PolynomialEstimator.create(2, evaluations, listener,
                 PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR);
 
         // check correctness
@@ -239,12 +262,15 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(3, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
     }
 
+    /**
+     * Checks the behaviour of create when weighted type: creates weighted estimators.
+     */
     @Test
-    void testCreateWeighted() {
+    void create_whenWeightedType_createsWeightedEstimators() {
         // default type
         var estimator = PolynomialEstimator.create(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR);
 
@@ -286,7 +312,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with listener
-        estimator = PolynomialEstimator.create(this, PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR);
+        estimator = PolynomialEstimator.create(listener, PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR);
 
         // check correctness
         assertInstanceOf(WeightedPolynomialEstimator.class, estimator);
@@ -295,7 +321,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree and evaluations
@@ -312,7 +338,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree and listener
-        estimator = PolynomialEstimator.create(2, this,
+        estimator = PolynomialEstimator.create(2, listener,
                 PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR);
 
         // check correctness
@@ -322,11 +348,11 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(3, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with evaluations and listener
-        estimator = PolynomialEstimator.create(evaluations, this,
+        estimator = PolynomialEstimator.create(evaluations, listener,
                 PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR);
 
         // check correctness
@@ -336,11 +362,11 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(2, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
 
         // default type with degree, evaluations and listener
-        estimator = PolynomialEstimator.create(2, evaluations, this,
+        estimator = PolynomialEstimator.create(2, evaluations, listener,
                 PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR);
 
         // check correctness
@@ -350,17 +376,7 @@ class PolynomialEstimatorTest implements PolynomialEstimatorListener {
         assertFalse(estimator.isReady());
         assertEquals(3, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
-    }
-
-    @Override
-    public void onEstimateStart(final PolynomialEstimator estimator) {
-        // no action needed
-    }
-
-    @Override
-    public void onEstimateEnd(final PolynomialEstimator estimator) {
-        // no action needed
     }
 }

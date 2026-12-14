@@ -23,14 +23,31 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link RombergMatrixIntegrator}.
+ */
 class RombergMatrixIntegratorTest {
 
+    /**
+     * Min value used by the tests.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value used by the tests.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Eps used by the tests.
+     */
     private static final double EPS = 1e-6;
 
+    /**
+     * Checks that {@code create} returns expected integrator when accuracy and quadrature type.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenAccuracyAndQuadratureType_returnsExpectedIntegrator() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
@@ -40,7 +57,7 @@ class RombergMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -91,6 +108,11 @@ class RombergMatrixIntegratorTest {
         assertEquals(QuadratureType.EXPONENTIAL_MID_POINT, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that {@code create} returns expected integrator when default accuracy and quadrature type.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenDefaultAccuracyAndQuadratureType_returnsExpectedIntegrator() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
@@ -100,7 +122,7 @@ class RombergMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -151,6 +173,11 @@ class RombergMatrixIntegratorTest {
         assertEquals(QuadratureType.EXPONENTIAL_MID_POINT, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that {@code create} returns expected integrator when no quadrature type.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenNoQuadratureType_returnsExpectedIntegrator() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
@@ -160,7 +187,7 @@ class RombergMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 

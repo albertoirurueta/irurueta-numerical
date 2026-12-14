@@ -141,7 +141,7 @@ public class MidPointMatrixQuadrature extends MatrixQuadrature {
      */
     @SuppressWarnings("Duplicates")
     @Override
-    public void next(Matrix result) throws EvaluationException {
+    public void next(final Matrix result) throws EvaluationException {
         try {
             int it;
             int j;

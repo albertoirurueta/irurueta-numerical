@@ -21,107 +21,186 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Tests for {@link DerivativePolynomialEvaluation}.
+ */
 class DerivativePolynomialEvaluationTest {
 
+    /**
+     * Minimum random value.
+     */
     private static final double MIN_RANDOM_VALUE = -10.0;
+
+    /**
+     * Maximum random value.
+     */
     private static final double MAX_RANDOM_VALUE = 10.0;
+
+    /**
+     * Minimum derivative order.
+     */
     private static final int MIN_ORDER = 1;
+
+    /**
+     * Maximum derivative order.
+     */
     private static final int MAX_ORDER = 4;
 
-    @Test
-    void testConstructor() {
-        // test empty constructor
-        var eval = new DerivativePolynomialEvaluation();
+    /**
+     * Default derivative order.
+     */
+    private static final int DEFAULT_ORDER = 1;
 
-        // check initial values
-        assertEquals(1, eval.getDerivativeOrder());
+    /**
+     * Invalid derivative order.
+     */
+    private static final int INVALID_ORDER = 0;
+
+    /**
+     * Checks that the empty constructor sets default values.
+     */
+    @Test
+    void constructor_whenEmpty_setsDefaultValues() {
+        final var eval = new DerivativePolynomialEvaluation();
+
+        assertEquals(DEFAULT_ORDER, eval.getDerivativeOrder());
         assertEquals(0.0, eval.getX(), 0.0);
         assertEquals(0.0, eval.getEvaluation(), 0.0);
         assertEquals(PolynomialEvaluationType.DERIVATIVE_EVALUATION, eval.getType());
+    }
 
-        // test constructor with values
+    /**
+     * Checks that the constructor with values and order sets the provided values.
+     */
+    @Test
+    void constructor_whenValuesAndOrder_setsValues() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var order = randomizer.nextInt(MIN_ORDER, MAX_ORDER);
 
-        eval = new DerivativePolynomialEvaluation(x, evaluation, order);
+        final var eval = new DerivativePolynomialEvaluation(x, evaluation, order);
 
-        // check correctness
         assertEquals(order, eval.getDerivativeOrder());
-        assertEquals(x, eval.getX(), 0.0);
-        assertEquals(evaluation, eval.getEvaluation(), 0.0);
-        assertEquals(PolynomialEvaluationType.DERIVATIVE_EVALUATION, eval.getType());
-
-        // test constructor with values (without order)
-        eval = new DerivativePolynomialEvaluation(x, evaluation);
-
-        // check correctness
-        assertEquals(1, eval.getDerivativeOrder());
         assertEquals(x, eval.getX(), 0.0);
         assertEquals(evaluation, eval.getEvaluation(), 0.0);
         assertEquals(PolynomialEvaluationType.DERIVATIVE_EVALUATION, eval.getType());
     }
 
+    /**
+     * Checks that the constructor without order uses the default order.
+     */
     @Test
-    void testGetSetEvaluation() {
+    void constructor_whenValuesWithoutOrder_usesDefaultOrder() {
+        final var randomizer = new UniformRandomizer();
+
+        final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+        final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+
+        final var eval = new DerivativePolynomialEvaluation(x, evaluation);
+
+        assertEquals(DEFAULT_ORDER, eval.getDerivativeOrder());
+        assertEquals(x, eval.getX(), 0.0);
+        assertEquals(evaluation, eval.getEvaluation(), 0.0);
+        assertEquals(PolynomialEvaluationType.DERIVATIVE_EVALUATION, eval.getType());
+    }
+
+    /**
+     * Checks that the default evaluation value is zero.
+     */
+    @Test
+    void getEvaluation_whenDefault_returnsDefaultValue() {
         final var eval = new DerivativePolynomialEvaluation();
 
-        // check default value
         assertEquals(0.0, eval.getEvaluation(), 0.0);
+    }
 
-        // set new value
+    /**
+     * Checks that a new evaluation value is stored.
+     */
+    @Test
+    void setEvaluation_whenValidValue_updatesValue() {
+        final var eval = new DerivativePolynomialEvaluation();
+
         final var randomizer = new UniformRandomizer();
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setEvaluation(evaluation);
 
-        // check correctness
         assertEquals(evaluation, eval.getEvaluation(), 0.0);
     }
 
+    /**
+     * Checks that the default x value is zero.
+     */
     @Test
-    void testGetSetX() {
+    void getX_whenDefault_returnsDefaultValue() {
         final var eval = new DerivativePolynomialEvaluation();
 
-        // check default value
         assertEquals(0.0, eval.getX(), 0.0);
+    }
 
-        // set new value
+    /**
+     * Checks that a new x value is stored.
+     */
+    @Test
+    void setX_whenValidValue_updatesValue() {
+        final var eval = new DerivativePolynomialEvaluation();
+
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setX(x);
 
-        // check correctness
         assertEquals(x, eval.getX(), 0.0);
     }
 
+    /**
+     * Checks that the default derivative order is one.
+     */
     @Test
-    void testGetSetDerivativeOrder() {
+    void getDerivativeOrder_whenDefault_returnsDefaultValue() {
         final var eval = new DerivativePolynomialEvaluation();
 
-        // check default value
-        assertEquals(1, eval.getDerivativeOrder());
+        assertEquals(DEFAULT_ORDER, eval.getDerivativeOrder());
+    }
 
-        // set new value
+    /**
+     * Checks that a new derivative order is stored.
+     */
+    @Test
+    void setDerivativeOrder_whenValidValue_updatesValue() {
+        final var eval = new DerivativePolynomialEvaluation();
+
         final var randomizer = new UniformRandomizer();
         final var order = randomizer.nextInt(MIN_ORDER, MAX_ORDER);
         eval.setDerivativeOrder(order);
 
-        // check correctness
         assertEquals(order, eval.getDerivativeOrder());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> eval.setDerivativeOrder(0));
     }
 
+    /**
+     * Checks that an invalid derivative order is rejected.
+     */
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void setDerivativeOrder_whenInvalidValue_throwsIllegalArgumentException() {
+        final var eval = new DerivativePolynomialEvaluation();
+
+        assertThrows(IllegalArgumentException.class, () -> eval.setDerivativeOrder(INVALID_ORDER));
+    }
+
+    /**
+     * Checks that an evaluation keeps its values after serialization and deserialization.
+     *
+     * @throws IOException            if serialization fails.
+     * @throws ClassNotFoundException if deserialization fails.
+     */
+    @Test
+    void serializeDeserialize_whenValuesSet_keepsValues() throws IOException, ClassNotFoundException {
         final var eval1 = new DerivativePolynomialEvaluation();
 
-        // set new values
         final var randomizer = new UniformRandomizer();
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -131,16 +210,13 @@ class DerivativePolynomialEvaluationTest {
         eval1.setX(x);
         eval1.setDerivativeOrder(order);
 
-        // check correctness
         assertEquals(evaluation, eval1.getEvaluation(), 0.0);
         assertEquals(x, eval1.getX(), 0.0);
         assertEquals(order, eval1.getDerivativeOrder());
 
-        // serialize and deserialize
         final var bytes = SerializationHelper.serialize(eval1);
         final var eval2 = SerializationHelper.<DerivativePolynomialEvaluation>deserialize(bytes);
 
-        // check correctness
         assertEquals(evaluation, eval2.getEvaluation(), 0.0);
         assertEquals(x, eval2.getX(), 0.0);
         assertEquals(order, eval2.getDerivativeOrder());

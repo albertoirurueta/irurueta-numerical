@@ -22,14 +22,29 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link QuadratureIntegrator}.
+ */
 class QuadratureIntegratorTest {
 
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Eps.
+     */
     private static final double EPS = 1e-6;
 
+    /**
+     * Checks that create returns expected integrator when accuracy and quadrature type.
+     */
     @Test
     void create_whenAccuracyAndQuadratureType_returnsExpectedIntegrator() {
         final var randomizer = new UniformRandomizer();
@@ -73,6 +88,9 @@ class QuadratureIntegratorTest {
                 () -> QuadratureIntegrator.create(a, b, listener, EPS, QuadratureType.EXPONENTIAL_MID_POINT));
     }
 
+    /**
+     * Checks that create returns expected integrator when default accuracy and quadrature type.
+     */
     @Test
     void create_whenDefaultAccuracyAndQuadratureType_returnsExpectedIntegrator() {
         final var randomizer = new UniformRandomizer();
@@ -115,6 +133,9 @@ class QuadratureIntegratorTest {
                 QuadratureType.EXPONENTIAL_MID_POINT));
     }
 
+    /**
+     * Checks that create returns expected integrator when no quadrature type.
+     */
     @Test
     void create_whenNoQuadratureType_returnsExpectedIntegrator() {
         final var randomizer = new UniformRandomizer();

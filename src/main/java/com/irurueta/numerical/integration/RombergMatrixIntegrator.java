@@ -118,7 +118,7 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
 
             final var interpolators = new PolynomialInterpolator[elems];
             final var sInterp = new double[elems][maxSteps];
-            for (int i = 0; i < elems; i++) {
+            for (var i = 0; i < elems; i++) {
                 sInterp[i] = new double[maxSteps];
                 interpolators[i] = new PolynomialInterpolator(h, sInterp[i], K, false);
             }
@@ -155,18 +155,6 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
 
         // Too many steps
         throw new IntegrationException();
-    }
-
-    /**
-     * Computes the next step size from the previous one.
-     * Step sizes are reduced by a factor of nine on each step, since
-     * successive quadratures triplicate their number of points.
-     *
-     * @param previousStep previous step size.
-     * @return next step size.
-     */
-    double nextStep(final double previousStep) {
-        return previousStep / IntegrationConstants.NINE;
     }
 
     /**
@@ -274,6 +262,18 @@ public abstract class RombergMatrixIntegrator<T extends MatrixQuadrature> extend
             final double a, final double b, final MatrixSingleDimensionFunctionEvaluatorListener listener)
             throws WrongSizeException {
         return create(a, b, listener, DEFAULT_QUADRATURE_TYPE);
+    }
+
+    /**
+     * Computes the next step size from the previous one.
+     * Step sizes are reduced by a factor of nine on each step, since
+     * successive quadratures triplicate their number of points.
+     *
+     * @param previousStep previous step size.
+     * @return next step size.
+     */
+    double nextStep(final double previousStep) {
+        return previousStep / IntegrationConstants.NINE;
     }
 
     /**

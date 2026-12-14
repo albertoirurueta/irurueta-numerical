@@ -18,7 +18,6 @@ package com.irurueta.numerical.optimization;
 import com.irurueta.numerical.EvaluationException;
 import com.irurueta.numerical.GradientFunctionEvaluatorListener;
 import com.irurueta.numerical.LockedException;
-import com.irurueta.numerical.MultiDimensionFunctionEvaluatorListener;
 import com.irurueta.numerical.NotReadyException;
 
 /**
@@ -29,7 +28,6 @@ import com.irurueta.numerical.NotReadyException;
  * page 515.
  */
 final class ConjugateGradientHelper {
-
     /**
      * Minimum allowed tolerance value.
      */
@@ -109,6 +107,19 @@ final class ConjugateGradientHelper {
     }
 
     /**
+     * Sets tolerance of provided optimizer, checking first that it is not locked.
+     *
+     * @param optimizer    optimizer owning this helper.
+     * @param newTolerance tolerance to be set.
+     * @throws LockedException          if optimizer is locked.
+     * @throws IllegalArgumentException if provided tolerance is negative.
+     */
+    void setTolerance(final Optimizer optimizer, final double newTolerance) throws LockedException {
+        checkNotLocked(optimizer);
+        setTolerance(newTolerance);
+    }
+
+    /**
      * Indicates whether Polak-Ribiere method is used or Fletcher-Reeves is
      * used instead.
      *
@@ -125,19 +136,6 @@ final class ConjugateGradientHelper {
      */
     void setUsePolakRibiere(final boolean useIt) {
         usePolakRibiere = useIt;
-    }
-
-    /**
-     * Sets tolerance of provided optimizer, checking first that it is not locked.
-     *
-     * @param optimizer    optimizer owning this helper.
-     * @param newTolerance tolerance to be set.
-     * @throws LockedException          if optimizer is locked.
-     * @throws IllegalArgumentException if provided tolerance is negative.
-     */
-    void setTolerance(final Optimizer optimizer, final double newTolerance) throws LockedException {
-        checkNotLocked(optimizer);
-        setTolerance(newTolerance);
     }
 
     /**
@@ -269,7 +267,7 @@ final class ConjugateGradientHelper {
             final MultiOptimizer optimizer, final GradientFunctionEvaluatorListener gradientListener,
             final double[] p, final double[] xi, final LineMinimizer lineMinimizer)
             throws EvaluationException {
-        final MultiDimensionFunctionEvaluatorListener listener = optimizer.listener;
+        final var listener = optimizer.listener;
         final var n = p.length;
         var validResult = false;
 

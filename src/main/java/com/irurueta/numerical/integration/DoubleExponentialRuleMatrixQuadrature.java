@@ -149,7 +149,7 @@ public class DoubleExponentialRuleMatrixQuadrature extends MatrixQuadrature {
             final double hmax) throws WrongSizeException {
         this(new DoubleExponentialMatrixSingleDimensionFunctionEvaluatorListener() {
             @Override
-            public void evaluate(double x, double delta, Matrix result) throws EvaluationException {
+            public void evaluate(final double x, final double delta, final Matrix result) throws EvaluationException {
                 listener.evaluate(x, result);
             }
 
@@ -189,7 +189,7 @@ public class DoubleExponentialRuleMatrixQuadrature extends MatrixQuadrature {
      */
     @SuppressWarnings("Duplicates")
     @Override
-    public void next(Matrix result) throws EvaluationException {
+    public void next(final Matrix result) throws EvaluationException {
         try {
             // On the first call to the function next (n = 1), the routine returns the crudest estimate
             // of integral between a and b of f(x). Subsequent calls to next (n = 2, 3, ...) will

@@ -30,28 +30,81 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorListener {
+/**
+ * Unit tests for {@link SymmetricGradientEstimator}.
+ */
+class SymmetricGradientEstimatorTest {
 
+    /**
+     * Minimum random number of dimensions.
+     */
     private static final int MIN_DIMS = 1;
+
+    /**
+     * Maximum random number of dimensions (exclusive).
+     */
     private static final int MAX_DIMS = 3;
 
+    /**
+     * Minimum random value of points and paraboloid minimum.
+     */
     private static final double MIN_EVAL_POINT = -10.0;
+
+    /**
+     * Maximum random value of points and paraboloid minimum.
+     */
     private static final double MAX_EVAL_POINT = 10.0;
 
+    /**
+     * Minimum random paraboloid offset.
+     */
     private static final double MIN_OFFSET = -10.0;
+
+    /**
+     * Maximum random paraboloid offset.
+     */
     private static final double MAX_OFFSET = 10.0;
 
+    /**
+     * Minimum random paraboloid width.
+     */
     private static final double MIN_WIDTH = 1.0;
+
+    /**
+     * Maximum random paraboloid width.
+     */
     private static final double MAX_WIDTH = 2.0;
 
+    /**
+     * Absolute error allowed when comparing estimated and real gradients.
+     */
     private static final double ABSOLUTE_ERROR = 1e-1;
 
+    /**
+     * Number of random repetitions.
+     */
     private static final int TIMES = 100;
 
     /**
      * Relative step and minimum step used to obtain steps equal to 1e-7 * max(1, |x|).
      */
     private static final double CUSTOM_STEP = 1e-7;
+
+    /**
+     * Minimum step used when it must differ from the relative step.
+     */
+    private static final double CUSTOM_MIN_STEP = 2.0 * CUSTOM_STEP;
+
+    /**
+     * Exponent of the paraboloid terms, also the factor of their derivative.
+     */
+    private static final double EXPONENT = 2.0;
+
+    /**
+     * Function evaluated by the estimators under test when the function itself is irrelevant.
+     */
+    private static final MultiDimensionFunctionEvaluatorListener EXP_FUNCTION =
+            SymmetricGradientEstimatorTest::exp;
 
     /**
      * Machine precision constant used by default as relative step.
@@ -83,52 +136,44 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
      */
     private static final double SMALL_VALUE_ERROR = 1e-6;
 
-    private int ndims;
-    private double[] minimum;
-    private double[] width;
-    private double offset;
-
+    /**
+     * Checks that the estimator can be created with a function evaluator.
+     */
     @Test
-    void testConstructor() {
+    void constructor_whenListener_createsEstimator() {
+        final var estimator = new SymmetricGradientEstimator(EXP_FUNCTION);
 
-        final var randomizer = new UniformRandomizer();
-        ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
-
-        minimum = new double[ndims];
-        randomizer.fill(minimum, MIN_EVAL_POINT, MAX_EVAL_POINT);
-        final var point = new double[ndims];
-        randomizer.fill(point, MIN_EVAL_POINT, MAX_EVAL_POINT);
-        offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);
-        width = new double[ndims];
-        randomizer.fill(width, MIN_WIDTH, MAX_WIDTH);
-
-        final var estimator = new SymmetricGradientEstimator(this);
         assertNotNull(estimator);
     }
 
+    /**
+     * Checks that the gradient of a random paraboloid is accurately estimated.
+     *
+     * @throws EvaluationException if an error occurs.
+     */
     @Test
-    void testGradient() throws EvaluationException {
-
+    void gradient_whenRandomParaboloid_matchesRealGradient() throws EvaluationException {
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
-            ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
+            final var ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
-            minimum = new double[ndims];
-            randomizer.fill(minimum, MIN_EVAL_POINT, MAX_EVAL_POINT);
+            final var minimum = new double[ndims];
             final var point = new double[ndims];
+            randomizer.fill(minimum, MIN_EVAL_POINT, MAX_EVAL_POINT);
             randomizer.fill(point, MIN_EVAL_POINT, MAX_EVAL_POINT);
-            offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);
-            width = new double[ndims];
+            final var offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);
+            final var width = new double[ndims];
             randomizer.fill(width, MIN_WIDTH, MAX_WIDTH);
 
-            final var estimator = new SymmetricGradientEstimator(this);
+            final var estimator = new SymmetricGradientEstimator(
+                    (final double[] p) -> paraboloid(p, minimum, width, offset));
 
             final var gradient1 = estimator.gradient(point);
             final var gradient2 = new double[ndims];
             estimator.gradient(point, gradient2);
 
             // check correctness
-            final var gradient3 = gradient(point);
+            final var gradient3 = paraboloidGradient(point, minimum, width);
 
             assertEquals(gradient1.length, ndims);
             assertEquals(gradient2.length, ndims);
@@ -140,12 +185,12 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
         }
     }
 
-        /**
+    /**
      * Checks default settings.
      */
     @Test
     void constructor_whenDefault_hasDefaultSettings() {
-        final var estimator = new SymmetricGradientEstimator(this);
+        final var estimator = new SymmetricGradientEstimator(EXP_FUNCTION);
 
         assertEquals(DEFAULT_EPS, estimator.getRelativeStep(), 0.0);
         assertEquals(0.0, estimator.getMinStep(), 0.0);
@@ -156,10 +201,10 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
      */
     @Test
     void constructor_whenCustomSettings_setsValues() {
-        final var estimator = new SymmetricGradientEstimator(this, CUSTOM_STEP, 2.0 * CUSTOM_STEP);
+        final var estimator = new SymmetricGradientEstimator(EXP_FUNCTION, CUSTOM_STEP, CUSTOM_MIN_STEP);
 
         assertEquals(CUSTOM_STEP, estimator.getRelativeStep(), 0.0);
-        assertEquals(2.0 * CUSTOM_STEP, estimator.getMinStep(), 0.0);
+        assertEquals(CUSTOM_MIN_STEP, estimator.getMinStep(), 0.0);
     }
 
     /**
@@ -167,9 +212,11 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
      */
     @Test
     void constructor_whenInvalidRelativeStep_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> new SymmetricGradientEstimator(this, 0.0, 0.0));
-        assertThrows(IllegalArgumentException.class, () -> new SymmetricGradientEstimator(this, -CUSTOM_STEP, 0.0));
-        assertThrows(IllegalArgumentException.class, () -> new SymmetricGradientEstimator(this, Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> new SymmetricGradientEstimator(EXP_FUNCTION, 0.0, 0.0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new SymmetricGradientEstimator(EXP_FUNCTION, -CUSTOM_STEP, 0.0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new SymmetricGradientEstimator(EXP_FUNCTION, Double.NaN, 0.0));
     }
 
     /**
@@ -178,20 +225,34 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
     @Test
     void constructor_whenInvalidMinStep_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class,
-                () -> new SymmetricGradientEstimator(this, CUSTOM_STEP, -CUSTOM_STEP));
+                () -> new SymmetricGradientEstimator(EXP_FUNCTION, CUSTOM_STEP, -CUSTOM_STEP));
         assertThrows(IllegalArgumentException.class,
-                () -> new SymmetricGradientEstimator(this, CUSTOM_STEP, Double.NaN));
+                () -> new SymmetricGradientEstimator(EXP_FUNCTION, CUSTOM_STEP, Double.NaN));
     }
 
     /**
      * Checks that relative step can be set and invalid values are rejected leaving the value unchanged.
      */
+
+    /**
+     * Checks that a valid relative step is set.
+     */
     @Test
-    void setRelativeStep_whenValidOrInvalid_setsOrThrows() {
-        final var estimator = new SymmetricGradientEstimator(this);
+    void setRelativeStep_whenValidValue_updatesValue() {
+        final var estimator = new SymmetricGradientEstimator(EXP_FUNCTION);
 
         estimator.setRelativeStep(CUSTOM_STEP);
+
         assertEquals(CUSTOM_STEP, estimator.getRelativeStep(), 0.0);
+    }
+
+    /**
+     * Checks that invalid relative steps are rejected leaving the value unchanged.
+     */
+    @Test
+    void setRelativeStep_whenInvalidValue_throwsIllegalArgumentException() {
+        final var estimator = new SymmetricGradientEstimator(EXP_FUNCTION);
+        estimator.setRelativeStep(CUSTOM_STEP);
 
         assertThrows(IllegalArgumentException.class, () -> estimator.setRelativeStep(0.0));
         assertThrows(IllegalArgumentException.class, () -> estimator.setRelativeStep(-CUSTOM_STEP));
@@ -200,21 +261,45 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
     }
 
     /**
-     * Checks that minimum step can be set and invalid values are rejected leaving the value unchanged.
+     * Checks that a valid minimum step is set.
      */
     @Test
-    void setMinStep_whenValidOrInvalid_setsOrThrows() {
-        final var estimator = new SymmetricGradientEstimator(this);
+    void setMinStep_whenValidValue_updatesValue() {
+        final var estimator = new SymmetricGradientEstimator(EXP_FUNCTION);
 
         estimator.setMinStep(CUSTOM_STEP);
+
         assertEquals(CUSTOM_STEP, estimator.getMinStep(), 0.0);
+    }
+
+    /**
+     * Checks that a minimum step equal to zero is accepted.
+     */
+    @Test
+    void setMinStep_whenZero_updatesValue() {
+        final var estimator = new SymmetricGradientEstimator(EXP_FUNCTION);
+        estimator.setMinStep(CUSTOM_STEP);
+
         estimator.setMinStep(0.0);
+
         assertEquals(0.0, estimator.getMinStep(), 0.0);
+    }
+
+    /**
+     * Checks that invalid minimum steps are rejected leaving the value unchanged.
+     */
+    @Test
+    void setMinStep_whenInvalidValue_throwsIllegalArgumentException() {
+        final var estimator = new SymmetricGradientEstimator(EXP_FUNCTION);
 
         assertThrows(IllegalArgumentException.class, () -> estimator.setMinStep(-CUSTOM_STEP));
         assertThrows(IllegalArgumentException.class, () -> estimator.setMinStep(Double.NaN));
         assertEquals(0.0, estimator.getMinStep(), 0.0);
     }
+
+    /**
+     * Checks that minimum step can be set and invalid values are rejected leaving the value unchanged.
+     */
 
     /**
      * Checks that with relative and minimum steps equal to 1e-7 the step is 1e-7 * max(1, |x|).
@@ -225,7 +310,7 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
     void gradient_whenCustomSettings_usesRelativeStepWithMinimum() throws EvaluationException {
         for (final var x : STEP_VALUES) {
             final var points = evaluatedPoints(
-                    listener -> new SymmetricGradientEstimator(listener, CUSTOM_STEP, CUSTOM_STEP), x);
+                    (final var listener) -> new SymmetricGradientEstimator(listener, CUSTOM_STEP, CUSTOM_STEP), x);
 
             final var expected = CUSTOM_STEP * Math.max(1.0, Math.abs(x));
             final var applied = points.get(PERTURBED_INDEX) - x;
@@ -242,7 +327,7 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
     void gradient_whenDefaultSettings_usesLegacyStep() throws EvaluationException {
         for (final var x : STEP_VALUES) {
             final var points = evaluatedPoints(
-                    listener -> new SymmetricGradientEstimator(listener), x);
+                    (final var listener) -> new SymmetricGradientEstimator(listener), x);
 
             final var expected = x == 0.0 ? DEFAULT_EPS : DEFAULT_EPS * Math.abs(x);
             final var applied = points.get(PERTURBED_INDEX) - x;
@@ -274,16 +359,17 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
      */
     @Test
     void gradient_whenZeroParameter_isStillPerturbed() throws EvaluationException {
-        final var defaultPoints = evaluatedPoints(listener -> new SymmetricGradientEstimator(listener), 0.0);
+        final var defaultPoints = evaluatedPoints(
+                (final var listener) -> new SymmetricGradientEstimator(listener), 0.0);
         assertNotEquals(0.0, defaultPoints.get(PERTURBED_INDEX), 0.0);
 
         final var customPoints = evaluatedPoints(
-                listener -> new SymmetricGradientEstimator(listener, CUSTOM_STEP, 0.0), 0.0);
+                (final var listener) -> new SymmetricGradientEstimator(listener, CUSTOM_STEP, 0.0), 0.0);
         assertNotEquals(0.0, customPoints.get(PERTURBED_INDEX), 0.0);
         assertEquals(CUSTOM_STEP, customPoints.get(PERTURBED_INDEX), CUSTOM_STEP * RELATIVE_STEP_ERROR);
 
         final var minPoints = evaluatedPoints(
-                listener -> new SymmetricGradientEstimator(listener, DEFAULT_EPS, CUSTOM_STEP), 0.0);
+                (final var listener) -> new SymmetricGradientEstimator(listener, DEFAULT_EPS, CUSTOM_STEP), 0.0);
         assertEquals(CUSTOM_STEP, minPoints.get(PERTURBED_INDEX), CUSTOM_STEP * RELATIVE_STEP_ERROR);
     }
 
@@ -304,20 +390,38 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
         }
     }
 
-    @Override
-    public double evaluate(final double[] point) {
+    /**
+     * Evaluates a paraboloid.
+     *
+     * @param point   point where the paraboloid is evaluated.
+     * @param minimum location of the minimum of the paraboloid.
+     * @param width   width of the paraboloid along each dimension.
+     * @param offset  vertical offset of the paraboloid.
+     * @return paraboloid value.
+     */
+    private static double paraboloid(final double[] point, final double[] minimum, final double[] width,
+                                     final double offset) {
         final var dims = Math.min(Math.min(point.length, minimum.length), width.length);
 
         var value = 1.0;
         for (var i = 0; i < dims; i++) {
-            value *= Math.pow(point[i] - minimum[i], 2.0) / width[i];
+            value *= Math.pow(point[i] - minimum[i], EXPONENT) / width[i];
         }
 
         value += offset;
+
         return value;
     }
 
-    private double[] gradient(final double[] params) {
+    /**
+     * Computes the real gradient of a paraboloid.
+     *
+     * @param params  point where the gradient is computed.
+     * @param minimum location of the minimum of the paraboloid.
+     * @param width   width of the paraboloid along each dimension.
+     * @return real gradient.
+     */
+    private static double[] paraboloidGradient(final double[] params, final double[] minimum, final double[] width) {
         final var dims = Math.min(Math.min(params.length, minimum.length), width.length);
 
         final var gradient = new double[dims];
@@ -326,9 +430,9 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
             var value = 1.0;
             for (var i = 0; i < dims; i++) {
                 if (i != j) {
-                    value *= Math.pow(params[i] - minimum[i], 2.0) / width[i];
+                    value *= Math.pow(params[i] - minimum[i], EXPONENT) / width[i];
                 } else {
-                    value *= 2.0 * (params[i] - minimum[i]) / width[i];
+                    value *= EXPONENT * (params[i] - minimum[i]) / width[i];
                 }
             }
 
@@ -375,7 +479,7 @@ class SymmetricGradientEstimatorTest implements MultiDimensionFunctionEvaluatorL
             final Function<MultiDimensionFunctionEvaluatorListener, GradientEstimator> factory,
             final double x) throws EvaluationException {
         final var points = new ArrayList<Double>();
-        final MultiDimensionFunctionEvaluatorListener recorder = point -> {
+        final MultiDimensionFunctionEvaluatorListener recorder = (final double[] point) -> {
             points.add(point[0]);
             return exp(point);
         };

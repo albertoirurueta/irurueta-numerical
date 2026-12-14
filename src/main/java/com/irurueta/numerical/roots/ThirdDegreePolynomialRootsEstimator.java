@@ -30,7 +30,6 @@ import com.irurueta.numerical.NotReadyException;
  */
 @SuppressWarnings("DuplicatedCode")
 public class ThirdDegreePolynomialRootsEstimator extends RealPolynomialRootsEstimator {
-
     /**
      * Constant defining machine precision.
      */
@@ -300,6 +299,18 @@ public class ThirdDegreePolynomialRootsEstimator extends RealPolynomialRootsEsti
     }
 
     /**
+     * Indicates whether provided array contains the parameters of a third degree
+     * polynomial.
+     *
+     * @param polyParams Array containing polynomial parameters.
+     * @return True if parameters are valid, false otherwise.
+     */
+    @Override
+    boolean isValidPolynomial(final double[] polyParams) {
+        return polyParams.length >= VALID_POLY_PARAMS_LENGTH && isThirdDegree(polyParams);
+    }
+
+    /**
      * Internal method to compute the discriminant of a 3rd degree polynomial.
      * Discriminants are helpful to determine properties of a 3rd degree
      * polynomial
@@ -361,7 +372,7 @@ public class ThirdDegreePolynomialRootsEstimator extends RealPolynomialRootsEsti
             // 3 equal roots
 
             // when f, g, and h all equal 0 the roots can be found by the following line
-            final double x = -cubeRoot(d / a);
+            final var x = -cubeRoot(d / a);
             x1.setRealAndImaginary(x, 0.0);
             x2.setRealAndImaginary(x, 0.0);
             x3.setRealAndImaginary(x, 0.0);
@@ -399,17 +410,5 @@ public class ThirdDegreePolynomialRootsEstimator extends RealPolynomialRootsEsti
             x2.setImaginary(imag);
             x3.setImaginary(imag);
         }
-    }
-
-    /**
-     * Indicates whether provided array contains the parameters of a third degree
-     * polynomial.
-     *
-     * @param polyParams Array containing polynomial parameters.
-     * @return True if parameters are valid, false otherwise.
-     */
-    @Override
-    boolean isValidPolynomial(final double[] polyParams) {
-        return polyParams.length >= VALID_POLY_PARAMS_LENGTH && isThirdDegree(polyParams);
     }
 }

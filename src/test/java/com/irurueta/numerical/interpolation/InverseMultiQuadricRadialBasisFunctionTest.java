@@ -21,27 +21,63 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link InverseMultiQuadricRadialBasisFunction}.
+ */
 class InverseMultiQuadricRadialBasisFunctionTest {
 
+    /**
+     * Verifies that evaluate returns expected value when default scale.
+     */
     @Test
     void evaluate_whenDefaultScale_returnsExpectedValue() {
+    /**
+     * Rbf.
+     */
         final var rbf = new InverseMultiQuadricRadialBasisFunction();
 
+    /**
+     * Randomizer.
+     */
         final var randomizer = new UniformRandomizer();
+    /**
+     * R.
+     */
         final var r = randomizer.nextDouble();
+    /**
+     * Expected.
+     */
         final var expected = 1.0 / Math.sqrt((r * r) + 1.0);
 
         assertEquals(expected, rbf.evaluate(r), 0.0);
     }
 
+    /**
+     * Verifies that evaluate returns expected value when random scale.
+     */
     @Test
     void evaluate_whenRandomScale_returnsExpectedValue() {
+    /**
+     * Randomizer.
+     */
         final var randomizer = new UniformRandomizer();
+    /**
+     * Scale.
+     */
         final var scale = randomizer.nextDouble();
 
+    /**
+     * Rbf.
+     */
         final var rbf = new InverseMultiQuadricRadialBasisFunction(scale);
 
+    /**
+     * R.
+     */
         final var r = randomizer.nextDouble();
+    /**
+     * Expected.
+     */
         final var expected = 1.0 / Math.sqrt((r * r) + (scale * scale));
 
         assertEquals(expected, rbf.evaluate(r), 0.0);

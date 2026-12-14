@@ -460,15 +460,14 @@ public abstract class PolynomialEstimator {
      */
     public static PolynomialEstimator create(
             final List<PolynomialEvaluation> evaluations, final PolynomialEstimatorType type) {
-        switch (type) {
-            case WEIGHTED_POLYNOMIAL_ESTIMATOR:
+        return switch (type) {
+            case WEIGHTED_POLYNOMIAL_ESTIMATOR -> {
                 final var weights = new double[evaluations.size()];
                 Arrays.fill(weights, 1.0);
-                return new WeightedPolynomialEstimator(evaluations, weights);
-            case LMSE_POLYNOMIAL_ESTIMATOR:
-            default:
-                return new LMSEPolynomialEstimator(evaluations);
-        }
+                yield new WeightedPolynomialEstimator(evaluations, weights);
+            }
+            case LMSE_POLYNOMIAL_ESTIMATOR -> new LMSEPolynomialEstimator(evaluations);
+        };
     }
 
     /**
@@ -500,15 +499,14 @@ public abstract class PolynomialEstimator {
      */
     public static PolynomialEstimator create(
             final int degree, final List<PolynomialEvaluation> evaluations, final PolynomialEstimatorType type) {
-        switch (type) {
-            case WEIGHTED_POLYNOMIAL_ESTIMATOR:
+        return switch (type) {
+            case WEIGHTED_POLYNOMIAL_ESTIMATOR -> {
                 final var weights = new double[evaluations.size()];
                 Arrays.fill(weights, 1.0);
-                return new WeightedPolynomialEstimator(degree, evaluations, weights);
-            case LMSE_POLYNOMIAL_ESTIMATOR:
-            default:
-                return new LMSEPolynomialEstimator(degree, evaluations);
-        }
+                yield new WeightedPolynomialEstimator(degree, evaluations, weights);
+            }
+            case LMSE_POLYNOMIAL_ESTIMATOR -> new LMSEPolynomialEstimator(degree, evaluations);
+        };
     }
 
     /**
@@ -542,15 +540,14 @@ public abstract class PolynomialEstimator {
     public static PolynomialEstimator create(
             final List<PolynomialEvaluation> evaluations, final PolynomialEstimatorListener listener,
             final PolynomialEstimatorType type) {
-        switch (type) {
-            case WEIGHTED_POLYNOMIAL_ESTIMATOR:
+        return switch (type) {
+            case WEIGHTED_POLYNOMIAL_ESTIMATOR -> {
                 final var weights = new double[evaluations.size()];
                 Arrays.fill(weights, 1.0);
-                return new WeightedPolynomialEstimator(evaluations, weights, listener);
-            case LMSE_POLYNOMIAL_ESTIMATOR:
-            default:
-                return new LMSEPolynomialEstimator(evaluations, listener);
-        }
+                yield new WeightedPolynomialEstimator(evaluations, weights, listener);
+            }
+            case LMSE_POLYNOMIAL_ESTIMATOR -> new LMSEPolynomialEstimator(evaluations, listener);
+        };
     }
 
     /**
@@ -567,15 +564,14 @@ public abstract class PolynomialEstimator {
     public static PolynomialEstimator create(
             final int degree, final List<PolynomialEvaluation> evaluations, final PolynomialEstimatorListener listener,
             final PolynomialEstimatorType type) {
-        switch (type) {
-            case WEIGHTED_POLYNOMIAL_ESTIMATOR:
+        return switch (type) {
+            case WEIGHTED_POLYNOMIAL_ESTIMATOR -> {
                 final var weights = new double[evaluations.size()];
                 Arrays.fill(weights, 1.0);
-                return new WeightedPolynomialEstimator(degree, evaluations, weights, listener);
-            case LMSE_POLYNOMIAL_ESTIMATOR:
-            default:
-                return new LMSEPolynomialEstimator(degree, evaluations, listener);
-        }
+                yield new WeightedPolynomialEstimator(degree, evaluations, weights, listener);
+            }
+            case LMSE_POLYNOMIAL_ESTIMATOR -> new LMSEPolynomialEstimator(degree, evaluations, listener);
+        };
     }
 
     /**

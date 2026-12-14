@@ -339,6 +339,7 @@ public class LevenbergMarquardtMultiVariateFitter extends MultiVariateFitter {
         return ChiSqDist.cdf(getChisq(), chisqDegreesOfFreedom);
     }
 
+    // CPD-OFF: accessors intentionally mirror the sibling fitters (Numerical Recipes port)
     /**
      * Indicates whether covariance must be adjusted or not.
      * When covariance adjustment is enabled, then covariance is recomputed taking
@@ -411,24 +412,6 @@ public class LevenbergMarquardtMultiVariateFitter extends MultiVariateFitter {
     }
 
     /**
-     * Internal method to set function evaluator to evaluate function at a given
-     * point and obtain function jacobian respect to each provided parameter.
-     *
-     * @param newEvaluator function evaluator.
-     * @throws FittingException if evaluation fails.
-     */
-    private void internalSetFunctionEvaluator(final LevenbergMarquardtMultiVariateFunctionEvaluator newEvaluator)
-            throws FittingException {
-
-        evaluator = newEvaluator;
-
-        if (newEvaluator != null) {
-            a = newEvaluator.createInitialParametersArray();
-            covar = solver.setNumberOfParameters(a.length);
-        }
-    }
-
-    /**
      * Fits a function to provided data so that parameters associated to that
      * function can be estimated along with their covariance matrix and chi
      * square value.
@@ -453,6 +436,25 @@ public class LevenbergMarquardtMultiVariateFitter extends MultiVariateFitter {
             resultAvailable = true;
         } finally {
             chisq = solver.getChisq();
+        }
+    }
+    // CPD-ON
+
+    /**
+     * Internal method to set function evaluator to evaluate function at a given
+     * point and obtain function jacobian respect to each provided parameter.
+     *
+     * @param newEvaluator function evaluator.
+     * @throws FittingException if evaluation fails.
+     */
+    private void internalSetFunctionEvaluator(final LevenbergMarquardtMultiVariateFunctionEvaluator newEvaluator)
+            throws FittingException {
+
+        evaluator = newEvaluator;
+
+        if (newEvaluator != null) {
+            a = newEvaluator.createInitialParametersArray();
+            covar = solver.setNumberOfParameters(a.length);
         }
     }
 

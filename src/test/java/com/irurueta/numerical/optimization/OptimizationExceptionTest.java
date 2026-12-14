@@ -17,22 +17,66 @@ package com.irurueta.numerical.optimization;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
+/**
+ * Tests {@link OptimizationException}.
+ */
 class OptimizationExceptionTest {
 
+    /**
+     * Message used in tests.
+     */
+    private static final String MESSAGE = "message";
+
+    /**
+     * Checks the empty constructor.
+     */
     @Test
-    void testConstructor() {
-        var ex = new OptimizationException();
-        assertNotNull(ex);
+    void constructor_whenNoArguments_createsInstance() {
+        final var ex = new OptimizationException();
 
-        ex = new OptimizationException("message");
         assertNotNull(ex);
+        assertNull(ex.getMessage());
+        assertNull(ex.getCause());
+    }
 
-        ex = new OptimizationException(new Exception());
-        assertNotNull(ex);
+    /**
+     * Checks the constructor with message.
+     */
+    @Test
+    void constructor_whenMessage_createsInstance() {
+        final var ex = new OptimizationException(MESSAGE);
 
-        ex = new OptimizationException("message", new Exception());
         assertNotNull(ex);
+        assertEquals(MESSAGE, ex.getMessage());
+    }
+
+    /**
+     * Checks the constructor with cause.
+     */
+    @Test
+    void constructor_whenCause_createsInstance() {
+        final var cause = new Exception();
+        final var ex = new OptimizationException(cause);
+
+        assertNotNull(ex);
+        assertSame(cause, ex.getCause());
+    }
+
+    /**
+     * Checks the constructor with message and cause.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsInstance() {
+        final var cause = new Exception();
+        final var ex = new OptimizationException(MESSAGE, cause);
+
+        assertNotNull(ex);
+        assertEquals(MESSAGE, ex.getMessage());
+        assertSame(cause, ex.getCause());
     }
 }

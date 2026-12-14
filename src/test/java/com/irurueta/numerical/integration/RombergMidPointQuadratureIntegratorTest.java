@@ -25,64 +25,127 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link RombergMidPointQuadratureIntegrator}.
+ */
 class RombergMidPointQuadratureIntegratorTest {
 
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Min lambda.
+     */
     private static final double MIN_LAMBDA = -1.0;
 
+    /**
+     * Max lambda.
+     */
     private static final double MAX_LAMBDA = 1.0;
 
+    /**
+     * Absolute error 1.
+     */
     private static final double ABSOLUTE_ERROR_1 = 1e-10;
 
+    /**
+     * Absolute error 4.
+     */
     private static final double ABSOLUTE_ERROR_4 = 1e-9;
 
+    /**
+     * Absolute error 5.
+     */
     private static final double ABSOLUTE_ERROR_5 = 1e-8;
 
+    /**
+     * Absolute error 6.
+     */
     private static final double ABSOLUTE_ERROR_6 = 1e-7;
 
+    /**
+     * Absolute error gaussian.
+     */
     private static final double ABSOLUTE_ERROR_GAUSSIAN = 1e-7;
 
+    /**
+     * Absolute error exponential.
+     */
     private static final double ABSOLUTE_ERROR_EXPONENTIAL = 1e-4;
 
+    /**
+     * Absolute error improper 1.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_1 = 1e-5;
 
+    /**
+     * Absolute error improper 3.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_3 = 1e-4;
 
+    /**
+     * Almost infinity.
+     */
     private static final double ALMOST_INFINITY = 1e99;
 
+    /**
+     * Checks that integrate returns expected result when first degree polynomial.
+     */
     @Test
     void integrate_whenFirstDegreePolynomial_returnsExpectedResult() throws IntegrationException {
         assertPolynomialIntegration(1, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Checks that integrate returns expected result when second degree polynomial.
+     */
     @Test
     void integrate_whenSecondDegreePolynomial_returnsExpectedResult() throws IntegrationException {
         assertPolynomialIntegration(2, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Checks that integrate returns expected result when third degree polynomial.
+     */
     @Test
     void integrate_whenThirdDegreePolynomial_returnsExpectedResult() throws IntegrationException {
         assertPolynomialIntegration(3, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Checks that integrate returns expected result when fourth degree polynomial.
+     */
     @Test
     void integrate_whenFourthDegreePolynomial_returnsExpectedResult() throws IntegrationException {
         assertPolynomialIntegration(4, ABSOLUTE_ERROR_4);
     }
 
+    /**
+     * Checks that integrate returns expected result when fifth degree polynomial.
+     */
     @Test
     void integrate_whenFifthDegreePolynomial_returnsExpectedResult() throws IntegrationException {
         assertPolynomialIntegration(5, ABSOLUTE_ERROR_5);
     }
 
+    /**
+     * Checks that integrate returns expected result when sixth degree polynomial.
+     */
     @Test
     void integrate_whenSixthDegreePolynomial_returnsExpectedResult() throws IntegrationException {
         assertPolynomialIntegration(6, ABSOLUTE_ERROR_6);
     }
 
+    /**
+     * Checks that integrate returns expected result when gaussian.
+     */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException {
         final var randomizer = new UniformRandomizer();
@@ -99,6 +162,9 @@ class RombergMidPointQuadratureIntegratorTest {
         assertEquals(expected, result, ABSOLUTE_ERROR_GAUSSIAN);
     }
 
+    /**
+     * Checks that integrate returns expected result when exponential.
+     */
     @Test
     void integrate_whenExponential_returnsExpectedResult() throws IntegrationException {
         final var randomizer = new UniformRandomizer();
@@ -114,6 +180,9 @@ class RombergMidPointQuadratureIntegratorTest {
         assertEquals(expected, result, ABSOLUTE_ERROR_EXPONENTIAL);
     }
 
+    /**
+     * Checks that integrate returns expected result when improper integrand with singularities.
+     */
     @Test
     void integrate_whenImproperIntegrandWithSingularities_returnsExpectedResult() throws IntegrationException {
         final var expected = 2.0 - Math.PI * Math.PI / 6.0;
@@ -125,6 +194,9 @@ class RombergMidPointQuadratureIntegratorTest {
         assertEquals(expected, result, ABSOLUTE_ERROR_IMPROPER_1);
     }
 
+    /**
+     * Checks that integrate returns expected result when improper integral from zero to infinity3.
+     */
     @Test
     void integrate_whenImproperIntegralFromZeroToInfinity3_returnsExpectedResult() throws IntegrationException {
         final var expected = 0.5 * Math.exp(Gamma.gammln(5.0 / 14.0));
@@ -137,18 +209,31 @@ class RombergMidPointQuadratureIntegratorTest {
         assertNotEquals(expected, result, ABSOLUTE_ERROR_IMPROPER_3);
     }
 
+    /**
+     * Checks that get integrator type returns expected value when default.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() {
+    void getIntegratorType_whenDefault_returnsExpectedValue() {
         final var integrator = new RombergMidPointQuadratureIntegrator(0.0, 1.0, null);
         assertEquals(IntegratorType.ROMBERG, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that get quadrature type returns expected value when default.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() {
+    void getQuadratureType_whenDefault_returnsExpectedValue() {
         final var integrator = new RombergMidPointQuadratureIntegrator(0.0, 1.0, null);
         assertEquals(QuadratureType.MID_POINT, integrator.getQuadratureType());
     }
 
+    /**
+     * Assert polynomial integration.
+     *
+     * @param degree the degree.
+     * @param error the error.
+     * @throws IntegrationException if an error occurs.
+     */
     private static void assertPolynomialIntegration(final int degree, final double error) throws IntegrationException {
         final var polynomial = buildPolynomial(degree);
         final var integrationPolynomial = polynomial.integrationAndReturnNew();
@@ -166,6 +251,12 @@ class RombergMidPointQuadratureIntegratorTest {
         assertEquals(expected, result, error);
     }
 
+    /**
+     * Build polynomial.
+     *
+     * @param degree the degree.
+     * @return the polynomial.
+     */
     private static Polynomial buildPolynomial(final int degree) {
         final var randomizer = new UniformRandomizer();
         final var result = new Polynomial(1.0);

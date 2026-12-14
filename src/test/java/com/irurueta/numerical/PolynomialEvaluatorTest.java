@@ -19,23 +19,72 @@ import com.irurueta.algebra.Complex;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Unit tests for {@link PolynomialEvaluator}.
+ */
 class PolynomialEvaluatorTest {
 
+    /**
+     * Minimum random value.
+     */
     private static final double MIN_RANDOM_VALUE = -100.0;
+
+    /**
+     * Maximum random value.
+     */
     private static final double MAX_RANDOM_VALUE = 100.0;
+
+    /**
+     * Minimum random length of polynomial parameters.
+     */
     private static final int MIN_LENGTH = 1;
+
+    /**
+     * Maximum random length of polynomial parameters.
+     */
     private static final int MAX_LENGTH = 5;
 
+    /**
+     * Absolute error allowed in comparisons.
+     */
     private static final double ABSOLUTE_ERROR = 1e-9;
 
+    /**
+     * Number of attempts allowed to obtain a valid random result.
+     */
     private static final int TIMES = 10;
 
-    @Test
-    void testEvaluateRealConstant() {
+    /**
+     * Number of parameters of a constant polynomial.
+     */
+    private static final int CONSTANT_LENGTH = 1;
 
-        final var polyParams = new double[1];
+    /**
+     * Number of parameters of a first degree polynomial.
+     */
+    private static final int FIRST_DEGREE_LENGTH = 2;
+
+    /**
+     * Number of parameters of a second degree polynomial.
+     */
+    private static final int SECOND_DEGREE_LENGTH = 3;
+
+    /**
+     * Number of parameters of an empty polynomial.
+     */
+    private static final int EMPTY_LENGTH = 0;
+
+    /**
+     * Checks evaluation of a real constant polynomial and invalid parameters.
+     */
+    @Test
+    void evaluate_whenRealConstantPolynomial_returnsConstant() {
+
+        final var polyParams = new double[CONSTANT_LENGTH];
 
         final var randomizer = new UniformRandomizer();
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -47,13 +96,16 @@ class PolynomialEvaluatorTest {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(null, x));
         //noinspection ObviousNullCheck
-        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new double[0], x));
+        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new double[EMPTY_LENGTH], x));
     }
 
+    /**
+     * Checks evaluation of a real first degree polynomial and invalid parameters.
+     */
     @Test
-    void testEvaluateRealFirstDegree() {
+    void evaluate_whenRealFirstDegreePolynomial_returnsExpectedValue() {
 
-        final var polyParams = new double[2];
+        final var polyParams = new double[FIRST_DEGREE_LENGTH];
 
         final var randomizer = new UniformRandomizer();
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -66,13 +118,16 @@ class PolynomialEvaluatorTest {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(null, x));
         //noinspection ObviousNullCheck
-        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new double[0], x));
+        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new double[EMPTY_LENGTH], x));
     }
 
+    /**
+     * Checks evaluation of a real second degree polynomial and invalid parameters.
+     */
     @Test
-    void testEvaluateRealSecondDegree() {
+    void evaluate_whenRealSecondDegreePolynomial_returnsExpectedValue() {
 
-        final var polyParams = new double[3];
+        final var polyParams = new double[SECOND_DEGREE_LENGTH];
 
         final var randomizer = new UniformRandomizer();
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -85,11 +140,14 @@ class PolynomialEvaluatorTest {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(null, x));
         //noinspection ObviousNullCheck
-        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new double[0], x));
+        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new double[EMPTY_LENGTH], x));
     }
 
+    /**
+     * Checks evaluation of a random real polynomial and invalid parameters.
+     */
     @Test
-    void testEvaluateReal() {
+    void evaluate_whenRealRandomPolynomial_returnsExpectedValue() {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
@@ -116,7 +174,8 @@ class PolynomialEvaluatorTest {
             // Force IllegalArgumentException
             assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(null, x));
             //noinspection ObviousNullCheck
-            assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new double[0], x));
+            assertThrows(IllegalArgumentException.class,
+                    () -> PolynomialEvaluator.evaluate(new double[EMPTY_LENGTH], x));
 
             numValid++;
             break;
@@ -125,10 +184,13 @@ class PolynomialEvaluatorTest {
         assertTrue(numValid > 0);
     }
 
+    /**
+     * Checks evaluation of a complex constant polynomial and invalid parameters.
+     */
     @Test
-    void testEvaluateComplexConstant() {
+    void evaluate_whenComplexConstantPolynomial_returnsConstant() {
 
-        final var polyParams = new Complex[1];
+        final var polyParams = new Complex[CONSTANT_LENGTH];
 
         final var randomizer = new UniformRandomizer();
         for (var i = 0; i < polyParams.length; i++) {
@@ -143,13 +205,16 @@ class PolynomialEvaluatorTest {
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(null, x));
-        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new Complex[0], x));
+        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new Complex[EMPTY_LENGTH], x));
     }
 
+    /**
+     * Checks evaluation of a complex first degree polynomial and invalid parameters.
+     */
     @Test
-    void testEvaluateComplexFirstDegree() {
+    void evaluate_whenComplexFirstDegreePolynomial_returnsExpectedValue() {
 
-        final var polyParams = new Complex[2];
+        final var polyParams = new Complex[FIRST_DEGREE_LENGTH];
 
         final var randomizer = new UniformRandomizer();
         for (var i = 0; i < polyParams.length; i++) {
@@ -165,13 +230,16 @@ class PolynomialEvaluatorTest {
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(null, x));
-        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new Complex[0], x));
+        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new Complex[EMPTY_LENGTH], x));
     }
 
+    /**
+     * Checks evaluation of a complex second degree polynomial and invalid parameters.
+     */
     @Test
-    void testEvaluateComplexSecondDegree() {
+    void evaluate_whenComplexSecondDegreePolynomial_returnsExpectedValue() {
 
-        final var polyParams = new Complex[3];
+        final var polyParams = new Complex[SECOND_DEGREE_LENGTH];
 
         final var randomizer = new UniformRandomizer();
         for (var i = 0; i < polyParams.length; i++) {
@@ -189,11 +257,14 @@ class PolynomialEvaluatorTest {
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(null, x));
-        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new Complex[0], x));
+        assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new Complex[EMPTY_LENGTH], x));
     }
 
+    /**
+     * Checks evaluation of a random complex polynomial and invalid parameters.
+     */
     @Test
-    void testEvaluateComplex() {
+    void evaluate_whenComplexRandomPolynomial_returnsExpectedValue() {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
@@ -221,7 +292,8 @@ class PolynomialEvaluatorTest {
 
             // Force IllegalArgumentException
             assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(null, x));
-            assertThrows(IllegalArgumentException.class, () -> PolynomialEvaluator.evaluate(new Complex[0], x));
+            assertThrows(IllegalArgumentException.class,
+                    () -> PolynomialEvaluator.evaluate(new Complex[EMPTY_LENGTH], x));
 
             numValid++;
             break;

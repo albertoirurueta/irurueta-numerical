@@ -108,6 +108,7 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
         dbrent = null;
     }
 
+    // CPD-OFF: members intentionally mirror LineMultiOptimizer
     /**
      * Returns boolean indicating whether start point has already been provided
      * and is ready for retrieval.
@@ -164,32 +165,6 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
     /**
      * Internal method to set start point and direction to start the search for
      * a local minimum.
-     * This method does not check whether this instance is locked.
-     *
-     * @param point     Start point where algorithm will be started. Start point
-     *                  should be close to the local minimum to be found. Provided array must
-     *                  have a length equal to the number of dimensions of the function being
-     *                  evaluated, otherwise and exception will be raised when searching for the
-     *                  minimum.
-     * @param direction Direction to start looking for a minimum. Provided array
-     *                  must have the same length as the number of dimensions of the function
-     *                  being evaluated. Provided direction is considered as a vector pointing
-     *                  to the minimum to be found.
-     * @throws IllegalArgumentException Raised if provided point and direction
-     *                                  don't have the same length.
-     */
-    private void internalSetStartPointAndDirection(final double[] point, final double[] direction) {
-        if (point.length != direction.length) {
-            throw new IllegalArgumentException();
-        }
-
-        p = point;
-        xi = direction;
-    }
-
-    /**
-     * Internal method to set start point and direction to start the search for
-     * a local minimum.
      *
      * @param point     Start point where algorithm will be started. Start point
      *                  should be close to the local minimum to be found. Provided array must
@@ -224,6 +199,7 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
         return isListenerAvailable() && isGradientListenerAvailable() && isStartPointAvailable()
                 && isDirectionAvailable();
     }
+    // CPD-ON
 
     /**
      * Returns gradient listener.
@@ -329,5 +305,31 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
             //possible one
             return Double.MAX_VALUE;
         }
+    }
+
+    /**
+     * Internal method to set start point and direction to start the search for
+     * a local minimum.
+     * This method does not check whether this instance is locked.
+     *
+     * @param point     Start point where algorithm will be started. Start point
+     *                  should be close to the local minimum to be found. Provided array must
+     *                  have a length equal to the number of dimensions of the function being
+     *                  evaluated, otherwise and exception will be raised when searching for the
+     *                  minimum.
+     * @param direction Direction to start looking for a minimum. Provided array
+     *                  must have the same length as the number of dimensions of the function
+     *                  being evaluated. Provided direction is considered as a vector pointing
+     *                  to the minimum to be found.
+     * @throws IllegalArgumentException Raised if provided point and direction
+     *                                  don't have the same length.
+     */
+    private void internalSetStartPointAndDirection(final double[] point, final double[] direction) {
+        if (point.length != direction.length) {
+            throw new IllegalArgumentException();
+        }
+
+        p = point;
+        xi = direction;
     }
 }

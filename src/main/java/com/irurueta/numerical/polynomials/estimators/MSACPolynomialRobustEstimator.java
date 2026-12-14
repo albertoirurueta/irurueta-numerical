@@ -195,7 +195,7 @@ public class MSACPolynomialRobustEstimator extends PolynomialRobustEstimator {
     public Polynomial estimate() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanEstimate();
 
-        final MSACRobustEstimator<Polynomial> innerEstimator = new MSACRobustEstimator<>(
+        final var innerEstimator = new MSACRobustEstimator<Polynomial>(
                 new InnerPolynomialListener(this, threshold, null));
 
         try {

@@ -285,7 +285,7 @@ public class PROMedSPolynomialRobustEstimator extends PolynomialRobustEstimator 
     public Polynomial estimate() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanEstimate();
 
-        final PROMedSRobustEstimator<Polynomial> innerEstimator = new PROMedSRobustEstimator<>(
+        final var innerEstimator = new PROMedSRobustEstimator<Polynomial>(
                 new InnerPolynomialListener(this, stopThreshold, qualityScores));
 
         try {

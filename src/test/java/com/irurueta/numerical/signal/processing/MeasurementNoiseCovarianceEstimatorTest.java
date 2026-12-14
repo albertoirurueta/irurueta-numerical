@@ -25,37 +25,73 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests for {@link MeasurementNoiseCovarianceEstimator}.
+ */
 class MeasurementNoiseCovarianceEstimatorTest {
 
+    /**
+     * Number of measure parameters used in tests.
+     */
+    private static final int MEASURE_PARAMS = 3;
+
+    /**
+     * Path to acceleration samples without motion.
+     */
     private static final String ACCELERATION_NO_MOTION =
             "./src/test/java/com/irurueta/numerical/signal/processing/acceleration-no-motion.dat";
 
+    /**
+     * Absolute error tolerated when comparing averages.
+     */
     private static final double ABSOLUTE_ERROR = 1e-6;
 
+    /**
+     * Relative error tolerated when comparing covariance matrices.
+     */
     private static final double RELATIVE_ERROR = 1e-9;
 
+    /**
+     * Tight error tolerated when comparing exactly computed values.
+     */
     private static final double TIGHT_ERROR = 1e-12;
 
+    /**
+     * Checks the constructor with valid measure parameters.
+     *
+     * @throws SignalProcessingException if the estimator cannot be created.
+     */
     @Test
-    void testConstructor() throws SignalProcessingException {
+    void constructor_whenValidMeasureParams_setsDefaultValues() throws SignalProcessingException {
+        final var estimator = new MeasurementNoiseCovarianceEstimator(MEASURE_PARAMS);
 
-        var estimator = new MeasurementNoiseCovarianceEstimator(3);
-
-        // check correctness
-        assertEquals(3, estimator.getMeasureParams());
-        assertEquals(3, estimator.getMeasurementNoiseCov().getRows());
-        assertEquals(3, estimator.getMeasurementNoiseCov().getColumns());
-        assertEquals(3, estimator.getSampleAverage().length);
+        assertEquals(MEASURE_PARAMS, estimator.getMeasureParams());
+        assertEquals(MEASURE_PARAMS, estimator.getMeasurementNoiseCov().getRows());
+        assertEquals(MEASURE_PARAMS, estimator.getMeasurementNoiseCov().getColumns());
+        assertEquals(MEASURE_PARAMS, estimator.getSampleAverage().length);
         assertEquals(0, estimator.getSampleCount());
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that invalid measure parameters are rejected.
+     */
+    @Test
+    void constructor_whenZeroMeasureParams_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new MeasurementNoiseCovarianceEstimator(0));
     }
 
+    /**
+     * Checks average and covariance estimated from real accelerometer samples.
+     *
+     * @throws SignalProcessingException if the estimator fails.
+     * @throws IOException if samples cannot be loaded.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testUpdate() throws SignalProcessingException, IOException, WrongSizeException {
+    void update_whenRealSamples_computesAverageAndCovariance()
+            throws SignalProcessingException, IOException, WrongSizeException {
 
-        final var estimator = new MeasurementNoiseCovarianceEstimator(3);
+        final var estimator = new MeasurementNoiseCovarianceEstimator(MEASURE_PARAMS);
 
         final var f = new File(ACCELERATION_NO_MOTION);
         final var data = AccelerationFileLoader.load(f);
@@ -99,8 +135,13 @@ class MeasurementNoiseCovarianceEstimatorTest {
         assertMatrixEquals(cov, measurementNoiseCov, RELATIVE_ERROR);
     }
 
+    /**
+     * Checks variance and mean estimated from known samples.
+     *
+     * @throws SignalProcessingException if the estimator fails.
+     */
     @Test
-    void testUpdateKnownSamples() throws SignalProcessingException {
+    void update_whenKnownSamples_returnsExpectedVarianceAndMean() throws SignalProcessingException {
         final var estimator = new MeasurementNoiseCovarianceEstimator(1);
 
         final var expectedVariances = new double[]{0.0, 1.0, 8.0 / 3.0};
@@ -116,8 +157,14 @@ class MeasurementNoiseCovarianceEstimatorTest {
         }
     }
 
+    /**
+     * Checks that the incremental covariance matches the batch covariance and is symmetric.
+     *
+     * @throws SignalProcessingException if the estimator fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testUpdateMultivariate() throws SignalProcessingException, WrongSizeException {
+    void update_whenMultivariateSamples_matchesBatchCovariance() throws SignalProcessingException, WrongSizeException {
         final var estimator = new MeasurementNoiseCovarianceEstimator(3);
 
         final var samples = new double[][]{
@@ -152,14 +199,27 @@ class MeasurementNoiseCovarianceEstimatorTest {
         }
     }
 
+    /**
+     * Checks that a sample with a wrong size is rejected.
+     *
+     * @throws SignalProcessingException if the estimator cannot be created.
+     */
     @Test
-    void testUpdateWrongSampleSize() throws SignalProcessingException {
+    void update_whenWrongSampleSize_throwsIllegalArgumentException() throws SignalProcessingException {
         final var estimator = new MeasurementNoiseCovarianceEstimator(2);
 
         final var sample = new double[3];
         assertThrows(IllegalArgumentException.class, () -> estimator.update(sample));
     }
 
+    /**
+     * Computes the population covariance of a batch of samples.
+     *
+     * @param samples samples to be used.
+     * @param mean    mean of the samples.
+     * @return covariance matrix.
+     * @throws WrongSizeException if the matrix cannot be created.
+     */
     private static Matrix batchCovariance(final double[][] samples, final double[] mean) throws WrongSizeException {
         final var dims = mean.length;
         final var cov = new Matrix(dims, dims);
@@ -174,6 +234,13 @@ class MeasurementNoiseCovarianceEstimatorTest {
         return cov;
     }
 
+    /**
+     * Asserts that two matrices are equal up to a relative error.
+     *
+     * @param expected      expected matrix.
+     * @param actual        actual matrix.
+     * @param relativeError relative error tolerated.
+     */
     private static void assertMatrixEquals(final Matrix expected, final Matrix actual, final double relativeError) {
         assertEquals(expected.getRows(), actual.getRows());
         assertEquals(expected.getColumns(), actual.getColumns());

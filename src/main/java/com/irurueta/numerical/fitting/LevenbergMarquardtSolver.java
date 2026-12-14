@@ -301,8 +301,8 @@ final class LevenbergMarquardtSolver {
         int k;
         int l;
         int iter;
-        int done = 0;
-        double alamda = FittingConstants.INITIAL_LAMDA;
+        var done = 0;
+        var alamda = FittingConstants.INITIAL_LAMDA;
         double ochisq;
         final var atry = new double[ma];
         final var beta = new double[ma];

@@ -325,7 +325,7 @@ public class LaguerrePolynomialRootsEstimator extends PolynomialRootsEstimator {
             if (iter % MT != 0) {
                 x.copyFrom(x1);
             } else {
-                int pos = Math.min(iter / MT, FRAC.length - 1);
+                final var pos = Math.min(iter / MT, FRAC.length - 1);
                 x.subtract(dx.multiplyByScalarAndReturnNew(FRAC[pos]));
             }
         }

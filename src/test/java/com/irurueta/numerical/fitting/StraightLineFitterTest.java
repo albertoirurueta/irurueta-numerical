@@ -20,157 +20,281 @@ import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Unit tests for {@link StraightLineFitter}.
+ */
 class StraightLineFitterTest {
+
+    /**
+     * Minimum value for randomly generated line parameters.
+     */
     private static final double MIN_PARAM_VALUE = -100.0;
+    /**
+     * Maximum value for randomly generated line parameters.
+     */
     private static final double MAX_PARAM_VALUE = 100.0;
 
+    /**
+     * Minimum value for the randomly generated standard deviation.
+     */
     private static final double MIN_SIGMA_VALUE = 1e-3;
+    /**
+     * Maximum value for the randomly generated standard deviation.
+     */
     private static final double MAX_SIGMA_VALUE = 3.0;
 
+    /**
+     * Minimum number of randomly generated points.
+     */
     private static final int MIN_POINTS = 1000;
+    /**
+     * Maximum number of randomly generated points.
+     */
     private static final int MAX_POINTS = 10000;
 
+    /**
+     * Minimum value for randomly generated data.
+     */
     private static final double MIN_DATA_VALUE = -100.0;
+    /**
+     * Maximum value for randomly generated data.
+     */
     private static final double MAX_DATA_VALUE = 100.0;
 
+    /**
+     * Absolute error tolerance used when comparing estimated values.
+     */
     private static final double ABSOLUTE_ERROR = 1e-1;
 
-    @Test
-    void testConstructor() {
-        // test constructor without arguments
-        var fitter = new StraightLineFitter();
+    /**
+     * Factor applied to the absolute error when data is fitted using standard deviations.
+     */
+    private static final double SIGMA_ERROR_FACTOR = 2.0;
 
-        // check default values
+    /**
+     * Length of the arrays used to check input data.
+     */
+    private static final int DATA_LENGTH = 2;
+
+    /**
+     * Length of arrays that are shorter than the expected input data.
+     */
+    private static final int SHORT_DATA_LENGTH = 1;
+
+    /**
+     * Checks that the constructor without arguments leaves the fitter with default values.
+     */
+    @Test
+    void constructor_whenNoArguments_setsDefaultValues() {
+        final var fitter = new StraightLineFitter();
+
         assertFalse(fitter.isResultAvailable());
         assertNull(fitter.getX());
         assertNull(fitter.getY());
         assertNull(fitter.getSig());
         assertFalse(fitter.isReady());
-        assertEquals(0.0, fitter.getA(), 0.0);
-        assertEquals(0.0, fitter.getB(), 0.0);
-        assertEquals(0.0, fitter.getSigA(), 0.0);
-        assertEquals(0.0, fitter.getSigB(), 0.0);
-        assertEquals(0.0, fitter.getChi2(), 0.0);
-        assertEquals(1.0, fitter.getQ(), 0.0);
-        assertEquals(0.0, fitter.getSigdat(), 0.0);
+        assertDefaultResults(fitter);
+    }
 
-        // test constructor with input data
-        final var x = new double[2];
-        final var y = new double[2];
+    /**
+     * Checks that the constructor with input data keeps the provided arrays and leaves the fitter ready.
+     */
+    @Test
+    void constructor_whenInputData_setsInputDataAndDefaultResults() {
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
 
-        fitter = new StraightLineFitter(x, y);
+        final var fitter = new StraightLineFitter(x, y);
 
-        // check default values
         assertFalse(fitter.isResultAvailable());
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertNull(fitter.getSig());
         assertTrue(fitter.isReady());
-        assertEquals(0.0, fitter.getA(), 0.0);
-        assertEquals(0.0, fitter.getB(), 0.0);
-        assertEquals(0.0, fitter.getSigA(), 0.0);
-        assertEquals(0.0, fitter.getSigB(), 0.0);
-        assertEquals(0.0, fitter.getChi2(), 0.0);
-        assertEquals(1.0, fitter.getQ(), 0.0);
-        assertEquals(0.0, fitter.getSigdat(), 0.0);
+        assertDefaultResults(fitter);
+    }
 
-        // Force IllegalArgumentException
-        final var shortX = new double[1];
+    /**
+     * Checks that the constructor with input data throws when arrays have different lengths.
+     */
+    @Test
+    void constructor_whenInputDataWithDifferentLengths_throwsIllegalArgumentException() {
+        final var y = new double[DATA_LENGTH];
+        final var shortX = new double[SHORT_DATA_LENGTH];
 
         assertThrows(IllegalArgumentException.class, () -> new StraightLineFitter(shortX, y));
+    }
 
-        // test constructor with input data and sigmas
-        final var sig = new double[2];
-        fitter = new StraightLineFitter(x, y, sig);
+    /**
+     * Checks that the constructor with input data and sigmas keeps the provided arrays and leaves the fitter ready.
+     */
+    @Test
+    void constructor_whenInputDataAndSigmas_setsInputDataAndDefaultResults() {
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
 
-        // check default values
+        final var fitter = new StraightLineFitter(x, y, sig);
+
         assertFalse(fitter.isResultAvailable());
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertSame(sig, fitter.getSig());
         assertTrue(fitter.isReady());
-        assertEquals(0.0, fitter.getA(), 0.0);
-        assertEquals(0.0, fitter.getB(), 0.0);
-        assertEquals(0.0, fitter.getSigA(), 0.0);
-        assertEquals(0.0, fitter.getSigB(), 0.0);
-        assertEquals(0.0, fitter.getChi2(), 0.0);
-        assertEquals(1.0, fitter.getQ(), 0.0);
-        assertEquals(0.0, fitter.getSigdat(), 0.0);
+        assertDefaultResults(fitter);
+    }
 
-        // Force IllegalArgumentException
-        final var shortSig = new double[1];
+    /**
+     * Checks that the constructor with input data and sigmas throws when sigmas have a different length.
+     */
+    @Test
+    void constructor_whenSigmasWithDifferentLength_throwsIllegalArgumentException() {
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var shortSig = new double[SHORT_DATA_LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> new StraightLineFitter(x, y, shortSig));
     }
 
+    /**
+     * Checks that a new fitter has no input data and is not ready.
+     */
     @Test
-    void testGetSetInputDataAndIsReady() {
+    void getX_whenDefault_returnsNullAndIsNotReady() {
         final var fitter = new StraightLineFitter();
 
-        // check default values
         assertNull(fitter.getX());
         assertNull(fitter.getY());
         assertNull(fitter.getSig());
         assertFalse(fitter.isReady());
+    }
 
-        // set new values
-        final var x = new double[2];
-        final var y = new double[2];
+    /**
+     * Checks that setting input data updates the fitter and makes it ready.
+     */
+    @Test
+    void setInputData_whenValidData_updatesDataAndIsReady() {
+        final var fitter = new StraightLineFitter();
+
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
 
         fitter.setInputData(x, y);
 
-        // check correctness
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertNull(fitter.getSig());
         assertTrue(fitter.isReady());
+    }
 
-        // Force IllegalArgumentException
-        final var shortX = new double[1];
+    /**
+     * Checks that setting input data with arrays of different lengths throws.
+     */
+    @Test
+    void setInputData_whenDifferentLengths_throwsIllegalArgumentException() {
+        final var fitter = new StraightLineFitter();
+
+        final var y = new double[DATA_LENGTH];
+        final var shortX = new double[SHORT_DATA_LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(shortX, y));
     }
 
+    /**
+     * Checks that a new fitter has no input data when standard deviations are queried.
+     */
     @Test
-    void testGetSetInputDataAndStandardDeviations() {
+    void getSig_whenDefault_returnsNullAndIsNotReady() {
         final var fitter = new StraightLineFitter();
 
-        // check default values
         assertNull(fitter.getX());
         assertNull(fitter.getY());
         assertNull(fitter.getSig());
         assertFalse(fitter.isReady());
+    }
 
-        // set new values
-        final var x = new double[2];
-        final var y = new double[2];
-        final var sig = new double[2];
+    /**
+     * Checks that setting input data and standard deviations updates the fitter and makes it ready.
+     */
+    @Test
+    void setInputDataAndStandardDeviations_whenValidData_updatesDataAndIsReady() {
+        final var fitter = new StraightLineFitter();
+
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
 
         fitter.setInputDataAndStandardDeviations(x, y, sig);
 
-        // check correctness
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertSame(sig, fitter.getSig());
         assertTrue(fitter.isReady());
+    }
 
+    /**
+     * Checks that setting null standard deviations keeps the fitter ready without sigmas.
+     */
+    @Test
+    void setInputDataAndStandardDeviations_whenNullSigmas_clearsSigmasAndIsReady() {
+        final var fitter = new StraightLineFitter();
+
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
+
+        fitter.setInputDataAndStandardDeviations(x, y, sig);
         fitter.setInputDataAndStandardDeviations(x, y, null);
 
-        // check correctness
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertNull(fitter.getSig());
         assertTrue(fitter.isReady());
+    }
 
-        // Force IllegalArgumentException
-        final var shortX = new double[1];
-        final var shortSig = new double[1];
+    /**
+     * Checks that setting input data and standard deviations with different lengths throws.
+     */
+    @Test
+    void setInputDataAndStandardDeviations_whenDifferentLengths_throwsIllegalArgumentException() {
+        final var fitter = new StraightLineFitter();
+
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
+        final var shortX = new double[SHORT_DATA_LENGTH];
+        final var shortSig = new double[SHORT_DATA_LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> fitter.setInputDataAndStandardDeviations(shortX, y, sig));
         assertThrows(IllegalArgumentException.class, () -> fitter.setInputDataAndStandardDeviations(x, y, shortSig));
     }
 
+    /**
+     * Checks that fitting without input data throws.
+     */
     @Test
-    void testFitNoSig() throws FittingException, NotReadyException {
+    void fit_whenNotReady_throwsNotReadyException() {
+        final var fitter = new StraightLineFitter();
+
+        assertFalse(fitter.isReady());
+        assertThrows(NotReadyException.class, fitter::fit);
+    }
+
+    /**
+     * Checks that data without sigmas is fitted to a line.
+     *
+     * @throws FittingException if fitting fails.
+     * @throws NotReadyException if the fitter is not ready.
+     */
+    @Test
+    void fit_whenNoSigmas_estimatesLineParameters() throws FittingException, NotReadyException {
         final var randomizer = new UniformRandomizer();
         final var a = randomizer.nextDouble(MIN_PARAM_VALUE, MAX_PARAM_VALUE);
         final var b = randomizer.nextDouble(MIN_PARAM_VALUE, MAX_PARAM_VALUE);
@@ -187,7 +311,7 @@ class StraightLineFitterTest {
             y[i] = a + b * x[i] + errorRandomizer.nextDouble();
         }
 
-        var fitter = new StraightLineFitter(x, y);
+        final var fitter = new StraightLineFitter(x, y);
 
         // check default values
         assertFalse(fitter.isResultAvailable());
@@ -216,16 +340,16 @@ class StraightLineFitterTest {
         assertTrue(fitter.getSigA() > 0);
         assertEquals(fitter.getSigA(), fitter.getSigB() * Math.abs(fitter.getA()), ABSOLUTE_ERROR);
         assertTrue(fitter.getSigB() > 0);
-
-        // Force NotReadyException
-        final var fitter2 = new StraightLineFitter();
-
-        assertFalse(fitter2.isReady());
-        assertThrows(NotReadyException.class, fitter2::fit);
     }
 
+    /**
+     * Checks that data with sigmas is fitted to a line.
+     *
+     * @throws FittingException if fitting fails.
+     * @throws NotReadyException if the fitter is not ready.
+     */
     @Test
-    void testFitSig() throws FittingException, NotReadyException {
+    void fit_whenSigmas_estimatesLineParameters() throws FittingException, NotReadyException {
         final var randomizer = new UniformRandomizer();
         final var a = randomizer.nextDouble(MIN_PARAM_VALUE, MAX_PARAM_VALUE);
         final var b = randomizer.nextDouble(MIN_PARAM_VALUE, MAX_PARAM_VALUE);
@@ -244,7 +368,7 @@ class StraightLineFitterTest {
             sig[i] = sigma;
         }
 
-        var fitter = new StraightLineFitter(x, y, sig);
+        final var fitter = new StraightLineFitter(x, y, sig);
 
         // check default values
         assertFalse(fitter.isResultAvailable());
@@ -265,19 +389,28 @@ class StraightLineFitterTest {
 
         // check correctness
         assertTrue(fitter.isResultAvailable());
-        assertEquals(a, fitter.getA(), 2.0 * ABSOLUTE_ERROR);
-        assertEquals(b, fitter.getB(), 2.0 * ABSOLUTE_ERROR);
+        assertEquals(a, fitter.getA(), SIGMA_ERROR_FACTOR * ABSOLUTE_ERROR);
+        assertEquals(b, fitter.getB(), SIGMA_ERROR_FACTOR * ABSOLUTE_ERROR);
         assertEquals(0.0, fitter.getSigdat(), 0.0);
         assertTrue(fitter.getChi2() > 0);
         assertTrue(fitter.getQ() > 0);
         assertTrue(fitter.getSigA() > 0);
         assertEquals(fitter.getSigA(), fitter.getSigB() * Math.abs(fitter.getA()), ABSOLUTE_ERROR);
         assertTrue(fitter.getSigB() > 0);
+    }
 
-        // Force NotReadyException
-        final var fitter2 = new StraightLineFitter();
-
-        assertFalse(fitter2.isReady());
-        assertThrows(NotReadyException.class, fitter2::fit);
+    /**
+     * Asserts that fitting results have their default values.
+     *
+     * @param fitter fitter to be checked.
+     */
+    private static void assertDefaultResults(final StraightLineFitter fitter) {
+        assertEquals(0.0, fitter.getA(), 0.0);
+        assertEquals(0.0, fitter.getB(), 0.0);
+        assertEquals(0.0, fitter.getSigA(), 0.0);
+        assertEquals(0.0, fitter.getSigB(), 0.0);
+        assertEquals(0.0, fitter.getChi2(), 0.0);
+        assertEquals(1.0, fitter.getQ(), 0.0);
+        assertEquals(0.0, fitter.getSigdat(), 0.0);
     }
 }

@@ -22,8 +22,19 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
 
+/**
+ * Helper to serialize and deserialize objects in tests.
+ */
 public class SerializationHelper {
 
+    /**
+     * Serializes provided object into an array of bytes.
+     *
+     * @param object object to be serialized.
+     * @param <T>    type of object to be serialized.
+     * @return serialized bytes.
+     * @throws IOException if serialization fails.
+     */
     public static <T extends Serializable> byte[] serialize(final T object) throws IOException {
         try (final var byteArrayOutputStream = new ByteArrayOutputStream()) {
             try (final var objectOutputStream = new ObjectOutputStream(byteArrayOutputStream)) {
@@ -36,6 +47,15 @@ public class SerializationHelper {
         }
     }
 
+    /**
+     * Deserializes provided array of bytes into an object.
+     *
+     * @param bytes bytes to be deserialized.
+     * @param <T>   type of object to be deserialized.
+     * @return deserialized object.
+     * @throws IOException            if deserialization fails.
+     * @throws ClassNotFoundException if the class of the serialized object cannot be found.
+     */
     public static <T extends Serializable> T deserialize(final byte[] bytes)
             throws IOException, ClassNotFoundException {
         try (final var byteArrayInputStream = new ByteArrayInputStream(bytes)) {

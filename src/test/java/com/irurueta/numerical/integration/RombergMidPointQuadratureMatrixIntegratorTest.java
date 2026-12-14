@@ -31,60 +31,138 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link RombergMidPointQuadratureMatrixIntegrator}.
+ */
 class RombergMidPointQuadratureMatrixIntegratorTest {
 
+    /**
+     * Min value used by the tests.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value used by the tests.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Min lambda used by the tests.
+     */
     private static final double MIN_LAMBDA = -1.0;
 
+    /**
+     * Max lambda used by the tests.
+     */
     private static final double MAX_LAMBDA = 1.0;
 
+    /**
+     * Absolute error 1 used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_1 = 1e-9;
 
+    /**
+     * Absolute error 5 used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_5 = 1e-7;
 
+    /**
+     * Absolute error gaussian used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_GAUSSIAN = 1e-7;
 
+    /**
+     * Absolute error exponential used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_EXPONENTIAL = 2e-5;
 
+    /**
+     * Absolute error improper 1 used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_1 = 1e-5;
 
+    /**
+     * Absolute error improper 3 used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_3 = 1e-4;
 
+    /**
+     * Almost infinity used by the tests.
+     */
     private static final double ALMOST_INFINITY = 1e99;
 
+    /**
+     * Checks that {@code integrate} returns expected result when first degree polynomial.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenFirstDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         assertPolynomialIntegration(1, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when second degree polynomial.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenSecondDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         assertPolynomialIntegration(2, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when third degree polynomial.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenThirdDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         assertPolynomialIntegration(3, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when fourth degree polynomial.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenFourthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         assertPolynomialIntegration(4, ABSOLUTE_ERROR_1);
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when fifth degree polynomial.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenFifthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         assertPolynomialIntegration(5, ABSOLUTE_ERROR_5);
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when sixth degree polynomial.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenSixthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         assertPolynomialIntegration(6, ABSOLUTE_ERROR_5);
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when gaussian.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException, WrongSizeException {
         final var randomizer = new UniformRandomizer();
@@ -96,7 +174,7 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, NormalDist.p(point, mu, sigma));
             }
 
@@ -124,8 +202,14 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_GAUSSIAN));
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when exponential function.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     * @throws IntegrationException if integration fails.
+     */
     @Test
-    void integrate_whenExponential1_returnsExpectedResult() throws WrongSizeException, IntegrationException {
+    void integrate_whenExponentialFunction_returnsExpectedResult() throws WrongSizeException, IntegrationException {
 
         final var randomizer = new UniformRandomizer();
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -135,7 +219,7 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double t, Matrix result) {
+            public void evaluate(final double t, final Matrix result) {
                 result.setElementAtIndex(0, Math.exp(lambda * t));
             }
 
@@ -163,8 +247,15 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_EXPONENTIAL));
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when rotation matrix closed form.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     * @throws IntegrationException if integration fails.
+     */
     @Test
-    void integrate_whenExponential2_returnsExpectedResult() throws WrongSizeException, IntegrationException {
+    void integrate_whenRotationMatrixClosedForm_returnsExpectedResult() throws WrongSizeException,
+            IntegrationException {
         // for single dimension functions, integral of f(t) = e^(a*t) is f(t) = 1/a*e^(a*t)
         // Consequently, for matrix function f(t) = e^(A*t) where A is a matrix, should be:
         // f(t) = A^-1 * e^(A*t)
@@ -196,7 +287,7 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double t, Matrix result) {
+            public void evaluate(final double t, final Matrix result) {
                 // f(t) = e^(A*t) = [cost(t)  sin(t)]
                 //                  [-sin(t)  cos(t)]
                 final var c = Math.cos(t);
@@ -237,8 +328,15 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_EXPONENTIAL));
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when rotation matrix exponential estimator.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     * @throws IntegrationException if integration fails.
+     */
     @Test
-    void integrate_whenExponential3_returnsExpectedResult() throws WrongSizeException, IntegrationException {
+    void integrate_whenRotationMatrixExponentialEstimator_returnsExpectedResult() throws WrongSizeException,
+            IntegrationException {
         // for single dimension functions, integral of f(t) = e^(a*t) is f(t) = 1/a*e^(a*t)
         // Consequently, for matrix function f(t) = e^(A*t) where A is a matrix, should be:
         // f(t) = A^-1 * e^(A*t)
@@ -280,7 +378,7 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double t, Matrix result) throws EvaluationException {
+            public void evaluate(final double t, final Matrix result) throws EvaluationException {
                 try {
                     // f(t) = e^(A*t) = [cost(t)  sin(t)]
                     //                  [-sin(t)  cos(t)]
@@ -322,6 +420,12 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_EXPONENTIAL));
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when improper integrand with singularities.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenImproperIntegrandWithSingularities_returnsExpectedResult() throws IntegrationException,
             WrongSizeException {
@@ -329,7 +433,7 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, Math.log(point) * Math.log(1.0 - point));
             }
 
@@ -357,14 +461,20 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_IMPROPER_1));
     }
 
+    /**
+     * Checks that {@code integrate} returns wrong result when improper integral from zero to infinity.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void integrate_whenImproperIntegralFromZeroToInfinity3_returnsWrongResult() throws IntegrationException,
+    void integrate_whenImproperIntegralFromZeroToInfinity_returnsWrongResult() throws IntegrationException,
             WrongSizeException {
 
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, Math.pow(point, -2.0 / 7.0) * Math.exp(-point * point));
             }
 
@@ -393,12 +503,17 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertFalse(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_IMPROPER_3));
     }
 
+    /**
+     * Checks that {@code getIntegratorType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() throws WrongSizeException {
+    void getIntegratorType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -417,12 +532,17 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertEquals(IntegratorType.ROMBERG, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that {@code getQuadratureType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() throws WrongSizeException {
+    void getQuadratureType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -441,6 +561,14 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertEquals(QuadratureType.MID_POINT, integrator.getQuadratureType());
     }
 
+    /**
+     * Asserts polynomial integration.
+     *
+     * @param degree degree.
+     * @param error error.
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     private static void assertPolynomialIntegration(final int degree, final double error) throws IntegrationException,
             WrongSizeException {
         final var polynomial = buildPolynomial(degree);
@@ -456,7 +584,7 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, polynomial.evaluate(point));
             }
 
@@ -482,6 +610,12 @@ class RombergMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, error));
     }
 
+    /**
+     * Builds polynomial.
+     *
+     * @param degree degree.
+     * @return build polynomial result.
+     */
     private static Polynomial buildPolynomial(final int degree) {
         final var randomizer = new UniformRandomizer();
         final var result = new Polynomial(1.0);

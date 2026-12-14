@@ -25,47 +25,86 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link FalsePositionSingleRootEstimator}.
+ */
 class FalsePositionSingleRootEstimatorTest {
 
-    public static final double MIN_EVAL_POINT = 0.0;
-    public static final double MAX_EVAL_POINT = 1.0;
+    /**
+     * Minimum value of the evaluation points used in tests.
+     */
+    private static final double MIN_EVAL_POINT = 0.0;
+    /**
+     * Maximum value of the evaluation points used in tests.
+     */
+    private static final double MAX_EVAL_POINT = 1.0;
 
-    public static final double MIN_TOLERANCE = 3e-8;
-    public static final double MAX_TOLERANCE = 1e-5;
+    /**
+     * Minimum tolerance used when configuring estimators.
+     */
+    private static final double MIN_TOLERANCE = 3e-8;
+    /**
+     * Maximum tolerance used when configuring estimators.
+     */
+    private static final double MAX_TOLERANCE = 1e-5;
 
+    /**
+     * Value of the constant polynomial.
+     */
     private double constant;
+    /**
+     * First root of the polynomials used in tests.
+     */
     private double root1;
+    /**
+     * Second root of the polynomials used in tests.
+     */
     private double root2;
+    /**
+     * Third root of the polynomials used in tests.
+     */
     private double root3;
 
+    /**
+     * Evaluates the constant polynomial function.
+     */
     private final SingleDimensionFunctionEvaluatorListener constantPolynomial = point -> constant;
+    /**
+     * Evaluates the first degree polynomial function.
+     */
     private final SingleDimensionFunctionEvaluatorListener firstDegreePolynomial = point -> (point - root1);
+    /**
+     * Evaluates the second degree polynomial function.
+     */
     private final SingleDimensionFunctionEvaluatorListener secondDegreePolynomial =
             point -> (point - root1) * (point - root2);
-    private final SingleDimensionFunctionEvaluatorListener secondDegreePolynomialWithTwoComplexConjugateRoots =
+    /**
+     * Evaluates the second degree polynomial with two complex roots function.
+     */
+    private final SingleDimensionFunctionEvaluatorListener secondDegreePolynomialWithTwoComplexRoots =
             point -> (point * point + Math.abs(root1));
+    /**
+     * Evaluates the third degree polynomial function.
+     */
     private final SingleDimensionFunctionEvaluatorListener thirdDegreePolynomial =
             point -> (point - root1) * (point - root2) * (point - root3);
+    /**
+     * Evaluates the third degree polynomial with triple root function.
+     */
     private final SingleDimensionFunctionEvaluatorListener thirdDegreePolynomialWithTripleRoot =
             point -> (point - root1) * (point - root1) * (point - root1);
 
+    /**
+     * Checks the default constructor.
+     */
     @Test
-    void testConstructor() throws NotAvailableException, InvalidBracketRangeException {
-
-        final var randomizer = new UniformRandomizer();
-        final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
-        final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
-        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
-
-        // Testing 1st constructor
-        var estimator = new FalsePositionSingleRootEstimator();
+    void constructor_whenNoArguments_setsDefaultValues() throws NotAvailableException {
+        final var estimator = new FalsePositionSingleRootEstimator();
         assertNotNull(estimator);
 
         assertThrows(NotAvailableException.class, estimator::getListener);
-        assertEquals(FalsePositionSingleRootEstimator.DEFAULT_MAX_EVAL_POINT, estimator.getMaxEvaluationPoint(),
-                0.0);
-        assertEquals(FalsePositionSingleRootEstimator.DEFAULT_MIN_EVAL_POINT, estimator.getMinEvaluationPoint(),
-                0.0);
+        assertEquals(FalsePositionSingleRootEstimator.DEFAULT_MAX_EVAL_POINT, estimator.getMaxEvaluationPoint(), 0.0);
+        assertEquals(FalsePositionSingleRootEstimator.DEFAULT_MIN_EVAL_POINT, estimator.getMinEvaluationPoint(), 0.0);
         assertThrows(NotAvailableException.class, estimator::getRoot);
         assertEquals(FalsePositionSingleRootEstimator.DEFAULT_TOLERANCE, estimator.getTolerance(), 0.0);
         assertTrue(estimator.isBracketAvailable());
@@ -73,9 +112,20 @@ class FalsePositionSingleRootEstimatorTest {
         assertFalse(estimator.isLocked());
         assertFalse(estimator.isReady());
         assertFalse(estimator.isRootAvailable());
+    }
 
-        // Testing 2nd constructor
-        estimator = new FalsePositionSingleRootEstimator(constantPolynomial, minEvalPoint, maxEvalPoint, tolerance);
+    /**
+     * Checks the constructor with a listener, bracket and tolerance.
+     */
+    @Test
+    void constructor_whenListenerAndBracket_setsValues() throws NotAvailableException, InvalidBracketRangeException {
+        final var randomizer = new UniformRandomizer();
+        final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
+        final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
+        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
+
+        final var estimator = new FalsePositionSingleRootEstimator(constantPolynomial, minEvalPoint, maxEvalPoint,
+                tolerance);
         assertNotNull(estimator);
 
         assertEquals(constantPolynomial, estimator.getListener());
@@ -88,85 +138,148 @@ class FalsePositionSingleRootEstimatorTest {
         assertFalse(estimator.isLocked());
         assertTrue(estimator.isReady());
         assertFalse(estimator.isRootAvailable());
+    }
 
-        // Force InvalidBracketRangeException
+    /**
+     * Checks that the constructor with a listener fails when the bracket is invalid.
+     */
+    @Test
+    void constructor_whenListenerAndInvalidBracket_throwsInvalidBracketRangeException() {
+        final var randomizer = new UniformRandomizer();
+        final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
+        final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
+        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
+
         assertThrows(InvalidBracketRangeException.class, () -> new FalsePositionSingleRootEstimator(constantPolynomial,
                 maxEvalPoint, minEvalPoint, tolerance));
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that the constructor with a listener fails when the tolerance is negative.
+     */
+    @Test
+    void constructor_whenListenerAndNegativeTolerance_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+        final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
+        final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
+        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
+
         assertThrows(IllegalArgumentException.class, () -> new FalsePositionSingleRootEstimator(constantPolynomial,
                 minEvalPoint, maxEvalPoint, -tolerance));
     }
 
+    /**
+     * Checks the default listener state.
+     */
     @Test
-    void testGetSetListenerAvailabilityAndIsReady() throws LockedException, NotAvailableException {
-
+    void getListener_whenDefault_throwsNotAvailableException() {
         final var estimator = new FalsePositionSingleRootEstimator();
 
-        // check default values
         assertThrows(NotAvailableException.class, estimator::getListener);
         assertFalse(estimator.isListenerAvailable());
         assertFalse(estimator.isReady());
+    }
 
-        // set listener
+    /**
+     * Checks that setting a listener makes the estimator ready.
+     */
+    @Test
+    void setListener_whenValidListener_updatesListenerAndIsReady() throws LockedException, NotAvailableException {
+        final var estimator = new FalsePositionSingleRootEstimator();
+
         estimator.setListener(constantPolynomial);
-        // check correctness
+
         assertEquals(constantPolynomial, estimator.getListener());
         assertTrue(estimator.isListenerAvailable());
         assertTrue(estimator.isReady());
     }
 
+    /**
+     * Checks the default bracket.
+     */
     @Test
-    void testSetBracketGetEvaluationPointsAndAvailability() throws NotAvailableException, LockedException,
-            InvalidBracketRangeException {
+    void getEvaluationPoints_whenDefault_returnsDefaultValues() throws NotAvailableException {
+        final var estimator = new FalsePositionSingleRootEstimator();
 
+        assertTrue(estimator.isBracketAvailable());
+        assertEquals(FalsePositionSingleRootEstimator.DEFAULT_MIN_EVAL_POINT, estimator.getMinEvaluationPoint(), 0.0);
+        assertEquals(FalsePositionSingleRootEstimator.DEFAULT_MAX_EVAL_POINT, estimator.getMaxEvaluationPoint(), 0.0);
+    }
+
+    /**
+     * Checks that a valid bracket is stored.
+     */
+    @Test
+    void setBracket_whenValidRange_updatesEvaluationPoints()
+            throws LockedException, NotAvailableException, InvalidBracketRangeException {
         final var randomizer = new UniformRandomizer();
         final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
-
         final var estimator = new FalsePositionSingleRootEstimator();
 
-        // check default values
-        assertTrue(estimator.isBracketAvailable());
-        assertEquals(FalsePositionSingleRootEstimator.DEFAULT_MIN_EVAL_POINT, estimator.getMinEvaluationPoint(),
-                0.0);
-        assertEquals(FalsePositionSingleRootEstimator.DEFAULT_MAX_EVAL_POINT, estimator.getMaxEvaluationPoint(),
-                0.0);
-
-        // set new values
         estimator.setBracket(minEvalPoint, maxEvalPoint);
-        // check correctness
+
         assertTrue(estimator.isBracketAvailable());
         assertEquals(minEvalPoint, estimator.getMinEvaluationPoint(), 0.0);
         assertEquals(maxEvalPoint, estimator.getMaxEvaluationPoint(), 0.0);
+    }
 
-        // Force InvalidBracketRangeException
+    /**
+     * Checks that an invalid bracket is rejected.
+     */
+    @Test
+    void setBracket_whenInvalidRange_throwsInvalidBracketRangeException() {
+        final var randomizer = new UniformRandomizer();
+        final var minEvalPoint = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
+        final var maxEvalPoint = randomizer.nextDouble(minEvalPoint, MAX_EVAL_POINT);
+        final var estimator = new FalsePositionSingleRootEstimator();
+
         assertThrows(InvalidBracketRangeException.class, () -> estimator.setBracket(maxEvalPoint, minEvalPoint));
     }
 
+    /**
+     * Checks the default tolerance.
+     */
     @Test
-    void testGetSetTolerance() throws LockedException {
-
-        final var randomizer = new UniformRandomizer();
-        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
-
+    void getTolerance_whenDefault_returnsDefaultValue() {
         final var estimator = new FalsePositionSingleRootEstimator();
 
-        // check default values
         assertEquals(FalsePositionSingleRootEstimator.DEFAULT_TOLERANCE, estimator.getTolerance(), 0.0);
+    }
 
-        // set new value
+    /**
+     * Checks that a valid tolerance is stored.
+     */
+    @Test
+    void setTolerance_whenValidValue_updatesTolerance() throws LockedException {
+        final var randomizer = new UniformRandomizer();
+        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
+        final var estimator = new FalsePositionSingleRootEstimator();
+
         estimator.setTolerance(tolerance);
-        // check correctness
-        assertEquals(estimator.getTolerance(), tolerance, 0.0);
 
-        // Force IllegalArgumentException
+        assertEquals(tolerance, estimator.getTolerance(), 0.0);
+    }
+
+    /**
+     * Checks that a negative tolerance is rejected.
+     */
+    @Test
+    void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
+        final var estimator = new FalsePositionSingleRootEstimator();
+
         assertThrows(IllegalArgumentException.class, () -> estimator.setTolerance(-tolerance));
     }
 
+    /**
+     * Checks root estimation with polynomials of several degrees, with and without real roots.
+     */
     @Test
-    void testEstimate() throws LockedException, NotReadyException, InvalidBracketRangeException,
-            RootEstimationException, NotAvailableException {
+    void estimate_whenPolynomials_estimatesRootsWithinTolerance()
+            throws LockedException, NotReadyException, InvalidBracketRangeException, RootEstimationException,
+            NotAvailableException {
         final var randomizer = new UniformRandomizer();
         constant = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT);
         root1 = randomizer.nextDouble(MIN_EVAL_POINT, 0.2 * MAX_EVAL_POINT);
@@ -225,7 +338,7 @@ class FalsePositionSingleRootEstimatorTest {
         estimator.setBracket(MIN_EVAL_POINT, MAX_EVAL_POINT);
 
         // test 2nd degree polynomial with two complex conjugate roots
-        estimator.setListener(secondDegreePolynomialWithTwoComplexConjugateRoots);
+        estimator.setListener(secondDegreePolynomialWithTwoComplexRoots);
         assertFalse(estimator.isLocked());
         assertThrows(RootEstimationException.class, () -> estimator.computeBracket(MIN_EVAL_POINT, MAX_EVAL_POINT));
         assertFalse(estimator.isLocked());

@@ -27,177 +27,210 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests for {@link KalmanFilter}.
+ */
 class KalmanFilterTest {
 
+    /**
+     * Number of dynamic parameters used in tests.
+     */
+    private static final int DYNAMIC_PARAMETERS = 6;
+
+    /**
+     * Number of measure parameters used in tests.
+     */
+    private static final int MEASURE_PARAMETERS = 9;
+
+    /**
+     * Number of control parameters used in tests.
+     */
+    private static final int CONTROL_PARAMETERS = 1;
+
+    /**
+     * Number of samples processed in simulations.
+     */
     private static final int N_SAMPLES = 500;
-    private static final boolean WRITE_TO_CONSOLE = false;
+
+    /**
+     * Indicates that no sample is skipped when correcting the state.
+     */
     private static final boolean DO_NOT_SKIP = true;
+
+    /**
+     * Number of attempts for tests relying on random data.
+     */
     private static final int TIMES = 100;
 
+    /**
+     * Path to acceleration samples with motion.
+     */
     private static final String ACCELERATION_MOTION =
             "./src/test/java/com/irurueta/numerical/signal/processing/acceleration-motion.dat";
 
+    /**
+     * Path to acceleration samples without motion.
+     */
     private static final String ACCELERATION_NO_MOTION =
             "./src/test/java/com/irurueta/numerical/signal/processing/acceleration-no-motion.dat";
 
+    /**
+     * Path to the CSV file where results with motion are written.
+     */
     private static final String CSV_FILE_MOTION =
             "./src/test/java/com/irurueta/numerical/signal/processing/motion.csv";
 
+    /**
+     * Path to the CSV file where results without motion are written.
+     */
     private static final String CSV_FILE_NO_MOTION =
             "./src/test/java/com/irurueta/numerical/signal/processing/no-motion.csv";
 
+    /**
+     * Path to fast sampled acceleration samples with motion.
+     */
     private static final String ACCELERATION_MOTION_FAST =
             "./src/test/java/com/irurueta/numerical/signal/processing/acceleration-motion-fast.dat";
 
+    /**
+     * Path to fast sampled acceleration samples without motion.
+     */
     private static final String ACCELERATION_NO_MOTION_FAST =
             "./src/test/java/com/irurueta/numerical/signal/processing/acceleration-no-motion-fast.dat";
 
+    /**
+     * Path to the CSV file where fast sampled results with motion are written.
+     */
     private static final String CSV_FILE_MOTION_FAST =
             "./src/test/java/com/irurueta/numerical/signal/processing/motion-fast.csv";
 
+    /**
+     * Path to the CSV file where fast sampled results without motion are written.
+     */
     private static final String CSV_FILE_NO_MOTION_FAST =
             "./src/test/java/com/irurueta/numerical/signal/processing/no-motion-fast.csv";
 
+    /**
+     * Checks that control parameters default to the dynamic parameters when a negative value is provided.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
     @Test
-    void testConstructor() throws SignalProcessingException {
-        var filter = new KalmanFilter(6, 9, -1);
+    void constructor_whenNegativeControlParameters_usesDynamicParametersAsControlParameters()
+            throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, -1);
 
-        // check correctness
-        assertEquals(6, filter.getDynamicParameters());
-        assertEquals(9, filter.getMeasureParameters());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getDynamicParameters());
+        assertEquals(MEASURE_PARAMETERS, filter.getMeasureParameters());
         // and because control parameters were set to negative value...
-        assertEquals(6, filter.getControlParameters());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getControlParameters());
 
-        assertEquals(6, filter.getStatePre().getRows());
-        assertEquals(1, filter.getStatePre().getColumns());
+        assertCommonMatrixSizes(filter);
 
-        assertEquals(6, filter.getStatePost().getRows());
-        assertEquals(1, filter.getStatePost().getColumns());
-
-        assertEquals(6, filter.getTransitionMatrix().getRows());
-        assertEquals(6, filter.getTransitionMatrix().getColumns());
-
-        assertEquals(6, filter.getProcessNoiseCov().getRows());
-        assertEquals(6, filter.getProcessNoiseCov().getColumns());
-
-        assertEquals(9, filter.getMeasurementMatrix().getRows());
-        assertEquals(6, filter.getMeasurementMatrix().getColumns());
-
-        assertEquals(9, filter.getMeasurementNoiseCov().getRows());
-        assertEquals(9, filter.getMeasurementNoiseCov().getColumns());
-
-        assertEquals(6, filter.getErrorCovPre().getRows());
-        assertEquals(6, filter.getErrorCovPre().getColumns());
-
-        assertEquals(6, filter.getErrorCovPost().getRows());
-        assertEquals(6, filter.getErrorCovPost().getColumns());
-
-        assertEquals(6, filter.getGain().getRows());
-        assertEquals(9, filter.getGain().getColumns());
-
-        assertEquals(6, filter.getControlMatrix().getRows());
-        assertEquals(6, filter.getControlMatrix().getColumns());
-
-        // test with control parameters
-        filter = new KalmanFilter(6, 9, 1);
-
-        // check correctness
-        assertEquals(6, filter.getDynamicParameters());
-        assertEquals(9, filter.getMeasureParameters());
-        assertEquals(1, filter.getControlParameters());
-
-        assertEquals(6, filter.getStatePre().getRows());
-        assertEquals(1, filter.getStatePre().getColumns());
-
-        assertEquals(6, filter.getStatePost().getRows());
-        assertEquals(1, filter.getStatePost().getColumns());
-
-        assertEquals(6, filter.getTransitionMatrix().getRows());
-        assertEquals(6, filter.getTransitionMatrix().getColumns());
-
-        assertEquals(6, filter.getProcessNoiseCov().getRows());
-        assertEquals(6, filter.getProcessNoiseCov().getColumns());
-
-        assertEquals(9, filter.getMeasurementMatrix().getRows());
-        assertEquals(6, filter.getMeasurementMatrix().getColumns());
-
-        assertEquals(9, filter.getMeasurementNoiseCov().getRows());
-        assertEquals(9, filter.getMeasurementNoiseCov().getColumns());
-
-        assertEquals(6, filter.getErrorCovPre().getRows());
-        assertEquals(6, filter.getErrorCovPre().getColumns());
-
-        assertEquals(6, filter.getErrorCovPost().getRows());
-        assertEquals(6, filter.getErrorCovPost().getColumns());
-
-        assertEquals(6, filter.getGain().getRows());
-        assertEquals(9, filter.getGain().getColumns());
-
-        assertEquals(6, filter.getControlMatrix().getRows());
-        assertEquals(1, filter.getControlMatrix().getColumns());
-
-        // test without control parameters
-        filter = new KalmanFilter(6, 9);
-
-        // check correctness
-        assertEquals(6, filter.getDynamicParameters());
-        assertEquals(9, filter.getMeasureParameters());
-        assertEquals(0, filter.getControlParameters());
-
-        assertEquals(6, filter.getStatePre().getRows());
-        assertEquals(1, filter.getStatePre().getColumns());
-
-        assertEquals(6, filter.getStatePost().getRows());
-        assertEquals(1, filter.getStatePost().getColumns());
-
-        assertEquals(6, filter.getTransitionMatrix().getRows());
-        assertEquals(6, filter.getTransitionMatrix().getColumns());
-
-        assertEquals(6, filter.getProcessNoiseCov().getRows());
-        assertEquals(6, filter.getProcessNoiseCov().getColumns());
-
-        assertEquals(9, filter.getMeasurementMatrix().getRows());
-        assertEquals(6, filter.getMeasurementMatrix().getColumns());
-
-        assertEquals(9, filter.getMeasurementNoiseCov().getRows());
-        assertEquals(9, filter.getMeasurementNoiseCov().getColumns());
-
-        assertEquals(6, filter.getErrorCovPre().getRows());
-        assertEquals(6, filter.getErrorCovPre().getColumns());
-
-        assertEquals(6, filter.getErrorCovPost().getRows());
-        assertEquals(6, filter.getErrorCovPost().getColumns());
-
-        assertEquals(6, filter.getGain().getRows());
-        assertEquals(9, filter.getGain().getColumns());
-
-        assertNull(filter.getControlMatrix());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class,
-                () -> new KalmanFilter(-1, 9, 1));
-        assertThrows(IllegalArgumentException.class,
-                () -> new KalmanFilter(6, -1, 1));
+        assertEquals(DYNAMIC_PARAMETERS, filter.getControlMatrix().getRows());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getControlMatrix().getColumns());
     }
 
+    /**
+     * Checks the constructor with control parameters.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
     @Test
-    void testGetSetMeasureParameters() throws SignalProcessingException {
-        final var filter = new KalmanFilter(6, 9, -1);
+    void constructor_whenControlParameters_setsSizes() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, CONTROL_PARAMETERS);
 
-        assertEquals(9, filter.getMeasureParameters());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getDynamicParameters());
+        assertEquals(MEASURE_PARAMETERS, filter.getMeasureParameters());
+        assertEquals(CONTROL_PARAMETERS, filter.getControlParameters());
 
-        // set new value
+        assertCommonMatrixSizes(filter);
+
+        assertEquals(DYNAMIC_PARAMETERS, filter.getControlMatrix().getRows());
+        assertEquals(CONTROL_PARAMETERS, filter.getControlMatrix().getColumns());
+    }
+
+    /**
+     * Checks the constructor without control parameters.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void constructor_whenNoControlParameters_setsSizesAndHasNoControlMatrix() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        assertEquals(DYNAMIC_PARAMETERS, filter.getDynamicParameters());
+        assertEquals(MEASURE_PARAMETERS, filter.getMeasureParameters());
+        assertEquals(0, filter.getControlParameters());
+
+        assertCommonMatrixSizes(filter);
+
+        assertNull(filter.getControlMatrix());
+    }
+
+    /**
+     * Checks that invalid dynamic parameters are rejected.
+     */
+    @Test
+    void constructor_whenInvalidDynamicParameters_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> new KalmanFilter(-1, MEASURE_PARAMETERS, 1));
+    }
+
+    /**
+     * Checks that invalid measure parameters are rejected.
+     */
+    @Test
+    void constructor_whenInvalidMeasureParameters_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> new KalmanFilter(DYNAMIC_PARAMETERS, -1, 1));
+    }
+
+    /**
+     * Checks that the measure parameters can be read.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getMeasureParameters_whenDefault_returnsConstructorValue() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, -1);
+
+        assertEquals(MEASURE_PARAMETERS, filter.getMeasureParameters());
+    }
+
+    /**
+     * Checks that the measure parameters can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void setMeasureParameters_whenValidValue_updatesValue() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, -1);
+
         filter.setMeasureParameters(10);
 
-        // check correctness
         assertEquals(10, filter.getMeasureParameters());
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that invalid measure parameters are rejected by the setter.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void setMeasureParameters_whenZero_throwsIllegalArgumentException() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, -1);
+
         assertThrows(IllegalArgumentException.class, () -> filter.setMeasureParameters(0));
     }
 
+    /**
+     * Checks that the filter converges to a constant acceleration measured with noise.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testPredictAndCorrectAcceleration() throws SignalProcessingException, WrongSizeException {
+    void predictAndCorrect_whenConstantAcceleration_convergesToTrueAcceleration()
+            throws SignalProcessingException, WrongSizeException {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
 
@@ -227,12 +260,6 @@ class KalmanFilterTest {
             transitionMatrix.setElementAtIndex(0, 1.0);
             kalman.setTransitionMatrix(transitionMatrix);
 
-            if (WRITE_TO_CONSOLE) {
-                System.out.println("no;truePosition;trueSpeed;trueAcceleration;" +
-                        "predictedPosition;predictedSpeed;predictedAcceleration;" +
-                        "correctedPosition;correctedSpeed;correctedAcceleration;");
-            }
-
             // assume each sample happens every second
             for (var i = 0; i < N_SAMPLES; i++) {
                 sampleNoise = 1e-3 * rand.nextGaussian();
@@ -245,11 +272,6 @@ class KalmanFilterTest {
 
                 correctedAcceleration = correctedState.getElementAtIndex(0);
 
-                if (WRITE_TO_CONSOLE) {
-                    System.out.println(i + ";;;" + acceleration + ";" +
-                            //";;" + predictedAcceleration + ";" +
-                            ";;" + correctedAcceleration);
-                }
             }
 
             if (Math.abs(acceleration - correctedAcceleration) > KalmanFilter.DEFAULT_MEASUREMENT_NOISE_VARIANCE) {
@@ -264,8 +286,15 @@ class KalmanFilterTest {
         assertTrue(numValid > 0);
     }
 
+    /**
+     * Checks that the filter converges to a constant acceleration when estimating position, speed and acceleration.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testPredictAndCorrectPositionSpeedAndAcceleration() throws SignalProcessingException, WrongSizeException {
+    void predictAndCorrect_whenConstantAccelerationWithState_convergesToTrueAcceleration()
+            throws SignalProcessingException, WrongSizeException {
 
         // using a Kalman filter we take noisy measures of acceleration (for
         // simplicity we only consider one dimension).
@@ -276,10 +305,6 @@ class KalmanFilterTest {
         final var rand = new Random();
         // constant acceleration
         final var acceleration = rand.nextDouble();
-        var trueSpeed = 0.0;
-        var truePosition = 0.0;
-        var rawSpeed = 0.0;
-        var rawPosition = 0.0;
         double rawAcceleration;
         double sampleNoise;
         var correctedAcceleration = 0.0;
@@ -343,23 +368,12 @@ class KalmanFilterTest {
                 new double[]{0.0, 0.0, 1.0}, true);
         kalman.setMeasurementMatrix(measurementMatrix);
 
-        if (WRITE_TO_CONSOLE) {
-            System.out.println("no;truePosition;trueSpeed;trueAcceleration;" +
-                    "predictedPosition;predictedSpeed;predictedAcceleration;" +
-                    "correctedPosition;correctedSpeed;correctedAcceleration;" +
-                    "rawPosition;rawSpeed;rawAcceleration");
-        }
-
         // assume each sample happens every second
         for (var i = 0; i < N_SAMPLES; i++) {
-            trueSpeed += acceleration;
-            truePosition += trueSpeed;
 
             sampleNoise = measureNoiseStd * rand.nextGaussian();
 
             rawAcceleration = acceleration + sampleNoise;
-            rawSpeed += rawAcceleration;
-            rawPosition += rawSpeed;
 
             predictedState = kalman.predict();
             assertNotNull(predictedState);
@@ -374,16 +388,6 @@ class KalmanFilterTest {
 
                 correctedAcceleration = correctedState.getElementAtIndex(2);
 
-                if (WRITE_TO_CONSOLE) {
-                    System.out.println(i + ";" + truePosition + ";" + trueSpeed + ";" + acceleration + ";" +
-                            correctedAcceleration + ";" + rawPosition + ";" + rawSpeed + ";" + rawAcceleration);
-                }
-
-            } else {
-                if (WRITE_TO_CONSOLE) {
-                    System.out.println(i + ";" + truePosition + ";" + trueSpeed + ";" + acceleration + ";" +
-                            ";;;" + rawPosition + ";" + rawSpeed + ";" + rawAcceleration);
-                }
             }
         }
 
@@ -391,8 +395,15 @@ class KalmanFilterTest {
         assertEquals(acceleration, correctedAcceleration, measureNoiseVariance);
     }
 
+    /**
+     * Checks that the filter converges to a constant 3D acceleration measured with noise.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testPredictAndCorrectPositionSpeedAndAcceleration3D() throws SignalProcessingException, WrongSizeException {
+    void predictAndCorrect_whenConstantAcceleration3D_convergesToTrueAcceleration()
+            throws SignalProcessingException, WrongSizeException {
 
         // using a Kalman filter we take noisy measures of acceleration in 3D.
         // Using acceleration samples we want to obtain the state of speed and
@@ -404,18 +415,6 @@ class KalmanFilterTest {
         final var accelerationX = rand.nextDouble();
         final var accelerationY = rand.nextDouble();
         final var accelerationZ = rand.nextDouble();
-        var trueSpeedX = 0.0;
-        var trueSpeedY = 0.0;
-        var trueSpeedZ = 0.0;
-        var truePositionX = 0.0;
-        var truePositionY = 0.0;
-        var truePositionZ = 0.0;
-        var rawSpeedX = 0.0;
-        var rawSpeedY = 0.0;
-        var rawSpeedZ = 0.0;
-        var rawPositionX = 0.0;
-        var rawPositionY = 0.0;
-        var rawPositionZ = 0.0;
         double rawAccelerationX;
         double rawAccelerationY;
         double rawAccelerationZ;
@@ -470,7 +469,8 @@ class KalmanFilterTest {
         final var processNoiseVariance = processNoiseStd * processNoiseStd;
 
         // process noise covariance is a symmetric matrix obtained as a result of:
-        // processNoiseVariance * [deltaTime^2/2, deltaTime, 1, deltaTime^2/2, deltaTime, 1, deltaTime^2/2, deltaTime, 1]'*[deltaTime^2/2, deltaTime, 1, deltaTime^2/2, deltaTime, 1, deltaTime^2/2, deltaTime, 1]
+        // processNoiseVariance * v'*v, where v is the row vector formed by repeating three times
+        // [deltaTime^2/2, deltaTime, 1]
         // which results in a symmetric matrix containing 9 times whe following block:
         // processNoiseVariance * [deltaTime^4/4,   deltaTime^3/2,  deltaTime^2/2]
         //                        [deltaTime^3/2,   deltaTime^2,    deltaTime]
@@ -524,29 +524,8 @@ class KalmanFilterTest {
                 }, true);
         kalman.setMeasurementMatrix(measurementMatrix);
 
-        if (WRITE_TO_CONSOLE) {
-            System.out.println("no;truePositionX;trueSpeedX;trueAccelerationX;" +
-                    "predictedPositionX;predictedSpeedX;predictedAccelerationX;" +
-                    "correctedPositionX;correctedSpeedX;correctedAccelerationX;" +
-                    "rawPositionX;rawSpeedX;rawAccelerationX;" +
-                    "truePositionY;trueSpeedY;trueAccelerationY;" +
-                    "predictedPositionY;predictedSpeedY;predictedAccelerationY;" +
-                    "correctedPositionY;correctedSpeedY;correctedAccelerationY;" +
-                    "rawPositionY;rawSpeedY;rawAccelerationY;" +
-                    "truePositionZ;trueSpeedZ;trueAccelerationZ;" +
-                    "predictedPositionZ;predictedSpeedZ;predictedAccelerationZ;" +
-                    "correctedPositionZ;correctedSpeedZ;correctedAccelerationZ;" +
-                    "rawPositionZ;rawSpeedZ;rawAccelerationZ;");
-        }
-
         // assume each sample happens every second
         for (var i = 0; i < N_SAMPLES; i++) {
-            trueSpeedX += accelerationX;
-            trueSpeedY += accelerationY;
-            trueSpeedZ += accelerationZ;
-            truePositionX += trueSpeedX;
-            truePositionY += trueSpeedY;
-            truePositionZ += trueSpeedZ;
 
             sampleNoiseX = measureNoiseStd * rand.nextGaussian();
             sampleNoiseY = measureNoiseStd * rand.nextGaussian();
@@ -555,12 +534,6 @@ class KalmanFilterTest {
             rawAccelerationX = accelerationX + sampleNoiseX;
             rawAccelerationY = accelerationY + sampleNoiseY;
             rawAccelerationZ = accelerationZ + sampleNoiseZ;
-            rawSpeedX += rawAccelerationX;
-            rawSpeedY += rawAccelerationY;
-            rawSpeedZ += rawAccelerationZ;
-            rawPositionX += rawSpeedX;
-            rawPositionY += rawSpeedY;
-            rawPositionZ += rawSpeedZ;
 
             predictedState = kalman.predict();
             assertNotNull(predictedState);
@@ -579,23 +552,6 @@ class KalmanFilterTest {
                 correctedAccelerationY = correctedState.getElementAtIndex(5);
                 correctedAccelerationZ = correctedState.getElementAtIndex(8);
 
-                if (WRITE_TO_CONSOLE) {
-                    System.out.println(i + ";" + truePositionX + ";" + trueSpeedX + ";" + accelerationX + ";"
-                            + correctedAccelerationX + ";" + rawPositionX + ";" + rawSpeedX + ";"
-                            + rawAccelerationX + ";" + truePositionY + ";" + trueSpeedY + ";" + accelerationY + ";"
-                            + correctedAccelerationY + ";" + rawPositionY + ";" + rawSpeedY + ";"
-                            + rawAccelerationY + ";" + truePositionZ + ";" + trueSpeedZ + ";" + accelerationZ + ";"
-                            + correctedAccelerationZ + ";" + rawPositionZ + ";" + rawSpeedZ + ";" + rawAccelerationZ);
-                }
-
-            } else {
-                if (WRITE_TO_CONSOLE) {
-                    System.out.println(i + ";" + truePositionX + ";" + trueSpeedX + ";" + accelerationX + ";" + ";;;"
-                            + rawPositionX + ";" + rawSpeedX + ";" + rawAccelerationX + ";" + truePositionY + ";"
-                            + trueSpeedY + ";" + accelerationY + ";" + ";;;" + rawPositionY + ";" + rawSpeedY + ";"
-                            + rawAccelerationY + ";" + truePositionZ + ";" + trueSpeedZ + ";" + accelerationZ + ";"
-                            + ";;;" + rawPositionZ + ";" + rawSpeedZ + ";" + rawAccelerationZ);
-                }
             }
         }
 
@@ -605,8 +561,16 @@ class KalmanFilterTest {
         assertEquals(accelerationZ, correctedAccelerationZ, measureNoiseVariance);
     }
 
+    /**
+     * Runs the filter over real accelerometer data without motion and writes the results to a CSV file.
+     *
+     * @throws IOException if the acceleration data cannot be loaded.
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testPredictAndCorrectRealDataNoMotion() throws IOException, SignalProcessingException, WrongSizeException {
+    void predictAndCorrect_whenRealDataNoMotion_writesCsvFile()
+            throws IOException, SignalProcessingException, WrongSizeException {
 
         var f = new File(ACCELERATION_NO_MOTION);
         final var data = AccelerationFileLoader.load(f);
@@ -789,8 +753,16 @@ class KalmanFilterTest {
         assertTrue(f.exists());
     }
 
+    /**
+     * Runs the filter over real accelerometer data with motion and writes the results to a CSV file.
+     *
+     * @throws IOException if the acceleration data cannot be loaded.
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testPredictAndCorrectRealDataMotion() throws IOException, SignalProcessingException, WrongSizeException {
+    void predictAndCorrect_whenRealDataMotion_writesCsvFile()
+            throws IOException, SignalProcessingException, WrongSizeException {
 
         var f = new File(ACCELERATION_NO_MOTION);
         final var dataNoMotion = AccelerationFileLoader.load(f);
@@ -976,8 +948,16 @@ class KalmanFilterTest {
         assertTrue(f.exists());
     }
 
+    /**
+     * Runs the filter over fast sampled real accelerometer data without motion and writes the results to a CSV file.
+     *
+     * @throws IOException if the acceleration data cannot be loaded.
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testPredictAndCorrectRealDataNoMotionFast() throws IOException, SignalProcessingException, WrongSizeException {
+    void predictAndCorrect_whenRealDataNoMotionFast_writesCsvFile()
+            throws IOException, SignalProcessingException, WrongSizeException {
 
         var f = new File(ACCELERATION_NO_MOTION_FAST);
         final var data = AccelerationFileLoader.load(f);
@@ -1160,8 +1140,16 @@ class KalmanFilterTest {
         assertTrue(f.exists());
     }
 
+    /**
+     * Runs the filter over fast sampled real accelerometer data with motion and writes the results to a CSV file.
+     *
+     * @throws IOException if the acceleration data cannot be loaded.
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
     @Test
-    void testPredictAndCorrectRealDataMotionFast() throws IOException, SignalProcessingException, WrongSizeException {
+    void predictAndCorrect_whenRealDataMotionFast_writesCsvFile()
+            throws IOException, SignalProcessingException, WrongSizeException {
 
         var f = new File(ACCELERATION_NO_MOTION_FAST);
         final var dataNoMotion = AccelerationFileLoader.load(f);
@@ -1347,269 +1335,721 @@ class KalmanFilterTest {
         assertTrue(f.exists());
     }
 
+    /**
+     * Checks the default State pre size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
     @Test
-    void testGetSetStatePre() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void getStatePre_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
-        // check default value
         final var statePre = filter.getStatePre();
 
         assertEquals(6, statePre.getRows());
         assertEquals(1, statePre.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the State pre can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setStatePre_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var statePre2 = new Matrix(6, 1);
         filter.setStatePre(statePre2);
 
-        // check correctness
         assertSame(statePre2, filter.getStatePre());
-
-        // Force IllegalArgumentException
-        final var wrongStatePre = new Matrix(5, 1);
-        assertThrows(IllegalArgumentException.class, () -> filter.setStatePre(wrongStatePre));
-
-        final var wrongStatePre2 = new Matrix(6, 2);
-        assertThrows(IllegalArgumentException.class, () -> filter.setStatePre(wrongStatePre2));
     }
 
+    /**
+     * Checks that a State pre with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetStatePost() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void setStatePre_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
-        // check default value
+        final var wrongStatePre = new Matrix(5, 1);
+        assertThrows(IllegalArgumentException.class, () -> filter.setStatePre(wrongStatePre));
+    }
+
+    /**
+     * Checks that a State pre with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setStatePre_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongStatePre = new Matrix(6, 2);
+        assertThrows(IllegalArgumentException.class, () -> filter.setStatePre(wrongStatePre));
+    }
+
+    /**
+     * Checks the default State post size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getStatePost_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var statePost = filter.getStatePost();
 
         assertEquals(6, statePost.getRows());
         assertEquals(1, statePost.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the State post can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setStatePost_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var statePost2 = new Matrix(6, 1);
         filter.setStatePost(statePost2);
 
-        // check correctness
         assertSame(statePost2, filter.getStatePost());
-
-        // Force IllegalArgumentException
-        final var wrongStatePost = new Matrix(5, 1);
-        assertThrows(IllegalArgumentException.class, () -> filter.setStatePost(wrongStatePost));
-
-        final var wrongStatePost2 = new Matrix(6, 2);
-        assertThrows(IllegalArgumentException.class, () -> filter.setStatePost(wrongStatePost2));
     }
 
+    /**
+     * Checks that a State post with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetTransitionMatrix() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void setStatePost_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
-        // check default value
+        final var wrongStatePost = new Matrix(5, 1);
+        assertThrows(IllegalArgumentException.class, () -> filter.setStatePost(wrongStatePost));
+    }
+
+    /**
+     * Checks that a State post with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setStatePost_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongStatePost = new Matrix(6, 2);
+        assertThrows(IllegalArgumentException.class, () -> filter.setStatePost(wrongStatePost));
+    }
+
+    /**
+     * Checks the default Transition matrix size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getTransitionMatrix_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var transitionMatrix = filter.getTransitionMatrix();
 
         assertEquals(6, transitionMatrix.getRows());
         assertEquals(6, transitionMatrix.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the Transition matrix can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setTransitionMatrix_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var transitionMatrix2 = new Matrix(6, 6);
         filter.setTransitionMatrix(transitionMatrix2);
 
-        // check correctness
         assertSame(transitionMatrix2, filter.getTransitionMatrix());
-
-        // Force IllegalArgumentException
-        final var wrongTransitionMatrix = new Matrix(5, 6);
-        assertThrows(IllegalArgumentException.class, () -> filter.setTransitionMatrix(wrongTransitionMatrix));
-
-        final var wrongTransitionMatrix2 = new Matrix(6, 5);
-        assertThrows(IllegalArgumentException.class, () -> filter.setTransitionMatrix(wrongTransitionMatrix2));
     }
 
+    /**
+     * Checks that a Transition matrix with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetControlMatrix() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9, 1);
+    void setTransitionMatrix_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
-        // check default value
+        final var wrongTransitionMatrix = new Matrix(5, 6);
+        assertThrows(IllegalArgumentException.class, () -> filter.setTransitionMatrix(wrongTransitionMatrix));
+    }
+
+    /**
+     * Checks that a Transition matrix with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setTransitionMatrix_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongTransitionMatrix = new Matrix(6, 5);
+        assertThrows(IllegalArgumentException.class, () -> filter.setTransitionMatrix(wrongTransitionMatrix));
+    }
+
+    /**
+     * Checks the default Control matrix size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getControlMatrix_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, CONTROL_PARAMETERS);
+
         final var controlMatrix = filter.getControlMatrix();
 
         assertEquals(6, controlMatrix.getRows());
         assertEquals(1, controlMatrix.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the Control matrix can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setControlMatrix_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, CONTROL_PARAMETERS);
+
         final var controlMatrix2 = new Matrix(6, 1);
         filter.setControlMatrix(controlMatrix2);
 
-        // check correctness
         assertSame(controlMatrix2, filter.getControlMatrix());
-
-        // Force IllegalArgumentException
-        final var wrongControlMatrix = new Matrix(5, 1);
-        assertThrows(IllegalArgumentException.class, () -> filter.setControlMatrix(wrongControlMatrix));
-
-        final var wrongControlMatrix2 = new Matrix(6, 2);
-        assertThrows(IllegalArgumentException.class, () -> filter.setControlMatrix(wrongControlMatrix2));
     }
 
+    /**
+     * Checks that a Control matrix with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetMeasurementMatrix() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void setControlMatrix_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, CONTROL_PARAMETERS);
 
-        // check default value
+        final var wrongControlMatrix = new Matrix(5, 1);
+        assertThrows(IllegalArgumentException.class, () -> filter.setControlMatrix(wrongControlMatrix));
+    }
+
+    /**
+     * Checks that a Control matrix with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setControlMatrix_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, CONTROL_PARAMETERS);
+
+        final var wrongControlMatrix = new Matrix(6, 2);
+        assertThrows(IllegalArgumentException.class, () -> filter.setControlMatrix(wrongControlMatrix));
+    }
+
+    /**
+     * Checks the default Measurement matrix size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getMeasurementMatrix_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var measurementMatrix = filter.getMeasurementMatrix();
 
         assertEquals(9, measurementMatrix.getRows());
         assertEquals(6, measurementMatrix.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the Measurement matrix can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setMeasurementMatrix_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var measurementMatrix2 = new Matrix(9, 6);
         filter.setMeasurementMatrix(measurementMatrix2);
 
-        // check correctness
         assertSame(measurementMatrix2, filter.getMeasurementMatrix());
-
-        // Force IllegalArgumentException
-        final var wrongMeasurementMatrix = new Matrix(8, 6);
-        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementMatrix(wrongMeasurementMatrix));
-
-        final var wrongMeasurementMatrix2 = new Matrix(9, 5);
-        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementMatrix(wrongMeasurementMatrix2));
     }
 
+    /**
+     * Checks that a Measurement matrix with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetProcessNoiseCov() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void setMeasurementMatrix_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
-        // check default value
+        final var wrongMeasurementMatrix = new Matrix(8, 6);
+        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementMatrix(wrongMeasurementMatrix));
+    }
+
+    /**
+     * Checks that a Measurement matrix with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setMeasurementMatrix_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongMeasurementMatrix = new Matrix(9, 5);
+        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementMatrix(wrongMeasurementMatrix));
+    }
+
+    /**
+     * Checks the default Process noise cov size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getProcessNoiseCov_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var processNoiseCov = filter.getProcessNoiseCov();
 
         assertEquals(6, processNoiseCov.getRows());
         assertEquals(6, processNoiseCov.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the Process noise cov can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setProcessNoiseCov_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var processNoiseCov2 = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
         filter.setProcessNoiseCov(processNoiseCov2);
 
-        // check correctness
         assertSame(processNoiseCov2, filter.getProcessNoiseCov());
-
-        // Force IllegalArgumentException
-        final var wrongProcessNoiseCov = new Matrix(5, 6);
-        assertThrows(IllegalArgumentException.class, () -> filter.setProcessNoiseCov(wrongProcessNoiseCov));
-
-        final var wrongProcessNoiseCov2 = new Matrix(6, 5);
-        assertThrows(IllegalArgumentException.class, () -> filter.setProcessNoiseCov(wrongProcessNoiseCov2));
-
-        final var wrongProcessNoiseCov3 = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
-        wrongProcessNoiseCov3.setElementAt(0, 1, 1.0);
-        assertThrows(IllegalArgumentException.class, () -> filter.setProcessNoiseCov(wrongProcessNoiseCov3));
     }
 
+    /**
+     * Checks that a Process noise cov with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetMeasurementNoiseCov() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void setProcessNoiseCov_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
-        // check default value
+        final var wrongProcessNoiseCov = new Matrix(5, 6);
+        assertThrows(IllegalArgumentException.class, () -> filter.setProcessNoiseCov(wrongProcessNoiseCov));
+    }
+
+    /**
+     * Checks that a Process noise cov with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setProcessNoiseCov_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongProcessNoiseCov = new Matrix(6, 5);
+        assertThrows(IllegalArgumentException.class, () -> filter.setProcessNoiseCov(wrongProcessNoiseCov));
+    }
+
+    /**
+     * Checks that a Process noise cov with a non symmetric matrix is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setProcessNoiseCov_whenNotSymmetric_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongProcessNoiseCov = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
+        wrongProcessNoiseCov.setElementAt(0, 1, 1.0);
+        assertThrows(IllegalArgumentException.class, () -> filter.setProcessNoiseCov(wrongProcessNoiseCov));
+    }
+
+    /**
+     * Checks the default Measurement noise cov size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getMeasurementNoiseCov_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var measurementNoiseCov = filter.getMeasurementNoiseCov();
 
         assertEquals(9, measurementNoiseCov.getRows());
         assertEquals(9, measurementNoiseCov.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the Measurement noise cov can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setMeasurementNoiseCov_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var measurementNoiseCov2 = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6, 7, 8, 9});
         filter.setMeasurementNoiseCov(measurementNoiseCov2);
 
-        // check correctness
         assertSame(measurementNoiseCov2, filter.getMeasurementNoiseCov());
-
-        // Force IllegalArgumentException
-        final var wrongMeasurementNoiseCov = new Matrix(8, 9);
-        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementNoiseCov(wrongMeasurementNoiseCov));
-
-        final var wrongMeasurementNoiseCov2 = new Matrix(9, 8);
-        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementNoiseCov(wrongMeasurementNoiseCov2));
-
-        final var wrongMeasurementNoiseCov3 = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6, 7, 8, 9});
-        wrongMeasurementNoiseCov3.setElementAt(0, 1, 1.0);
-        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementNoiseCov(wrongMeasurementNoiseCov3));
     }
 
+    /**
+     * Checks that a Measurement noise cov with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetErrorCovPre() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void setMeasurementNoiseCov_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongMeasurementNoiseCov = new Matrix(8, 9);
+        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementNoiseCov(wrongMeasurementNoiseCov));
+    }
+
+    /**
+     * Checks that a Measurement noise cov with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setMeasurementNoiseCov_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongMeasurementNoiseCov = new Matrix(9, 8);
+        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementNoiseCov(wrongMeasurementNoiseCov));
+    }
+
+    /**
+     * Checks that a Measurement noise cov with a non symmetric matrix is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setMeasurementNoiseCov_whenNotSymmetric_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongMeasurementNoiseCov = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6, 7, 8, 9});
+        wrongMeasurementNoiseCov.setElementAt(0, 1, 1.0);
+        assertThrows(IllegalArgumentException.class, () -> filter.setMeasurementNoiseCov(wrongMeasurementNoiseCov));
+    }
+
+    /**
+     * Checks the default Error cov pre size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getErrorCovPre_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
         final var errorCovPre = filter.getErrorCovPre();
 
         assertEquals(6, errorCovPre.getRows());
         assertEquals(6, errorCovPre.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the Error cov pre can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setErrorCovPre_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var errorCovPre2 = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
         filter.setErrorCovPre(errorCovPre2);
 
-        // check correctness
         assertSame(errorCovPre2, filter.getErrorCovPre());
-
-        // Force IllegalArgumentException
-        final var wrongErrorCovPre = new Matrix(5, 6);
-        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPre(wrongErrorCovPre));
-
-        final var wrongErrorCovPre2 = new Matrix(6, 5);
-        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPre(wrongErrorCovPre2));
-
-        final var wrongErrorCovPre3 = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
-        wrongErrorCovPre3.setElementAt(0, 1, 1.0);
-        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPre(wrongErrorCovPre3));
     }
 
+    /**
+     * Checks that a Error cov pre with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetGain() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void setErrorCovPre_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongErrorCovPre = new Matrix(5, 6);
+        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPre(wrongErrorCovPre));
+    }
+
+    /**
+     * Checks that a Error cov pre with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setErrorCovPre_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongErrorCovPre = new Matrix(6, 5);
+        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPre(wrongErrorCovPre));
+    }
+
+    /**
+     * Checks that a Error cov pre with a non symmetric matrix is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setErrorCovPre_whenNotSymmetric_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongErrorCovPre = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
+        wrongErrorCovPre.setElementAt(0, 1, 1.0);
+        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPre(wrongErrorCovPre));
+    }
+
+    /**
+     * Checks the default Gain size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getGain_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
         final var gain = filter.getGain();
 
         assertEquals(6, gain.getRows());
         assertEquals(9, gain.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the Gain can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setGain_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var gain2 = new Matrix(6, 9);
         filter.setGain(gain2);
 
-        // check correctness
         assertSame(gain2, filter.getGain());
-
-        // Force IllegalArgumentException
-        final var wrongGain = new Matrix(5, 9);
-        assertThrows(IllegalArgumentException.class, () -> filter.setGain(wrongGain));
-
-        final var wrongGain2 = new Matrix(6, 8);
-        assertThrows(IllegalArgumentException.class, () -> filter.setGain(wrongGain2));
     }
 
+    /**
+     * Checks that a Gain with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
     @Test
-    void testGetSetErrorCovPost() throws SignalProcessingException, WrongSizeException {
-        final var filter = new KalmanFilter(6, 9);
+    void setGain_whenWrongRows_throwsIllegalArgumentException() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongGain = new Matrix(5, 9);
+        assertThrows(IllegalArgumentException.class, () -> filter.setGain(wrongGain));
+    }
+
+    /**
+     * Checks that a Gain with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setGain_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongGain = new Matrix(6, 8);
+        assertThrows(IllegalArgumentException.class, () -> filter.setGain(wrongGain));
+    }
+
+    /**
+     * Checks the default Error cov post size.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getErrorCovPost_whenDefault_returnsMatrixWithExpectedSize() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
 
         final var errorCovPost = filter.getErrorCovPost();
 
         assertEquals(6, errorCovPost.getRows());
         assertEquals(6, errorCovPost.getColumns());
+    }
 
-        // set new value
+    /**
+     * Checks that the Error cov post can be set.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setErrorCovPost_whenValidValue_updatesValue() throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
         final var errorCovPost2 = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
         filter.setErrorCovPost(errorCovPost2);
 
-        // check correctness
         assertSame(errorCovPost2, filter.getErrorCovPost());
-
-        // Force IllegalArgumentException
-        final var wrongErrorCovPost = new Matrix(5, 6);
-        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPost(wrongErrorCovPost));
-
-        final var wrongErrorCovPost2 = new Matrix(6, 5);
-        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPost(wrongErrorCovPost2));
-
-        final var wrongErrorCovPost3 = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
-        wrongErrorCovPost3.setElementAt(0, 1, 1.0);
-        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPost(wrongErrorCovPost3));
     }
 
+    /**
+     * Checks that a Error cov post with wrong number of rows is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setErrorCovPost_whenWrongRows_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongErrorCovPost = new Matrix(5, 6);
+        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPost(wrongErrorCovPost));
+    }
+
+    /**
+     * Checks that a Error cov post with wrong number of columns is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setErrorCovPost_whenWrongColumns_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongErrorCovPost = new Matrix(6, 5);
+        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPost(wrongErrorCovPost));
+    }
+
+    /**
+     * Checks that a Error cov post with a non symmetric matrix is rejected.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix cannot be created.
+     */
+    @Test
+    void setErrorCovPost_whenNotSymmetric_throwsIllegalArgumentException()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        final var wrongErrorCovPost = Matrix.diagonal(new double[]{1, 2, 3, 4, 5, 6});
+        wrongErrorCovPost.setElementAt(0, 1, 1.0);
+        assertThrows(IllegalArgumentException.class, () -> filter.setErrorCovPost(wrongErrorCovPost));
+    }
+
+    /**
+     * Asserts the sizes of the matrices that do not depend on the control parameters.
+     *
+     * @param filter filter to be checked.
+     */
+    private static void assertCommonMatrixSizes(final KalmanFilter filter) {
+        assertEquals(DYNAMIC_PARAMETERS, filter.getStatePre().getRows());
+        assertEquals(1, filter.getStatePre().getColumns());
+
+        assertEquals(DYNAMIC_PARAMETERS, filter.getStatePost().getRows());
+        assertEquals(1, filter.getStatePost().getColumns());
+
+        assertEquals(DYNAMIC_PARAMETERS, filter.getTransitionMatrix().getRows());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getTransitionMatrix().getColumns());
+
+        assertEquals(DYNAMIC_PARAMETERS, filter.getProcessNoiseCov().getRows());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getProcessNoiseCov().getColumns());
+
+        assertEquals(MEASURE_PARAMETERS, filter.getMeasurementMatrix().getRows());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getMeasurementMatrix().getColumns());
+
+        assertEquals(MEASURE_PARAMETERS, filter.getMeasurementNoiseCov().getRows());
+        assertEquals(MEASURE_PARAMETERS, filter.getMeasurementNoiseCov().getColumns());
+
+        assertEquals(DYNAMIC_PARAMETERS, filter.getErrorCovPre().getRows());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getErrorCovPre().getColumns());
+
+        assertEquals(DYNAMIC_PARAMETERS, filter.getErrorCovPost().getRows());
+        assertEquals(DYNAMIC_PARAMETERS, filter.getErrorCovPost().getColumns());
+
+        assertEquals(DYNAMIC_PARAMETERS, filter.getGain().getRows());
+        assertEquals(MEASURE_PARAMETERS, filter.getGain().getColumns());
+    }
+
+    /**
+     * Updates the process noise covariance matrix for the given time interval.
+     *
+     * @param processNoiseVariance process noise variance.
+     * @param deltaTime            time interval between samples expressed in seconds.
+     * @param block                3x3 block matrix used as work space.
+     * @param result               matrix where the process noise covariance is stored.
+     */
     private static void updateProcessNoiseCov(
             final double processNoiseVariance, final double deltaTime, final Matrix block, final Matrix result) {
 
@@ -1644,6 +2084,12 @@ class KalmanFilterTest {
         }
     }
 
+    /**
+     * Updates the transition matrix for the given time interval.
+     *
+     * @param deltaTime time interval between samples expressed in seconds.
+     * @param result    matrix where the transition matrix is stored.
+     */
     private static void updateTransitionMatrix(final double deltaTime, final Matrix result) {
         //transitions for position, speed and acceleration
         //[1,   deltaTime,    deltaTime^2/2,    0,  0,          0,              0,  0,          0]
@@ -1748,6 +2194,13 @@ class KalmanFilterTest {
         result.setElementAtIndex(80, 1.0, true);
     }
 
+    /**
+     * Estimates the measurement noise covariance from accelerometer samples.
+     *
+     * @param data accelerometer samples.
+     * @return estimated measurement noise covariance.
+     * @throws SignalProcessingException if the estimation fails.
+     */
     private static Matrix noiseCovarianceMatrix(final Data data) throws SignalProcessingException {
 
         final var estimator = new MeasurementNoiseCovarianceEstimator(3);

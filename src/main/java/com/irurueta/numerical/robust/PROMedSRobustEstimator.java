@@ -344,15 +344,6 @@ public class PROMedSRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
     }
 
     /**
-     * Returns data related to inliers found for best result.
-     *
-     * @return data related to inliers found for best result.
-     */
-    protected PROMedSInliersData getBestInliersData() {
-        return bestInliersData;
-    }
-
-    /**
      * Indicates if estimator is ready to start the estimation process.
      *
      * @return true if ready, false otherwise.
@@ -385,7 +376,7 @@ public class PROMedSRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
         }
 
         try {
-            var listener = (PROMedSRobustEstimatorListener<T>) this.listener;
+            final var listener = (PROMedSRobustEstimatorListener<T>) this.listener;
             final var confidence = getConfidence();
             final var maxIterations = getMaxIterations();
             final var maxOutliersProportion = getMaxOutliersProportion();
@@ -608,6 +599,15 @@ public class PROMedSRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
     }
 
     /**
+     * Returns data related to inliers found for best result.
+     *
+     * @return data related to inliers found for best result.
+     */
+    protected PROMedSInliersData getBestInliersData() {
+        return bestInliersData;
+    }
+
+    /**
      * Computes inliers data for current iteration.
      *
      * @param <T>                 type of result to be estimated.
@@ -783,6 +783,17 @@ public class PROMedSRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
         }
 
         /**
+         * Returns estimated threshold to determine whether samples are inliers
+         * or not.
+         *
+         * @return estimated threshold to determine whether samples are inliers
+         * or not.
+         */
+        public double getEstimatedThreshold() {
+            return estimatedThreshold;
+        }
+
+        /**
          * Creates a copy of inlier data.
          *
          * @return copy of inlier data.
@@ -852,17 +863,6 @@ public class PROMedSRobustEstimator<T> extends ProgressiveRobustEstimator<T> {
          */
         boolean isLMedSInlierModelEnabled() {
             return lmedsInlierModelEnabled;
-        }
-
-        /**
-         * Returns estimated threshold to determine whether samples are inliers
-         * or not.
-         *
-         * @return estimated threshold to determine whether samples are inliers
-         * or not.
-         */
-        public double getEstimatedThreshold() {
-            return estimatedThreshold;
         }
 
         /**

@@ -195,7 +195,7 @@ public class RANSACPolynomialRobustEstimator extends PolynomialRobustEstimator {
     public Polynomial estimate() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanEstimate();
 
-        final RANSACRobustEstimator<Polynomial> innerEstimator = new RANSACRobustEstimator<>(
+        final var innerEstimator = new RANSACRobustEstimator<Polynomial>(
                 new InnerPolynomialListener(this, threshold, null));
 
         try {

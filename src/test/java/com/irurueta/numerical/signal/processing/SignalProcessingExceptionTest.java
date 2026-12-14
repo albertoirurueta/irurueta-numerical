@@ -19,21 +19,40 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * Tests for {@link SignalProcessingException}.
+ */
 class SignalProcessingExceptionTest {
 
+    /**
+     * Checks the empty constructor.
+     */
     @Test
-    void testConstructor() {
-        var ex = new SignalProcessingException();
-        assertNotNull(ex);
+    void constructor_whenEmpty_createsInstance() {
+        assertNotNull(new SignalProcessingException());
+    }
 
-        ex = new SignalProcessingException("message");
-        assertNotNull(ex);
+    /**
+     * Checks the constructor with a message.
+     */
+    @Test
+    void constructor_whenMessage_createsInstance() {
+        assertNotNull(new SignalProcessingException("message"));
+    }
 
-        ex = new SignalProcessingException(new Exception());
-        assertNotNull(ex);
+    /**
+     * Checks the constructor with a cause.
+     */
+    @Test
+    void constructor_whenCause_createsInstance() {
+        assertNotNull(new SignalProcessingException(new Exception()));
+    }
 
-        ex = new SignalProcessingException("message",
-                new Exception());
-        assertNotNull(ex);
+    /**
+     * Checks the constructor with a message and a cause.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsInstance() {
+        assertNotNull(new SignalProcessingException("message", new Exception()));
     }
 }

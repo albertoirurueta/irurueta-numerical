@@ -25,7 +25,6 @@ import com.irurueta.numerical.NotAvailableException;
  * This class is not meant to be used directly.
  */
 abstract class RealPolynomialRootsEstimator extends PolynomialRootsEstimator {
-
     /**
      * Array containing real parameters of the polynomial.
      */
@@ -105,6 +104,23 @@ abstract class RealPolynomialRootsEstimator extends PolynomialRootsEstimator {
     }
 
     /**
+     * Internal method to set array of polynomial parameters.
+     * Note: This class only supports real polynomial parameters
+     * This method does not check if this instance is locked.
+     *
+     * @param polyParams Array containing polynomial parameters.
+     * @throws IllegalArgumentException Raised if the length of the provided
+     *                                  array is not valid.
+     */
+    final void internalSetPolynomialParameters(final double[] polyParams) {
+        if (!isValidPolynomial(polyParams)) {
+            throw new IllegalArgumentException();
+        }
+
+        realPolyParams = polyParams;
+    }
+
+    /**
      * Indicates whether provided array contains the parameters of a polynomial
      * of the degree supported by this estimator.
      *
@@ -121,22 +137,5 @@ abstract class RealPolynomialRootsEstimator extends PolynomialRootsEstimator {
      */
     final double[] getRealPolyParams() {
         return realPolyParams;
-    }
-
-    /**
-     * Internal method to set array of polynomial parameters.
-     * Note: This class only supports real polynomial parameters
-     * This method does not check if this instance is locked.
-     *
-     * @param polyParams Array containing polynomial parameters.
-     * @throws IllegalArgumentException Raised if the length of the provided
-     *                                  array is not valid.
-     */
-    final void internalSetPolynomialParameters(final double[] polyParams) {
-        if (!isValidPolynomial(polyParams)) {
-            throw new IllegalArgumentException();
-        }
-
-        realPolyParams = polyParams;
     }
 }

@@ -21,10 +21,19 @@ import com.irurueta.statistics.Gamma;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link RombergExponentialMidPointQuadratureIntegrator}.
+ */
 class RombergExponentialMidPointQuadratureIntegratorTest {
 
+    /**
+     * Absolute error improper 3.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_3 = 1e-4;
 
+    /**
+     * Checks that integrate returns expected result when improper integral from zero to infinity3.
+     */
     @Test
     void integrate_whenImproperIntegralFromZeroToInfinity3_returnsExpectedResult() throws IntegrationException {
         final var expected = 0.5 * Math.exp(Gamma.gammln(5.0 / 14.0));
@@ -37,14 +46,20 @@ class RombergExponentialMidPointQuadratureIntegratorTest {
         assertEquals(expected, result, ABSOLUTE_ERROR_IMPROPER_3);
     }
 
+    /**
+     * Checks that get integrator type returns expected value when default.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() {
+    void getIntegratorType_whenDefault_returnsExpectedValue() {
         final var integrator = new RombergExponentialMidPointQuadratureIntegrator(0.0, null);
         assertEquals(IntegratorType.ROMBERG, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that get quadrature type returns expected value when default.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() {
+    void getQuadratureType_whenDefault_returnsExpectedValue() {
         final var integrator = new RombergExponentialMidPointQuadratureIntegrator(0.0, null);
         assertEquals(QuadratureType.EXPONENTIAL_MID_POINT, integrator.getQuadratureType());
     }

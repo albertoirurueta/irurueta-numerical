@@ -19,21 +19,40 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * Unit tests for {@link RootEstimationException}.
+ */
 class RootEstimationExceptionTest {
 
+    /**
+     * Checks the default constructor.
+     */
     @Test
-    void testConstructor() {
-        var ex = new RootEstimationException();
-        assertNotNull(ex);
+    void constructor_whenNoArguments_createsInstance() {
+        assertNotNull(new RootEstimationException());
+    }
 
-        ex = new RootEstimationException("message");
-        assertNotNull(ex);
+    /**
+     * Checks the constructor with a message.
+     */
+    @Test
+    void constructor_whenMessage_createsInstance() {
+        assertNotNull(new RootEstimationException("message"));
+    }
 
-        ex = new RootEstimationException(new Exception());
-        assertNotNull(ex);
+    /**
+     * Checks the constructor with a cause.
+     */
+    @Test
+    void constructor_whenCause_createsInstance() {
+        assertNotNull(new RootEstimationException(new Exception()));
+    }
 
-        ex = new RootEstimationException("message",
-                new Exception());
-        assertNotNull(ex);
+    /**
+     * Checks the constructor with a message and a cause.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsInstance() {
+        assertNotNull(new RootEstimationException("message", new Exception()));
     }
 }

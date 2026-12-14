@@ -25,24 +25,36 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link FirstDegreePolynomialRootsEstimator}.
+ */
 class FirstDegreePolynomialRootsEstimatorTest {
 
+    /**
+     * Minimum value of the evaluation points used in tests.
+     */
     private static final double MIN_EVAL_POINT = 0.0;
+    /**
+     * Maximum value of the evaluation points used in tests.
+     */
     private static final double MAX_EVAL_POINT = 1.0;
 
+    /**
+     * Tolerance used when comparing estimated roots with expected values.
+     */
     private static final double TOLERANCE = 3e-8;
 
+    /**
+     * Number of times that randomized tests are repeated to avoid random failures.
+     */
     private static final int TIMES = 100;
 
+    /**
+     * Checks the default constructor.
+     */
     @Test
-    void testConstructor() throws NotAvailableException, NotReadyException {
-
-        final var polyParams = new double[2];
-        // to ensure it's second degree
-        polyParams[1] = 1.0;
-
-        // test 1st constructor
-        var estimator = new FirstDegreePolynomialRootsEstimator();
+    void constructor_whenNoArguments_setsDefaultValues() {
+        final var estimator = new FirstDegreePolynomialRootsEstimator();
         assertNotNull(estimator);
 
         assertFalse(estimator.arePolynomialParametersAvailable());
@@ -53,9 +65,18 @@ class FirstDegreePolynomialRootsEstimatorTest {
         assertFalse(estimator.isReady());
         assertThrows(NotReadyException.class, estimator::isFirstDegree);
         assertTrue(estimator.isRealSolution());
+    }
 
-        // test 2nd constructor
-        estimator = new FirstDegreePolynomialRootsEstimator(polyParams);
+    /**
+     * Checks the constructor with valid polynomial parameters.
+     */
+    @Test
+    void constructor_whenValidParameters_setsPolynomialParameters() throws NotAvailableException, NotReadyException {
+        final var polyParams = new double[2];
+        // to ensure it's of the expected degree
+        polyParams[1] = 1.0;
+
+        final var estimator = new FirstDegreePolynomialRootsEstimator(polyParams);
         assertNotNull(estimator);
 
         assertTrue(estimator.arePolynomialParametersAvailable());
@@ -67,53 +88,85 @@ class FirstDegreePolynomialRootsEstimatorTest {
         assertTrue(estimator.isReady());
         assertTrue(estimator.isFirstDegree());
         assertTrue(estimator.isReady());
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that the constructor fails when the polynomial parameters have the wrong length.
+     */
+    @Test
+    void constructor_whenInvalidParameters_throwsIllegalArgumentException() {
         final var badPolyParams = new double[1];
+
         assertThrows(IllegalArgumentException.class, () -> new FirstDegreePolynomialRootsEstimator(badPolyParams));
     }
 
+    /**
+     * Checks the default polynomial parameters.
+     */
     @Test
-    void testGetSetPolynomialParameters() throws LockedException, NotAvailableException {
+    void getPolynomialParameters_whenDefault_throwsNotAvailableException() {
+        final var estimator = new FirstDegreePolynomialRootsEstimator();
 
+        assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
+        assertThrows(NotAvailableException.class, estimator::getRealPolynomialParameters);
+        assertFalse(estimator.arePolynomialParametersAvailable());
+    }
+
+    /**
+     * Checks that valid polynomial parameters are stored.
+     */
+    @Test
+    void setPolynomialParameters_whenValidParameters_updatesParameters()
+            throws LockedException, NotAvailableException {
         final var polyParams = new double[2];
         polyParams[1] = 1.0;
         final var polyParams2 = new double[3];
         polyParams2[1] = 1.0;
         polyParams2[2] = 0.0;
-        final var badPolyParams = new double[1];
-        final var badPolyParams2 = new double[2];
-        badPolyParams2[1] = 0.0;
-
         final var estimator = new FirstDegreePolynomialRootsEstimator();
 
-        // check default values
-        assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
-        assertThrows(NotAvailableException.class, estimator::getRealPolynomialParameters);
-        assertFalse(estimator.arePolynomialParametersAvailable());
-
-        // set polynomial parameters
         estimator.setPolynomialParameters(polyParams);
-        // check correctness
-        assertEquals(polyParams, estimator.getRealPolynomialParameters());
+
+        assertEquals(estimator.getRealPolynomialParameters(), polyParams);
         assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
 
         estimator.setPolynomialParameters(polyParams2);
-        // check correctness
+
         assertEquals(estimator.getRealPolynomialParameters(), polyParams2);
         assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(badPolyParams));
-        assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(badPolyParams2));
-
-        // attempting to use complex parameters will also raise an
-        // IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(new Complex[3]));
     }
 
+    /**
+     * Checks that polynomial parameters of the wrong degree or length are rejected.
+     */
     @Test
-    void testEstimate() throws LockedException, NotReadyException, NotAvailableException {
+    void setPolynomialParameters_whenInvalidParameters_throwsIllegalArgumentException() {
+        final var badPolyParams = new double[1];
+        final var badPolyParams2 = new double[2];
+        badPolyParams2[1] = 0.0;
+        final var estimator = new FirstDegreePolynomialRootsEstimator();
+
+        assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(badPolyParams));
+        assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(badPolyParams2));
+    }
+
+    /**
+     * Checks that complex parameters are rejected.
+     */
+    @Test
+    void setPolynomialParameters_whenComplexParameters_throwsIllegalArgumentException() {
+        final var estimator = new FirstDegreePolynomialRootsEstimator();
+
+        // attempting to use complex parameters will also raise an IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(new Complex[2]));
+    }
+
+    /**
+     * Checks root estimation of random polynomials of several degrees.
+     */
+    @Test
+    void estimate_whenRandomPolynomials_estimatesRoots()
+            throws LockedException, NotReadyException, NotAvailableException {
 
         for (var t = 0; t < TIMES; t++) {
 
@@ -156,7 +209,13 @@ class FirstDegreePolynomialRootsEstimatorTest {
         }
     }
 
-    private static double vectorNorm(double[] v) {
+    /**
+     * Computes the Euclidean norm of a vector.
+     *
+     * @param v vector to compute the norm for.
+     * @return norm of the vector.
+     */
+    private static double vectorNorm(final double[] v) {
         var normValue = 0.0;
         for (final var value : v) {
             // square norm
@@ -166,6 +225,12 @@ class FirstDegreePolynomialRootsEstimatorTest {
         return Math.sqrt(normValue);
     }
 
+    /**
+     * Generates the parameters of a constant polynomial.
+     *
+     * @param param constant value of the polynomial.
+     * @return polynomial parameters.
+     */
     private static double[] generateConstantPolynomialParams(final double param) {
 
         final var out = new double[1];
@@ -173,6 +238,12 @@ class FirstDegreePolynomialRootsEstimatorTest {
         return out;
     }
 
+    /**
+     * Generates the normalized parameters of a first degree polynomial with the given root.
+     *
+     * @param root1 root of the polynomial.
+     * @return polynomial parameters.
+     */
     private static double[] generateFirstDegreePolynomialParams(final double root1) {
 
         final var out = new double[2];
