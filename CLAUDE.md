@@ -237,6 +237,7 @@ Current irurueta dependencies (keep in sync with `pom.xml` when one is added, re
 - `com.irurueta:irurueta-algebra` 1.7.0, compile: `Matrix`, `Complex`, `Utils`/`ArrayUtils`, decompositions
   (`LUDecomposer`, `SingularValueDecomposer`, ...) and linear solvers (`GaussJordanElimination`).
 - `com.irurueta:irurueta-statistics` 1.4.2, compile: distributions (`NormalDist`, `ChiSqDist`,
-  `MultivariateNormalDist`), `Gamma`, randomizers (`UniformRandomizer`, `GaussianRandomizer`, used by tests).
+  `MultivariateNormalDist`), `Gamma`, randomizers (`UniformRandomizer`, `GaussianRandomizer`; used by
+  `FastRandomSubsetSelector` and by tests).
 - `com.irurueta:irurueta-sorting` 1.4.2, compile: `Sorter` (sorting, median/selection).
 - Note: algebra and sorting depend transitively on the same `irurueta-statistics` 1.4.2.
