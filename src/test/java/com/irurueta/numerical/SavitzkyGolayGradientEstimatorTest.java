@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -56,6 +57,23 @@ class SavitzkyGolayGradientEstimatorTest {
     private static final double MAX_EVAL_POINT = 10.0;
 
     /**
+     * Seed of the random generator used by the random paraboloid test, so that it is reproducible.
+     */
+    private static final long SEED = 1_618_033_988L;
+
+    /**
+     * Smallest absolute value of each coordinate of the random evaluation point. With the default settings
+     * (relative step only, no minimum step) the step collapses for coordinates close to zero and precision is
+     * lost, as documented in {@link GradientEstimator}; small values are covered by the minimum-step tests.
+     */
+    private static final double MIN_ABS_EVAL_POINT = 0.01;
+
+    /**
+     * Allowed error of the estimated gradient, relative to the magnitude of the real gradient.
+     */
+    private static final double RELATIVE_GRADIENT_ERROR = 1e-3;
+
+    /**
      * Minimum random paraboloid offset.
      */
     private static final double MIN_OFFSET = -10.0;
@@ -79,11 +97,6 @@ class SavitzkyGolayGradientEstimatorTest {
      * Absolute error allowed when comparing estimated and real gradients.
      */
     private static final double ABSOLUTE_ERROR = 1e-2;
-
-    /**
-     * Looser absolute error.
-     */
-    private static final double LOOSE_ABSOLUTE_ERROR = 5 * ABSOLUTE_ERROR;
 
     /**
      * Number of random repetitions.
@@ -158,14 +171,14 @@ class SavitzkyGolayGradientEstimatorTest {
      */
     @Test
     void gradient_whenRandomParaboloid_matchesRealGradient() throws EvaluationException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
             final var ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
             final var minimum = new double[ndims];
             final var point = new double[ndims];
             randomizer.fill(minimum, MIN_EVAL_POINT, MAX_EVAL_POINT);
-            randomizer.fill(point, MIN_EVAL_POINT, MAX_EVAL_POINT);
+            fillAwayFromZero(randomizer, point);
             final var offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);
             final var width = new double[ndims];
             randomizer.fill(width, MIN_WIDTH, MAX_WIDTH);
@@ -184,8 +197,10 @@ class SavitzkyGolayGradientEstimatorTest {
             assertEquals(gradient2.length, ndims);
             assertEquals(gradient3.length, ndims);
             for (var i = 0; i < ndims; i++) {
-                assertEquals(gradient1[i], gradient3[i], LOOSE_ABSOLUTE_ERROR);
-                assertEquals(gradient2[i], gradient3[i], LOOSE_ABSOLUTE_ERROR);
+                // gradients reach 1e5, so the tolerance is relative to their magnitude
+                final var tolerance = RELATIVE_GRADIENT_ERROR * Math.max(1.0, Math.abs(gradient3[i]));
+                assertEquals(gradient3[i], gradient1[i], tolerance);
+                assertEquals(gradient3[i], gradient2[i], tolerance);
                 assertEquals(gradient1[i], gradient2[i], 0.0);
             }
         }
@@ -492,5 +507,19 @@ class SavitzkyGolayGradientEstimatorTest {
         };
         factory.apply(recorder).gradient(new double[]{x});
         return points;
+    }
+
+    /**
+     * Fills provided point with random coordinates whose absolute value lies between
+     * {@link #MIN_ABS_EVAL_POINT} and {@link #MAX_EVAL_POINT}, with a random sign.
+     *
+     * @param randomizer randomizer to use.
+     * @param point      point to be filled.
+     */
+    private static void fillAwayFromZero(final UniformRandomizer randomizer, final double[] point) {
+        for (var i = 0; i < point.length; i++) {
+            final var magnitude = randomizer.nextDouble(MIN_ABS_EVAL_POINT, MAX_EVAL_POINT);
+            point[i] = randomizer.nextBoolean() ? magnitude : -magnitude;
+        }
     }
 }
