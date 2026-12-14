@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProgressiveRobustEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.robust</a> &gt; <span class="el_source">ProgressiveRobustEstimator.java</span></div><h1>ProgressiveRobustEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2013 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.robust;
+
+import com.irurueta.numerical.LockedException;
+
+/**
+ * Base class of progressive robust estimators (PROSAC and PROMedS), which draw
+ * samples progressively from the best quality ones, and need to know the
+ * maximum proportion of outliers, eta0 and beta.
+ * This class is not meant to be used directly.
+ *
+ * @param &lt;T&gt; type of object to be estimated.
+ */
+abstract class ProgressiveRobustEstimator&lt;T&gt; extends ConfidenceRobustEstimator&lt;T&gt; {
+
+    /**
+     * Default maximum allowed outliers proportion in the input data. This is
+     * used do determine the number of required iterations.
+     */
+    static final double DEFAULT_MAX_OUTLIERS_PROPORTION = 0.8;
+
+    /**
+     * Minimum allowed value for maximum allowed outliers proportion in the
+     * input data.
+     */
+    static final double MIN_MAX_OUTLIERS_PROPORTION = 0.0;
+
+    /**
+     * Maximum allowed value for maximum allowed outliers proportion in the
+     * input data.
+     */
+    static final double MAX_MAX_OUTLIERS_PROPORTION = 1.0;
+
+    /**
+     * Defines the default value for the maximum probability that a solution
+     * with more than inliersNStar in U_nStar exist and was not found after k
+     * samples.
+     */
+    static final double DEFAULT_ETA0 = 0.05;
+
+    /**
+     * Minimum allowed value for eta0.
+     */
+    static final double MIN_ETA0 = 0.0;
+
+    /**
+     * Maximum allowed value for eta0.
+     */
+    static final double MAX_ETA0 = 1.0;
+
+    /**
+     * Defines the default value for beta, which is the probability that a
+     * match is declared inlier by mistake, i.e. the ratio of the &quot;inlier&quot;
+     * surface by the total surface. The inlier surface is a disc with radius
+     * 1.96s for homography/displacement computation, or a band with width
+     * 1.96*s*2 for epipolar geometry (s is the detection noise), and the total
+     * surface is the surface of the image.
+     */
+    static final double DEFAULT_BETA = 0.01;
+
+    /**
+     * Minimum allowed value for beta.
+     */
+    static final double MIN_BETA = 0.0;
+
+    /**
+     * Maximum allowed value for beta.
+     */
+    static final double MAX_BETA = 1.0;
+
+    /**
+     * Maximum allowed outliers proportion in the input data: used to compute
+     * nIters (can be as high as 0.95).
+     */
+    private double maxOutliersProportion;
+
+    /**
+     * eta0 is the maximum probability that a solution with more than
+     * inliersNStar inliers in U_nStar exists and was not found after k
+     * samples (typically set to 5%).
+     */
+    private double eta0;
+
+    /**
+     * beta is the probability that a match is declared inlier by mistake,
+     * i.e. the ratio of the &quot;inlier&quot; surface by the total surface. The
+     * inlier surface is a disc with radius 1.96s for homography/displacement
+     * computation, or a band with width 1.96s*2 for epipolar geometry (s is
+     * the detection noise), and the total surface is the surface of the image
+     * YOU MUST ADJUST THIS VALUE, DEPENDING ON YOUR PROBLEM!
+     */
+    private double beta;
+
+    /**
+     * Constructor.
+     */
+    ProgressiveRobustEstimator() {
+<span class="fc" id="L112">        super();</span>
+<span class="fc" id="L113">        maxOutliersProportion = DEFAULT_MAX_OUTLIERS_PROPORTION;</span>
+<span class="fc" id="L114">        eta0 = DEFAULT_ETA0;</span>
+<span class="fc" id="L115">        beta = DEFAULT_BETA;</span>
+<span class="fc" id="L116">    }</span>
+
+    /**
+     * Constructor with listener.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes.
+     */
+    ProgressiveRobustEstimator(final RobustEstimatorListener&lt;T&gt; listener) {
+<span class="fc" id="L125">        super(listener);</span>
+<span class="fc" id="L126">        maxOutliersProportion = DEFAULT_MAX_OUTLIERS_PROPORTION;</span>
+<span class="fc" id="L127">        eta0 = DEFAULT_ETA0;</span>
+<span class="fc" id="L128">        beta = DEFAULT_BETA;</span>
+<span class="fc" id="L129">    }</span>
+
+    /**
+     * Returns maximum allowed outliers proportion in the input data. This is
+     * used to compute number of iterations to be done (nIters). It typically
+     * can be as high as 0.95. Higher values, up to 1 are possible but not
+     * recommended.
+     * In this implementation, the algorithm won't stop before having reached
+     * the corresponding inliers rate on the complete data set.
+     *
+     * @return maximum allowed outliers proportion in the input data.
+     */
+    public double getMaxOutliersProportion() {
+<span class="fc" id="L142">        return maxOutliersProportion;</span>
+    }
+
+    /**
+     * Sets maximum allowed outliers proportion in the input data. This is used
+     * to compute number of iterations to be done (nIters). It typically can be
+     * as high as 0.95. Higher values, up to 1 are possible but not recommended.
+     * In this implementation, the algorithm won't stop before having reached
+     * the corresponding inliers rate on the complete data set.
+     *
+     * @param maxOutliersProportion maximum allowed outliers proportion in the
+     *                              input data.
+     * @throws IllegalArgumentException if provided value is less than 0.0 or
+     *                                  greater than 1.0.
+     * @throws LockedException          if this estimator is locked because an estimation
+     *                                  is being computed.
+     */
+    public void setMaxOutliersProportion(final double maxOutliersProportion) throws LockedException {
+<span class="fc" id="L160">        checkNotLocked();</span>
+<span class="fc bfc" id="L161" title="All 4 branches covered.">        if (maxOutliersProportion &lt; MIN_MAX_OUTLIERS_PROPORTION</span>
+                || maxOutliersProportion &gt; MAX_MAX_OUTLIERS_PROPORTION) {
+<span class="fc" id="L163">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L166">        this.maxOutliersProportion = maxOutliersProportion;</span>
+<span class="fc" id="L167">    }</span>
+
+    /**
+     * Return eta0, which is the maximum probability that a solution with more
+     * than inliersNStar inliers in U_nStar exists and was not found after k
+     * samples (typically set to 5%).
+     *
+     * @return eta0 value.
+     */
+    public double getEta0() {
+<span class="fc" id="L177">        return eta0;</span>
+    }
+
+    /**
+     * Sets eta0, which is the maximum probability that a solution with more
+     * than inliersNStar inliers in U_nStar exists and was not found after k
+     * samples (typically set to 5%).
+     *
+     * @param eta0 eta0 value to be set.
+     * @throws IllegalArgumentException if provided value is less than 0.0 or
+     *                                  greater than 1.0.
+     * @throws LockedException          if this estimator is locked because an estimation
+     *                                  is being computed.
+     */
+    public void setEta0(final double eta0) throws LockedException {
+<span class="fc" id="L192">        checkNotLocked();</span>
+<span class="fc bfc" id="L193" title="All 4 branches covered.">        if (eta0 &lt; MIN_ETA0 || eta0 &gt; MAX_ETA0) {</span>
+<span class="fc" id="L194">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L197">        this.eta0 = eta0;</span>
+<span class="fc" id="L198">    }</span>
+
+    /**
+     * Returns beta, which is the probability that a match is declared inlier by
+     * mistake, i.e. the ratio of the &quot;inlier&quot; surface by the total surface. The
+     * inlier surface is a disc with radius 1.96s for homography/displacement
+     * computation, or a band with width 1.96s*2 for epipolar geometry (s is
+     * the detection noise), and the total surface is the surface of the image
+     * YOU MUST ADJUST THIS VALUE, DEPENDING ON YOUR PROBLEM!
+     *
+     * @return beta value.
+     */
+    public double getBeta() {
+<span class="fc" id="L211">        return beta;</span>
+    }
+
+    /**
+     * Sets beta, which is the probability that a match is declared inlier by
+     * mistake, i.e. the ratio of the &quot;inlier&quot; surface by the total surface. The
+     * inlier surface is a disc with radius 1.96s for homography/displacement
+     * computation, or a band with width 1.96s*2 for epipolar geometry (s is
+     * the detection noise), and the total surface is the surface of the image
+     * YOU MUST ADJUST THIS VALUE, DEPENDING ON YOUR PROBLEM!
+     *
+     * @param beta beta value to be set.
+     * @throws IllegalArgumentException if provided value is less than 0.0 or
+     *                                  greater than 1.0.
+     * @throws LockedException          if this estimator is locked because an estimation
+     *                                  is being computed.
+     */
+    public void setBeta(final double beta) throws LockedException {
+<span class="fc" id="L229">        checkNotLocked();</span>
+<span class="fc bfc" id="L230" title="All 4 branches covered.">        if (beta &lt; MIN_BETA || beta &gt; MAX_BETA) {</span>
+<span class="fc" id="L231">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L234">        this.beta = beta;</span>
+<span class="fc" id="L235">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

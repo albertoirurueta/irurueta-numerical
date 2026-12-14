@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KeptInliersData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.robust</a> &gt; <span class="el_source">KeptInliersData.java</span></div><h1>KeptInliersData.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2013 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.robust;
+
+import java.util.BitSet;
+
+/**
+ * Base class of inliers data that optionally keeps which samples are inliers
+ * and their residuals (used by RANSAC and PROSAC).
+ * This class is not meant to be used directly.
+ */
+abstract class KeptInliersData extends InliersData {
+
+    /**
+     * Efficiently stores which samples are considered inliers and which
+     * ones aren't.
+     */
+    private BitSet inliers;
+
+    /**
+     * Constructor.
+     *
+     * @param totalSamples  total number of samples.
+     * @param keepInliers   true to keep inliers, false otherwise.
+     * @param keepResiduals true to keep residuals, false otherwise.
+     */
+<span class="fc" id="L40">    KeptInliersData(final int totalSamples, final boolean keepInliers, final boolean keepResiduals) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (keepInliers) {</span>
+<span class="fc" id="L42">            inliers = new BitSet(totalSamples);</span>
+        }
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (keepResiduals) {</span>
+<span class="fc" id="L45">            residuals = new double[totalSamples];</span>
+        }
+<span class="fc" id="L47">        numInliers = 0;</span>
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * Returns efficient array indicating which samples are considered
+     * inliers and which ones aren't.
+     *
+     * @return array indicating which samples are considered inliers and
+     * which ones aren't.
+     */
+    @Override
+    public BitSet getInliers() {
+<span class="fc" id="L59">        return inliers;</span>
+    }
+
+    /**
+     * Updates data contained in this instance.
+     *
+     * @param newInliers    efficiently stores which samples are considered
+     *                      inliers and which ones aren't.
+     * @param newResiduals  residuals obtained for each sample of data.
+     * @param newNumInliers number of inliers found on current iteration.
+     */
+    protected void update(final BitSet newInliers, final double[] newResiduals, final int newNumInliers) {
+<span class="fc" id="L71">        var totalSamples = 0;</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        if (newInliers != null) {</span>
+<span class="fc" id="L73">            totalSamples = newInliers.length();</span>
+        }
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        if (newResiduals != null) {</span>
+<span class="fc" id="L76">            totalSamples = newResiduals.length;</span>
+        }
+
+<span class="pc bpc" id="L79" title="2 of 8 branches missed.">        if (inliers != null &amp;&amp; newInliers != null &amp;&amp; residuals != null &amp;&amp; newResiduals != null) {</span>
+            // update inliers and residuals
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            for (var i = 0; i &lt; totalSamples; i++) {</span>
+<span class="fc" id="L82">                inliers.set(i, newInliers.get(i));</span>
+<span class="fc" id="L83">                residuals[i] = newResiduals[i];</span>
+            }
+<span class="pc bpc" id="L85" title="1 of 4 branches missed.">        } else if (inliers != null &amp;&amp; newInliers != null) {</span>
+            // update inliers but not the residuals
+<span class="fc bfc" id="L87" title="All 2 branches covered.">            for (var i = 0; i &lt; totalSamples; i++) {</span>
+<span class="fc" id="L88">                inliers.set(i, newInliers.get(i));</span>
+            }
+<span class="pc bpc" id="L90" title="2 of 4 branches missed.">        } else if (residuals != null &amp;&amp; newResiduals != null) {</span>
+            // update residuals but not inliers
+<span class="fc" id="L92">            System.arraycopy(newResiduals, 0, residuals, 0, totalSamples);</span>
+        }
+<span class="fc" id="L94">        numInliers = newNumInliers;</span>
+<span class="fc" id="L95">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

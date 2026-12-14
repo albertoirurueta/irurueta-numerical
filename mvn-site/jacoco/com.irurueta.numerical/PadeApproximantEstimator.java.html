@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PadeApproximantEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical</a> &gt; <span class="el_source">PadeApproximantEstimator.java</span></div><h1>PadeApproximantEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2023 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical;
+
+import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.LUDecomposer;
+import com.irurueta.algebra.Matrix;
+
+/**
+ * Estimates the Padé approximant rational function by using a number of coefficients
+ * of a Taylor series.
+ * Padé approximants can yield more accurate solutions than Taylor series in certain situations.
+ */
+public class PadeApproximantEstimator {
+
+    /**
+     * Number of times to iteratively improve LU decomposition solution by default.
+     */
+    private static final int DEFAULT_IMPROVEMENT_TIMES = 4;
+
+    /**
+     * Minimum number of Taylor series coefficients.
+     */
+    private static final int MIN_TAYLOR_COEFFICIENTS = 3;
+
+    /**
+     * Number of times to iteratively improve LU decomposition.
+     */
+    private final int improveTimes;
+
+    /**
+     * Computes LU decomposition to find denominator coefficients.
+     */
+<span class="fc" id="L47">    private final LUDecomposer luDecomposer = new LUDecomposer();</span>
+
+    /**
+     * Number of coefficients being processed based on provided Taylor power series ones.
+     */
+    private int n;
+
+    /**
+     * Contains matrix to solve Padé coefficients.
+     */
+    private Matrix q;
+
+    /**
+     * Contains intermediate solution for denominator coefficients.
+     */
+    private Matrix x;
+
+    /**
+     * Contains intermediate solution for numerator coefficients.
+     */
+    private Matrix y;
+
+    /**
+     * Contains product of &quot;a&quot; and &quot;x&quot; matrices to iteratively improve LU solution.
+     */
+    private Matrix ax;
+
+    /**
+     * Contains residual to iteratively improve LU solution.
+     */
+    private Matrix residual;
+
+    /**
+     * Improved LU solution in one iteration.
+     */
+    private Matrix improvedX;
+
+    /**
+     * Default constructor.
+     * Uses default number of times to iteratively improve solution.
+     */
+    public PadeApproximantEstimator() {
+<span class="fc" id="L89">        this(DEFAULT_IMPROVEMENT_TIMES);</span>
+<span class="fc" id="L90">    }</span>
+
+    /**
+     * Constructor.
+     * @param improveTimes number of times to iteratively improve solution.
+     * @throws IllegalArgumentException if provided number of times is negative.
+     */
+<span class="fc" id="L97">    public PadeApproximantEstimator(final int improveTimes) {</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (improveTimes &lt; 0) {</span>
+<span class="fc" id="L99">            throw new IllegalArgumentException(&quot;Times must be zero or greater&quot;);</span>
+        }
+
+<span class="fc" id="L102">        this.improveTimes = improveTimes;</span>
+<span class="fc" id="L103">    }</span>
+
+    /**
+     * Estimates Padé coefficients for provided Taylor power series ones.
+     *
+     * @param taylorCoefficients Taylor series coefficients.
+     * @return Result containing Padé approximant numerator and denominator coefficients.
+     * @throws NumericalException if a numerical error occurs.
+     * @throws IllegalArgumentException if provided number of Taylor series coefficients is less
+     * than 3.
+     */
+    public Result estimatePadeCoefficients(final double[] taylorCoefficients) throws NumericalException {
+<span class="fc" id="L115">        final var coefN = (taylorCoefficients.length - 1) / 2;</span>
+<span class="fc" id="L116">        final var num = new double[coefN + 1];</span>
+<span class="fc" id="L117">        final var denom = new double[coefN + 1];</span>
+<span class="fc" id="L118">        estimatePadeCoefficients(taylorCoefficients, coefN, num, denom);</span>
+<span class="fc" id="L119">        return new Result(num, denom);</span>
+    }
+
+    /**
+     * Estimates Padé coefficients for provided Taylor power series ones.
+     *
+     * @param taylorCoefficients Taylor series coefficients.
+     * @param numeratorResult numerator coefficients of Padé approximant
+     *                        (must be (taylorCoefficients.length - 1) / 2).
+     * @param denominatorResult denominator coefficients of Padé approximant
+     *                          (must be (taylorCoefficients.length - 1) / 2)..
+     * @throws NumericalException if a numerical error occurs.
+     * @throws IllegalArgumentException if provided number of Taylor series coefficients is less
+     * than 3 or if provided numerator or denominator result coefficients have an invalid size.
+     */
+    public void estimatePadeCoefficients(
+            final double[] taylorCoefficients, final double[] numeratorResult, final double[] denominatorResult)
+            throws NumericalException {
+<span class="fc" id="L137">        final var coefN = (taylorCoefficients.length - 1) / 2;</span>
+<span class="fc" id="L138">        estimatePadeCoefficients(taylorCoefficients, coefN, numeratorResult, denominatorResult);</span>
+<span class="fc" id="L139">    }</span>
+
+    /**
+     * Estimates Padé coefficients for provided Taylor power series ones.
+     *
+     * @param taylorCoefficients Taylor series coefficients.
+     * @param newN Number of padé coefficients to generate.
+     * @param numeratorResult numerator coefficients of Padé approximant
+     *                        (must be (taylorCoefficients.length - 1) / 2).
+     * @param denominatorResult denominator coefficients of Padé approximant
+     *                          (must be (taylorCoefficients.length - 1) / 2)..
+     * @throws NumericalException if a numerical error occurs.
+     * @throws IllegalArgumentException if provided number of Taylor series coefficients is less
+     * than 3 or if provided numerator or denominator result coefficients have an invalid size.
+     */
+    private void estimatePadeCoefficients(
+            final double[] taylorCoefficients, final int newN, final double[] numeratorResult,
+            final double[] denominatorResult) throws NumericalException {
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (taylorCoefficients.length &lt; MIN_TAYLOR_COEFFICIENTS) {</span>
+<span class="fc" id="L158">            throw new IllegalArgumentException(&quot;Length of Taylor series coefficients must be at least 3&quot;);</span>
+        }
+
+        try {
+            // Based on Numerical Recipes section 5.12 Padé Approximants page 245.
+<span class="fc" id="L163">            final var nPlusOne = newN + 1;</span>
+<span class="fc bfc" id="L164" title="All 4 branches covered.">            if (numeratorResult.length != nPlusOne || denominatorResult.length != nPlusOne) {</span>
+<span class="fc" id="L165">                throw new IllegalArgumentException(&quot;Wrong numerator or denominator array length&quot;);</span>
+            }
+
+<span class="fc bfc" id="L168" title="All 2 branches covered.">            if (n != newN) {</span>
+<span class="fc" id="L169">                initialize(newN);</span>
+            }
+            int j;
+            int k;
+            double sum;
+
+<span class="fc bfc" id="L175" title="All 2 branches covered.">            for (j = 0; j &lt; newN; j++) {</span>
+                // set up matrix for solving
+<span class="fc" id="L177">                y.setElementAtIndex(j, taylorCoefficients[newN + j + 1]);</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">                for (k = 0; k &lt; newN; k++) {</span>
+<span class="fc" id="L179">                    q.setElementAt(j, k, taylorCoefficients[j - k + newN]);</span>
+                }
+            }
+
+<span class="fc" id="L183">            luDecomposer.setInputMatrix(q);</span>
+<span class="fc" id="L184">            luDecomposer.decompose();</span>
+<span class="fc" id="L185">            luDecomposer.solve(y, x);</span>
+
+<span class="fc bfc" id="L187" title="All 2 branches covered.">            for (j = 0; j &lt; improveTimes; j++) {</span>
+<span class="fc" id="L188">                improveLuSolve(q, y, x, improvedX);</span>
+<span class="fc" id="L189">                x.copyFrom(improvedX);</span>
+            }
+
+<span class="fc bfc" id="L192" title="All 2 branches covered.">            for (k = 0; k &lt; newN; k++) {</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">                for (sum = taylorCoefficients[k + 1], j = 0; j &lt;= k; j++) {</span>
+<span class="fc" id="L194">                    sum -= x.getElementAtIndex(j) * taylorCoefficients[k - j];</span>
+                }
+<span class="fc" id="L196">                y.setElementAtIndex(k, sum);</span>
+            }
+<span class="fc" id="L198">            numeratorResult[0] = taylorCoefficients[0];</span>
+<span class="fc" id="L199">            denominatorResult[0] = 1.0;</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">            for (j = 0; j &lt; newN; j++) {</span>
+<span class="fc" id="L201">                numeratorResult[j + 1] = y.getElementAtIndex(j);</span>
+<span class="fc" id="L202">                denominatorResult[j + 1] = -x.getElementAtIndex(j);</span>
+            }
+
+<span class="nc" id="L205">        } catch (final AlgebraException ex) {</span>
+<span class="nc" id="L206">            throw new NumericalException(ex);</span>
+<span class="fc" id="L207">        }</span>
+<span class="fc" id="L208">    }</span>
+
+    /**
+     * One step to iteratively improve LU solve solution.
+     *
+     * @param a a matrix of a linear system of equations to be solved.
+     * @param b b matrix of a linear system of equations to be solved.
+     * @param estimatedX x matrix containing initial solution of linear system of equations to be improved.
+     * @param result     matrix where result will be stored.
+     * @throws AlgebraException if a numerical error occurs.
+     */
+    private void improveLuSolve(final Matrix a, final Matrix b, final Matrix estimatedX, final Matrix result)
+            throws AlgebraException {
+        // Based on Numerical Recipes page 62
+        // We need to solve iteratively: A * deltaX  = A * (x + deltaX) - b
+        // deltaX is the residual error between the initially estimated x (estimatedX) and the true x
+        // Hence:
+        // result = x - deltaX
+        // Where result will be closer to the true x
+
+<span class="fc" id="L228">        a.multiply(estimatedX, ax);</span>
+<span class="fc" id="L229">        ax.subtract(b, residual);</span>
+
+<span class="fc" id="L231">        luDecomposer.solve(residual, result);</span>
+
+<span class="fc" id="L233">        result.multiplyByScalar(-1.0);</span>
+<span class="fc" id="L234">        result.add(estimatedX);</span>
+<span class="fc" id="L235">    }</span>
+
+    /**
+     * Initializes required matrices.
+     *
+     * @param newN length of required number of Padé coefficients for provided Taylor series ones.
+     * @throws AlgebraException if a numerical error occurs.
+     */
+    private void initialize(final int newN) throws AlgebraException {
+<span class="fc" id="L244">        q = new Matrix(newN, newN);</span>
+<span class="fc" id="L245">        x = new Matrix(newN, 1);</span>
+<span class="fc" id="L246">        y = new Matrix(newN, 1);</span>
+
+<span class="pc bpc" id="L248" title="1 of 2 branches missed.">        if (improveTimes &gt; 0) {</span>
+<span class="fc" id="L249">            ax = new Matrix(newN, 1);</span>
+<span class="fc" id="L250">            residual = new Matrix(newN, 1);</span>
+<span class="fc" id="L251">            improvedX = new Matrix(newN, 1);</span>
+        }
+
+<span class="fc" id="L254">        n = newN;</span>
+<span class="fc" id="L255">    }</span>
+
+    /**
+     * Contains result of Padé approximant.
+     */
+    public static class Result {
+
+        /**
+         * Numerator coefficients.
+         */
+        private final double[] numerators;
+
+        /**
+         * Denominator coefficients.
+         */
+        private final double[] denominators;
+
+        /**
+         * Constructor.
+         *
+         * @param numerators numerator coefficients.
+         * @param denominators denominator coefficients.
+         */
+<span class="fc" id="L278">        public Result(final double[] numerators, final double[] denominators) {</span>
+<span class="fc" id="L279">            this.numerators = numerators;</span>
+<span class="fc" id="L280">            this.denominators = denominators;</span>
+<span class="fc" id="L281">        }</span>
+
+        /**
+         * Gets numerator coefficients.
+         *
+         * @return numerator coefficients.
+         */
+        public double[] getNumerators() {
+<span class="fc" id="L289">            return numerators;</span>
+        }
+
+        /**
+         * Gets denominator coefficients.
+         *
+         * @return denominator coefficients.
+         */
+        public double[] getDenominators() {
+<span class="fc" id="L298">            return denominators;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
