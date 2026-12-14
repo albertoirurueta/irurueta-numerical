@@ -35,6 +35,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 class PolynomialEstimatorTest {
 
     /**
+     * Expected minimum number of evaluations required to estimate a polynomial of degree 2.
+     */
+    private static final int EXPECTED_MIN_EVALUATIONS = 3;
+
+    /**
      * Listener used to build estimators.
      */
     @Mock
@@ -66,7 +71,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -106,7 +111,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -119,7 +124,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -145,7 +150,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -177,7 +182,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -218,7 +223,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -232,7 +237,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -260,7 +265,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.LMSE_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -292,7 +297,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -332,7 +337,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -346,7 +351,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -374,7 +379,7 @@ class PolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());

@@ -91,6 +91,26 @@ class LMedSPolynomialRobustEstimatorTest {
     private static final int TIMES = 10;
 
     /**
+     * Progress delta used to test progress notification configuration.
+     */
+    private static final float PROGRESS_DELTA = 0.5f;
+
+    /**
+     * Confidence used to test robust estimator configuration.
+     */
+    private static final double CONFIDENCE = 0.5;
+
+    /**
+     * Maximum number of iterations used to test robust estimator configuration.
+     */
+    private static final int MAX_ITERATIONS = 10;
+
+    /**
+     * Upper bound (exclusive) of the random percentage used to decide whether an evaluation is an outlier.
+     */
+    private static final int MAX_PERCENTAGE = 100;
+
+    /**
      * Field listener.
      */
     @Mock
@@ -522,10 +542,10 @@ class LMedSPolynomialRobustEstimatorTest {
         final var estimator = new LMedSPolynomialRobustEstimator();
 
         // set new value
-        estimator.setProgressDelta(0.5f);
+        estimator.setProgressDelta(PROGRESS_DELTA);
 
         // check correctness
-        assertEquals(0.5, estimator.getProgressDelta(), 0.0);
+        assertEquals(PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
     }
 
     /**
@@ -565,10 +585,10 @@ class LMedSPolynomialRobustEstimatorTest {
         final var estimator = new LMedSPolynomialRobustEstimator();
 
         // set new value
-        estimator.setConfidence(0.5);
+        estimator.setConfidence(CONFIDENCE);
 
         // check correctness
-        assertEquals(0.5, estimator.getConfidence(), 0.0);
+        assertEquals(CONFIDENCE, estimator.getConfidence(), 0.0);
     }
 
     /**
@@ -608,10 +628,10 @@ class LMedSPolynomialRobustEstimatorTest {
         final var estimator = new LMedSPolynomialRobustEstimator();
 
         // set new value
-        estimator.setMaxIterations(10);
+        estimator.setMaxIterations(MAX_ITERATIONS);
 
         // check correctness
-        assertEquals(10, estimator.getMaxIterations());
+        assertEquals(MAX_ITERATIONS, estimator.getMaxIterations());
     }
 
     /**
@@ -766,7 +786,7 @@ class LMedSPolynomialRobustEstimatorTest {
                 final var value = polynomial.evaluate(x);
 
                 double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -842,7 +862,7 @@ class LMedSPolynomialRobustEstimatorTest {
                 final var value = polynomial.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -858,7 +878,7 @@ class LMedSPolynomialRobustEstimatorTest {
                 final var value = polynomial.evaluateDerivative(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -951,7 +971,7 @@ class LMedSPolynomialRobustEstimatorTest {
                 final var value = integral.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -1028,7 +1048,7 @@ class LMedSPolynomialRobustEstimatorTest {
                 final var value = polynomial.integrateInterval(startX, endX);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -1104,7 +1124,7 @@ class LMedSPolynomialRobustEstimatorTest {
                 final var value = polynomial.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -1181,7 +1201,7 @@ class LMedSPolynomialRobustEstimatorTest {
                 final var value = polynomial.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -1197,7 +1217,7 @@ class LMedSPolynomialRobustEstimatorTest {
                 final var value = polynomial.evaluateDerivative(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;

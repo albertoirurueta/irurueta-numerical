@@ -43,6 +43,26 @@ class AccurateInterpolatingPolynomialEstimatorTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Polynomial degree of 4.
+     */
+    private static final int DEGREE_4 = 4;
+
+    /**
+     * Polynomial degree of 5.
+     */
+    private static final int DEGREE_5 = 5;
+
+    /**
+     * Polynomial degree of 6.
+     */
+    private static final int DEGREE_6 = 6;
+
+    /**
      * Verifies that estimate returns expected result when first degree.
      *
      * @throws InterpolationException if interpolation fails
@@ -69,7 +89,7 @@ class AccurateInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimate_whenThirdDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimation(3);
+        assertEstimation(DEGREE_3);
     }
 
     /**
@@ -79,7 +99,7 @@ class AccurateInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimate_whenFourthDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimation(4);
+        assertEstimation(DEGREE_4);
     }
 
     /**
@@ -89,7 +109,7 @@ class AccurateInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimate_whenFifthDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimation(5);
+        assertEstimation(DEGREE_5);
     }
 
     /**
@@ -99,7 +119,7 @@ class AccurateInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimate_whenSixthDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimation(6);
+        assertEstimation(DEGREE_6);
     }
 
     /**
@@ -129,7 +149,7 @@ class AccurateInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimateCoefficients_whenThirdDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimationCoefficients(3);
+        assertEstimationCoefficients(DEGREE_3);
     }
 
     /**
@@ -139,7 +159,7 @@ class AccurateInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimateCoefficients_whenFourthDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimationCoefficients(4);
+        assertEstimationCoefficients(DEGREE_4);
     }
 
     /**
@@ -149,7 +169,7 @@ class AccurateInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimateCoefficients_whenFifthDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimationCoefficients(5);
+        assertEstimationCoefficients(DEGREE_5);
     }
 
     /**
@@ -159,7 +179,7 @@ class AccurateInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimateCoefficients_whenSixthDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimationCoefficients(6);
+        assertEstimationCoefficients(DEGREE_6);
     }
 
     /**

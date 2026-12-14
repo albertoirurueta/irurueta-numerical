@@ -253,6 +253,11 @@ class LevenbergMarquardtMultiVariateFitterTest {
     private static final int INVALID_VALUE = 0;
 
     /**
+     * Number of parameters per Gaussian term.
+     */
+    private static final int PARAMS_PER_TERM = 3;
+
+    /**
      * Checks that the constructor without arguments leaves the fitter with default values.
      *
      * @throws MaxIterationsExceededException if probabilities cannot be computed.
@@ -1336,7 +1341,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
                     double ex;
                     double arg;
                     var y = 0.0;
-                    for (i = 0; i < na - 1; i += 3) {
+                    for (i = 0; i < na - 1; i += PARAMS_PER_TERM) {
                         arg = (point[0] - params[i + 1]) / params[i + 2];
                         ex = Math.exp(-Math.pow(arg, 2.0));
                         fac = params[i] * ex * 2. * arg;
@@ -1646,7 +1651,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
                     double ex;
                     double arg;
                     var y = 0.0;
-                    for (i = 0; i < na - 1; i += 3) {
+                    for (i = 0; i < na - 1; i += PARAMS_PER_TERM) {
                         arg = (point[0] - params[i + 1]) / params[i + 2];
                         ex = Math.exp(-Math.pow(arg, 2.0));
                         y += params[i] * ex;
@@ -3375,7 +3380,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
                         double fac;
                         double ex;
                         double arg;
-                        for (i = 0; i < na - 1; i += 3) {
+                        for (i = 0; i < na - 1; i += PARAMS_PER_TERM) {
                             arg = (xi - params[i + 1]) / params[i + 2];
                             ex = Math.exp(-Math.pow(arg, 2.0));
                             fac = params[i] * ex * 2. * arg;
@@ -3447,7 +3452,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
                     double ex;
                     double arg;
                     var y = 0.0;
-                    for (i = 0; i < na - 1; i += 3) {
+                    for (i = 0; i < na - 1; i += PARAMS_PER_TERM) {
                         arg = (point[0] - params[i + 1]) / params[i + 2];
                         ex = Math.exp(-Math.pow(arg, 2.0));
                         fac = params[i] * ex * 2. * arg;

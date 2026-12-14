@@ -86,6 +86,9 @@ only); issue #50 brought it to 0 by moving shared code into package-private base
 `LevenbergMarquardtSolver`, `ConfidenceRobustEstimator`, `ProgressiveRobustEstimator`, `ConjugateGradientHelper`,
 `ToleranceBracketedSingleRootEstimator`, `FiniteDifferenceStep`) without any public API change. If duplication must stay
 literal (a Numerical Recipes port), wrap it in `// CPD-OFF` / `// CPD-ON` with a rationale comment; none are used today.
+Reordering members (public before private) can join two formerly separated duplicate runs; fix that with a shared
+package-private helper (as issue #57 did with `Fitter#prepareFit`, `LevenbergMarquardtSolver#hold(int, double[], double)`
+and `MultiOptimizer#requireAvailable`), not with `CPD-OFF`.
 
 ### SpotBugs baseline
 
@@ -114,12 +117,14 @@ added in #50 are likewise not checked for the project-wide-excluded types above,
 - `checkstyle-test.xml` checks `src/test/java` through the report-only execution `checkstyle-test` of
   `maven-checkstyle-plugin`: `mvn checkstyle:checkstyle@checkstyle-test` (output `target/checkstyle-test-result.xml`).
   It enforces member order, `FinalParameters`, Javadoc on every test type/method/field, no `System.out`/`%n`, no AssertJ,
-  and the test-method name pattern `^[a-z][a-zA-Z0-9]*_when[A-Z][a-zA-Z0-9]*_[a-z][a-zA-Z0-9]*$` (via `MatchXpath`).
+  the test-method name pattern `^[a-z][a-zA-Z0-9]*_when[A-Z][a-zA-Z0-9]*_[a-z][a-zA-Z0-9]*$` (via `MatchXpath`), and
+  `MagicNumber` (ignoring -1, 0, 1, 2). A `SuppressionXpathSingleFilter` exempts worked-example data: numbers inside
+  array initializers, constructor arguments, array subscripts, `setElementAt*`/`getElementAt*` positions and
+  arithmetic expressions.
 - `checkstyle.xml` also gained `FinalParameters` and `OverloadMethodsDeclarationOrder`.
 - Baselines measured on 2026-12-14 after issue #57 (version 1.8.0-SNAPSHOT): Checkstyle main 0, Checkstyle test 0
-  (3848 before), PMD 0, CPD 0, SpotBugs 0; 2237 tests; coverage 95.01% line / 87.62% branch (94.00% / 86.1% before
-  Group 4). `// CPD-OFF`/`// CPD-ON` with a rationale is used in `LevenbergMarquardtMultiDimensionFitter`,
-  `LevenbergMarquardtMultiVariateFitter` and `DerivativeLineMultiOptimizer`.
+  (3848 before), PMD 0, CPD 0, SpotBugs 0; 2295 tests; coverage 94.99% line / 87.66% branch (93.21% / 84.0% at
+  issue #50). No `// CPD-OFF` regions are used.
 
 ## Code conventions
 
@@ -135,7 +140,10 @@ Full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`mandator
 - **Parameters** are `final` (not on interface/abstract methods); old `switch` statements become `switch` expressions;
   no `System.out`/`System.err`.
 - **Tests**: names are `method_whenCondition_expectedResult` (`constructor_...` for constructors), one behaviour per
-  test (no `testGetSetX`); every test class, method, field and constant has Javadoc; constants are named.
+  test (no `testGetSetX`); every test class, method, field and constant has Javadoc. Sizes, counts, tolerances, seeds
+  and other expected values are named `private static final` constants; worked-example data (polynomial coefficients,
+  expected arrays, matrix fixtures, formula coefficients) stays literal. Exception assertions name the documented type:
+  when a Mockito `useConstructor` mock wraps it, assert `MockitoException` and check its root cause.
 - **Mockito** for collaborators and callbacks (progress/iteration/start-end listeners). Function evaluators stay real
   lambdas, method references or classes, since they define the mathematics. Abstract classes are tested through
   `mock(X.class, withSettings().useConstructor(...).defaultAnswer(CALLS_REAL_METHODS))`.

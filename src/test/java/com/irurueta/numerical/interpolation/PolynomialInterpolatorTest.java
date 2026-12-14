@@ -80,6 +80,41 @@ class PolynomialInterpolatorTest {
     private static final double ABSOLUTE_ERROR_5 = 3.0;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Polynomial degree of 4.
+     */
+    private static final int DEGREE_4 = 4;
+
+    /**
+     * Polynomial degree of 5.
+     */
+    private static final int DEGREE_5 = 5;
+
+    /**
+     * Number of samples 3.
+     */
+    private static final int SAMPLES_3 = 3;
+
+    /**
+     * Number of samples 4.
+     */
+    private static final int SAMPLES_4 = 4;
+
+    /**
+     * Number of samples 5.
+     */
+    private static final int SAMPLES_5 = 5;
+
+    /**
+     * Number of samples 6.
+     */
+    private static final int SAMPLES_6 = 6;
+
+    /**
      * Verifies that interpolate returns expected result when first degree polynomial.
      *
      * @throws InterpolationException if interpolation fails
@@ -123,7 +158,7 @@ class PolynomialInterpolatorTest {
     @Test
     void interpolate_whenSecondDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(2, 3, ABSOLUTE_ERROR_2);
+        assertInterpolation(2, SAMPLES_3, ABSOLUTE_ERROR_2);
     }
 
     /**
@@ -134,7 +169,7 @@ class PolynomialInterpolatorTest {
      */
     @Test
     void interpolate_whenThirdDegreePolynomial_returnsExpectedResult() throws InterpolationException, SortingException {
-        assertInterpolation(3, SAMPLES, ABSOLUTE_ERROR_3);
+        assertInterpolation(DEGREE_3, SAMPLES, ABSOLUTE_ERROR_3);
     }
 
     /**
@@ -146,7 +181,7 @@ class PolynomialInterpolatorTest {
     @Test
     void interpolate_whenThirdDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(3, 4, ABSOLUTE_ERROR_3);
+        assertInterpolation(DEGREE_3, SAMPLES_4, ABSOLUTE_ERROR_3);
     }
 
     /**
@@ -158,7 +193,7 @@ class PolynomialInterpolatorTest {
     @Test
     void interpolate_whenFourthDegreePolynomial_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(4, SAMPLES, ABSOLUTE_ERROR_4);
+        assertInterpolation(DEGREE_4, SAMPLES, ABSOLUTE_ERROR_4);
     }
 
     /**
@@ -170,7 +205,7 @@ class PolynomialInterpolatorTest {
     @Test
     void interpolate_whenFourthDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(4, 5, ABSOLUTE_ERROR_4);
+        assertInterpolation(DEGREE_4, SAMPLES_5, ABSOLUTE_ERROR_4);
     }
 
     /**
@@ -182,7 +217,7 @@ class PolynomialInterpolatorTest {
     @Test
     void interpolate_whenFifthDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(5, 6, ABSOLUTE_ERROR_5);
+        assertInterpolation(DEGREE_5, SAMPLES_6, ABSOLUTE_ERROR_5);
     }
 
     /**

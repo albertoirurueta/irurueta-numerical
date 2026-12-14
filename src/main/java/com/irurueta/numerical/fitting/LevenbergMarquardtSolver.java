@@ -252,6 +252,19 @@ final class LevenbergMarquardtSolver {
     }
 
     /**
+     * Prevents parameter at position i to be modified during fitting and sets
+     * its value.
+     *
+     * @param i      position of parameter to be retained.
+     * @param params array of parameters where the value is set.
+     * @param val    value to be set for parameter at position i.
+     */
+    void hold(final int i, final double[] params, final double val) {
+        hold(i);
+        params[i] = val;
+    }
+
+    /**
      * Releases parameter at position i, so it can be modified again if needed.
      *
      * @param i position of parameter to be released.

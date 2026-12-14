@@ -159,6 +159,11 @@ class JacobianEstimatorTest {
     private static final double EXPONENT = 2.0;
 
     /**
+     * Invalid negative step.
+     */
+    private static final double NEGATIVE_STEP = -1e-8;
+
+    /**
      * Checks that the estimator can be created with a function evaluator.
      */
     @Test
@@ -197,7 +202,7 @@ class JacobianEstimatorTest {
      * @param relativeStep invalid relative step.
      */
     @ParameterizedTest
-    @ValueSource(doubles = {0.0, -1e-8, Double.NaN, Double.POSITIVE_INFINITY})
+    @ValueSource(doubles = {0.0, NEGATIVE_STEP, Double.NaN, Double.POSITIVE_INFINITY})
     void constructor_whenInvalidRelativeStep_throwsIllegalArgumentException(final double relativeStep) {
         final var listener = linear();
 
@@ -210,7 +215,7 @@ class JacobianEstimatorTest {
      * @param minStep invalid minimum step.
      */
     @ParameterizedTest
-    @ValueSource(doubles = {-1e-8, Double.NaN, Double.POSITIVE_INFINITY})
+    @ValueSource(doubles = {NEGATIVE_STEP, Double.NaN, Double.POSITIVE_INFINITY})
     void constructor_whenInvalidMinStep_throwsIllegalArgumentException(final double minStep) {
         final var listener = linear();
 
@@ -260,7 +265,7 @@ class JacobianEstimatorTest {
      * @param relativeStep invalid relative step.
      */
     @ParameterizedTest
-    @ValueSource(doubles = {0.0, -1e-8, Double.NaN, Double.POSITIVE_INFINITY})
+    @ValueSource(doubles = {0.0, NEGATIVE_STEP, Double.NaN, Double.POSITIVE_INFINITY})
     void setRelativeStep_whenInvalidValue_throwsIllegalArgumentException(final double relativeStep) {
         final var estimator = new JacobianEstimator(linear());
 
@@ -274,7 +279,7 @@ class JacobianEstimatorTest {
      * @param minStep invalid minimum step.
      */
     @ParameterizedTest
-    @ValueSource(doubles = {-1e-8, Double.NaN, Double.POSITIVE_INFINITY})
+    @ValueSource(doubles = {NEGATIVE_STEP, Double.NaN, Double.POSITIVE_INFINITY})
     void setMinStep_whenInvalidValue_throwsIllegalArgumentException(final double minStep) {
         final var estimator = new JacobianEstimator(linear());
 

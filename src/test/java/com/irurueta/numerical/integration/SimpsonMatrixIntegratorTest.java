@@ -84,6 +84,26 @@ class SimpsonMatrixIntegratorTest {
     private static final double ABSOLUTE_ERROR = 1e-6;
 
     /**
+     * Expected default maximum number of iterations.
+     */
+    private static final int EXPECTED_DEFAULT_JMAX = 20;
+
+    /**
+     * Expected trapezoidal ratio.
+     */
+    private static final double EXPECTED_TRAPEZOIDAL_RATIO = 4.0;
+
+    /**
+     * Expected tripling maximum number of iterations.
+     */
+    private static final int EXPECTED_TRIPLING_JMAX = 14;
+
+    /**
+     * Expected tripling ratio.
+     */
+    private static final double EXPECTED_TRIPLING_RATIO = 9.0;
+
+    /**
      * Checks that creating an integrator with accuracy and quadrature type returns the expected integrator.
      *
      * @throws WrongSizeException if a matrix cannot be built.
@@ -254,10 +274,10 @@ class SimpsonMatrixIntegratorTest {
      */
     @Test
     void constants_whenRead_haveExpectedValues() {
-        assertEquals(4.0, SimpsonMatrixIntegrator.TRAPEZOIDAL_RATIO, 0.0);
-        assertEquals(9.0, SimpsonMatrixIntegrator.TRIPLING_RATIO, 0.0);
-        assertEquals(20, SimpsonMatrixIntegrator.DEFAULT_JMAX);
-        assertEquals(14, SimpsonMatrixIntegrator.TRIPLING_JMAX);
+        assertEquals(EXPECTED_TRAPEZOIDAL_RATIO, SimpsonMatrixIntegrator.TRAPEZOIDAL_RATIO, 0.0);
+        assertEquals(EXPECTED_TRIPLING_RATIO, SimpsonMatrixIntegrator.TRIPLING_RATIO, 0.0);
+        assertEquals(EXPECTED_DEFAULT_JMAX, SimpsonMatrixIntegrator.DEFAULT_JMAX);
+        assertEquals(EXPECTED_TRIPLING_JMAX, SimpsonMatrixIntegrator.TRIPLING_JMAX);
     }
 
     /**

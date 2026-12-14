@@ -21,10 +21,12 @@ import com.irurueta.numerical.LockedException;
 import com.irurueta.numerical.MultiDimensionFunctionEvaluatorListener;
 import com.irurueta.numerical.NotAvailableException;
 import org.junit.jupiter.api.Test;
+import org.mockito.exceptions.base.MockitoException;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -72,6 +74,11 @@ class DerivativeLineMultiOptimizerTest {
     };
 
     /**
+     * Direction length different from the start point length.
+     */
+    private static final int MISMATCHED_DIRECTION_LENGTH = 3;
+
+    /**
      * Verifies that the empty constructor leaves the optimizer without listeners, start point or direction.
      */
     @Test
@@ -108,12 +115,13 @@ class DerivativeLineMultiOptimizerTest {
      * Verifies that the constructor rejects a start point and direction of different lengths.
      */
     @Test
-    void constructor_whenLengthMismatch_throwsException() {
+    void constructor_whenLengthMismatch_throwsIllegalArgumentException() {
         final var settings = withSettings()
-                .useConstructor(LISTENER, GRADIENT_LISTENER, new double[2], new double[3])
+                .useConstructor(LISTENER, GRADIENT_LISTENER, new double[2], new double[MISMATCHED_DIRECTION_LENGTH])
                 .defaultAnswer(CALLS_REAL_METHODS);
 
-        assertThrows(Exception.class, () -> mock(DerivativeLineMultiOptimizer.class, settings));
+        final var e = assertThrows(MockitoException.class, () -> mock(DerivativeLineMultiOptimizer.class, settings));
+        assertInstanceOf(IllegalArgumentException.class, rootCause(e));
     }
 
     /**
@@ -200,7 +208,7 @@ class DerivativeLineMultiOptimizerTest {
     void setStartPointAndDirection_whenLengthMismatch_throwsIllegalArgumentException() {
         final var optimizer = createOptimizer();
         final var point = new double[2];
-        final var direction = new double[3];
+        final var direction = new double[MISMATCHED_DIRECTION_LENGTH];
 
         assertThrows(IllegalArgumentException.class, () -> optimizer.setStartPointAndDirection(point, direction));
     }
@@ -309,5 +317,20 @@ class DerivativeLineMultiOptimizerTest {
         return mock(DerivativeLineMultiOptimizer.class,
                 withSettings().useConstructor(LISTENER, GRADIENT_LISTENER, point, direction)
                         .defaultAnswer(CALLS_REAL_METHODS));
+    }
+
+    /**
+     * Returns the innermost cause of provided throwable, which is the exception
+     * thrown by the real constructor when Mockito fails to create a mock.
+     *
+     * @param throwable throwable to inspect.
+     * @return innermost cause, or provided throwable when it has no cause.
+     */
+    private static Throwable rootCause(final Throwable throwable) {
+        var result = throwable;
+        while (result.getCause() != null && result.getCause() != result) {
+            result = result.getCause();
+        }
+        return result;
     }
 }

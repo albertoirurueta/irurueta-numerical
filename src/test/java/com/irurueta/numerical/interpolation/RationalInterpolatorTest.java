@@ -80,6 +80,21 @@ class RationalInterpolatorTest {
     private static final double ABSOLUTE_ERROR_5 = 2.0;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Polynomial degree of 4.
+     */
+    private static final int DEGREE_4 = 4;
+
+    /**
+     * Polynomial degree of 5.
+     */
+    private static final int DEGREE_5 = 5;
+
+    /**
      * Verifies that interpolate returns expected result when first degree polynomial.
      */
     @Test
@@ -107,7 +122,7 @@ class RationalInterpolatorTest {
      */
     @Test
     void interpolate_whenThirdDegreePolynomial_returnsExpectedResult() throws InterpolationException, SortingException {
-        assertInterpolation(3, ABSOLUTE_ERROR_3);
+        assertInterpolation(DEGREE_3, ABSOLUTE_ERROR_3);
     }
 
     /**
@@ -119,7 +134,7 @@ class RationalInterpolatorTest {
     @Test
     void interpolate_whenFourthDegreePolynomial_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(4, ABSOLUTE_ERROR_4);
+        assertInterpolation(DEGREE_4, ABSOLUTE_ERROR_4);
     }
 
     /**
@@ -130,7 +145,7 @@ class RationalInterpolatorTest {
      */
     @Test
     void interpolate_whenFifthDegreePolynomial_returnsExpectedResult() throws InterpolationException, SortingException {
-        assertInterpolation(5, ABSOLUTE_ERROR_5);
+        assertInterpolation(DEGREE_5, ABSOLUTE_ERROR_5);
     }
 
     /**

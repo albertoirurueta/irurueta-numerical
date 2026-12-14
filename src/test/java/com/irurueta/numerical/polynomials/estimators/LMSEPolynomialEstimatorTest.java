@@ -68,6 +68,16 @@ class LMSEPolynomialEstimatorTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     /**
+     * Expected minimum number of evaluations required to estimate a polynomial of degree 2.
+     */
+    private static final int EXPECTED_MIN_EVALUATIONS = 3;
+
+    /**
+     * Number of parameters of a polynomial of degree 2.
+     */
+    private static final int QUADRATIC_PARAMS_LENGTH = 3;
+
+    /**
      * Field listener.
      */
     @Mock
@@ -104,7 +114,7 @@ class LMSEPolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
@@ -173,7 +183,7 @@ class LMSEPolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(estimator.getEvaluations(), evaluations);
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
@@ -203,7 +213,7 @@ class LMSEPolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
@@ -254,7 +264,7 @@ class LMSEPolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLMSESolutionAllowed());
@@ -1019,14 +1029,14 @@ class LMSEPolynomialEstimatorTest {
 
         // create random 2nd degree polynomial
         final var randomizer = new UniformRandomizer();
-        final var polyParams = new double[3];
+        final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var polynomial = new Polynomial(polyParams);
 
         assertEquals(2, polynomial.getDegree());
 
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         final var evaluations = new ArrayList<PolynomialEvaluation>();
         for (var i = 0; i < estimator.getMinNumberOfEvaluations(); i++) {
             final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -1081,14 +1091,14 @@ class LMSEPolynomialEstimatorTest {
 
         // create random 2nd degree polynomial
         final var randomizer = new UniformRandomizer();
-        final var polyParams = new double[3];
+        final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var polynomial = new Polynomial(polyParams);
 
         assertEquals(2, polynomial.getDegree());
 
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         final var evaluations = new ArrayList<PolynomialEvaluation>();
         for (var i = 0; i < 2 * estimator.getMinNumberOfEvaluations(); i++) {
             final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -1142,14 +1152,14 @@ class LMSEPolynomialEstimatorTest {
 
         // create random 2nd degree polynomial
         final var randomizer = new UniformRandomizer();
-        final var polyParams = new double[3];
+        final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var polynomial = new Polynomial(polyParams);
 
         assertEquals(2, polynomial.getDegree());
 
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         final var evaluations = new ArrayList<PolynomialEvaluation>();
         for (var i = 0; i < estimator.getMinNumberOfEvaluations() - 2; i++) {
             final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -1214,14 +1224,14 @@ class LMSEPolynomialEstimatorTest {
 
         // create random 2nd degree polynomial
         final var randomizer = new UniformRandomizer();
-        final var polyParams = new double[3];
+        final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var polynomial = new Polynomial(polyParams);
 
         assertEquals(2, polynomial.getDegree());
 
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         final var evaluations = new ArrayList<PolynomialEvaluation>();
         for (var i = 0; i < 2 * estimator.getMinNumberOfEvaluations(); i++) {
             final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);

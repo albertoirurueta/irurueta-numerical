@@ -60,6 +60,11 @@ class LineMultiOptimizerTest {
             point -> (point[0] - TARGET) * (point[0] - TARGET) + (point[1] - TARGET) * (point[1] - TARGET);
 
     /**
+     * Direction length different from the start point length.
+     */
+    private static final int MISMATCHED_DIRECTION_LENGTH = 3;
+
+    /**
      * Verifies that the empty constructor leaves the optimizer without listener, start point or direction.
      */
     @Test
@@ -153,7 +158,7 @@ class LineMultiOptimizerTest {
     void setStartPointAndDirection_whenLengthMismatch_throwsIllegalArgumentException() {
         final var optimizer = createOptimizer();
         final var point = new double[2];
-        final var direction = new double[3];
+        final var direction = new double[MISMATCHED_DIRECTION_LENGTH];
 
         assertThrows(IllegalArgumentException.class, () -> optimizer.setStartPointAndDirection(point, direction));
     }

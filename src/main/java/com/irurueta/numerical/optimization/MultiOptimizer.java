@@ -154,4 +154,19 @@ public abstract class MultiOptimizer extends Optimizer {
         }
         return fmin;
     }
+
+    /**
+     * Returns provided array when it has been set, so that line optimizers can
+     * share the availability check of their start point and direction.
+     *
+     * @param value array to be checked.
+     * @return provided array.
+     * @throws NotAvailableException if provided array has not been set.
+     */
+    static double[] requireAvailable(final double[] value) throws NotAvailableException {
+        if (value == null) {
+            throw new NotAvailableException();
+        }
+        return value;
+    }
 }

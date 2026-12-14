@@ -108,7 +108,6 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
         dbrent = null;
     }
 
-    // CPD-OFF: members intentionally mirror LineMultiOptimizer
     /**
      * Returns boolean indicating whether start point has already been provided
      * and is ready for retrieval.
@@ -129,10 +128,7 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
      *                               provided and is not available.
      */
     public double[] getStartPoint() throws NotAvailableException {
-        if (!isStartPointAvailable()) {
-            throw new NotAvailableException();
-        }
-        return p;
+        return requireAvailable(p);
     }
 
     /**
@@ -156,10 +152,21 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
      *                               provided and is not available.
      */
     public double[] getDirection() throws NotAvailableException {
-        if (!isDirectionAvailable()) {
-            throw new NotAvailableException();
-        }
-        return xi;
+        return requireAvailable(xi);
+    }
+
+    /**
+     * Returns boolean indicating whether this instance is considered to be
+     * ready to start the estimation of a minimum.
+     * This instance is considered to be ready once a listener, gradient
+     * listener, start point and direction are provided.
+     *
+     * @return True if this instance is ready, false otherwise.
+     */
+    @Override
+    public boolean isReady() {
+        return isListenerAvailable() && isGradientListenerAvailable() && isStartPointAvailable()
+                && isDirectionAvailable();
     }
 
     /**
@@ -180,26 +187,9 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
      *                                  don't have the same length.
      */
     public void setStartPointAndDirection(final double[] point, final double[] direction) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
+        ConjugateGradientHelper.checkNotLocked(this);
         internalSetStartPointAndDirection(point, direction);
     }
-
-    /**
-     * Returns boolean indicating whether this instance is considered to be
-     * ready to start the estimation of a minimum.
-     * This instance is considered to be ready once a listener, gradient
-     * listener, start point and direction are provided.
-     *
-     * @return True if this instance is ready, false otherwise.
-     */
-    @Override
-    public boolean isReady() {
-        return isListenerAvailable() && isGradientListenerAvailable() && isStartPointAvailable()
-                && isDirectionAvailable();
-    }
-    // CPD-ON
 
     /**
      * Returns gradient listener.

@@ -77,6 +77,26 @@ class BaseInterpolatorTest {
     private static final double DESCENDING_VALUE = 5.5;
 
     /**
+     * Expected index 3.
+     */
+    private static final int EXPECTED_INDEX_3 = 3;
+
+    /**
+     * Expected index 4.
+     */
+    private static final int EXPECTED_INDEX_4 = 4;
+
+    /**
+     * Expected interpolated value 3.0.
+     */
+    private static final double EXPECTED_VALUE_3 = 3.0;
+
+    /**
+     * Expected interpolated value 4.0.
+     */
+    private static final double EXPECTED_VALUE_4 = 4.0;
+
+    /**
      * Ascending abscissa values.
      */
     private double[] x;
@@ -177,7 +197,7 @@ class BaseInterpolatorTest {
     void locate_whenAscendingTable_returnsLowerIndex() {
         final var interpolator = createInterpolator(x, y, M);
 
-        assertEquals(3, interpolator.locate(BETWEEN_3_AND_4));
+        assertEquals(EXPECTED_INDEX_3, interpolator.locate(BETWEEN_3_AND_4));
         assertEquals(0, interpolator.locate(-1.0));
         assertEquals(LENGTH - M, interpolator.locate(BEYOND_END));
     }
@@ -189,7 +209,7 @@ class BaseInterpolatorTest {
     void locate_whenDescendingTable_returnsLowerIndex() {
         final var interpolator = createInterpolator(descending, y, M);
 
-        assertEquals(3, interpolator.locate(DESCENDING_VALUE));
+        assertEquals(EXPECTED_INDEX_3, interpolator.locate(DESCENDING_VALUE));
     }
 
     /**
@@ -213,7 +233,7 @@ class BaseInterpolatorTest {
     void hunt_whenValueAboveGuess_returnsLowerIndex() {
         final var interpolator = createInterpolator(x, y, M);
 
-        assertEquals(4, interpolator.hunt(BETWEEN_4_AND_5));
+        assertEquals(EXPECTED_INDEX_4, interpolator.hunt(BETWEEN_4_AND_5));
     }
 
     /**
@@ -244,7 +264,7 @@ class BaseInterpolatorTest {
     void hunt_whenDescendingTable_returnsLowerIndex() {
         final var interpolator = createInterpolator(descending, y, M);
 
-        assertEquals(3, interpolator.hunt(DESCENDING_VALUE));
+        assertEquals(EXPECTED_INDEX_3, interpolator.hunt(DESCENDING_VALUE));
     }
 
     /**
@@ -259,9 +279,9 @@ class BaseInterpolatorTest {
         when(interpolator.rawinterp(anyInt(), anyDouble()))
                 .thenAnswer(invocation -> (double) invocation.getArgument(0, Integer.class));
 
-        assertEquals(3.0, interpolator.interpolate(BETWEEN_3_AND_4));
-        assertEquals(3.0, interpolator.interpolate(BETWEEN_3_AND_4));
-        assertEquals(4.0, interpolator.interpolate(BETWEEN_4_AND_5));
+        assertEquals(EXPECTED_VALUE_3, interpolator.interpolate(BETWEEN_3_AND_4));
+        assertEquals(EXPECTED_VALUE_3, interpolator.interpolate(BETWEEN_3_AND_4));
+        assertEquals(EXPECTED_VALUE_4, interpolator.interpolate(BETWEEN_4_AND_5));
     }
 
     /**

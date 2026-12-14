@@ -50,6 +50,21 @@ class LaguerrePolynomialRootsEstimatorTest {
     private static final int TIMES = 100;
 
     /**
+     * Expected number of roots of a polynomial of degree 3.
+     */
+    private static final int NUM_ROOTS = 3;
+
+    /**
+     * Number of parameters of a polynomial of degree 2.
+     */
+    private static final int QUADRATIC_PARAMS_LENGTH = 3;
+
+    /**
+     * Number of parameters of a polynomial of degree 3.
+     */
+    private static final int CUBIC_PARAMS_LENGTH = 4;
+
+    /**
      * Checks the default constructor.
      */
     @Test
@@ -323,7 +338,7 @@ class LaguerrePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot2), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot3), TOLERANCE));
@@ -343,7 +358,7 @@ class LaguerrePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             // because roots1 might be exchanged, we check for their
             // real parts and absolute value of their imaginary parts (which are
             // the same but with opposite sign because they are complex
@@ -365,7 +380,7 @@ class LaguerrePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot2), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot2), TOLERANCE));
@@ -380,7 +395,7 @@ class LaguerrePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot1), TOLERANCE));
@@ -447,7 +462,7 @@ class LaguerrePolynomialRootsEstimatorTest {
      */
     private Complex[] generateSecondDegreePolynomialParams(final Complex root1, final Complex root2) {
 
-        final var out = new Complex[3];
+        final var out = new Complex[QUADRATIC_PARAMS_LENGTH];
         // p(x) = (x - root1) * (x - root2) = x * x - (root1 * root2) * x +
         // root1 + root2
         out[2] = new Complex(1.0, 0.0);
@@ -472,7 +487,7 @@ class LaguerrePolynomialRootsEstimatorTest {
     private Complex[] generateThirdDegreePolynomialParams(
             final Complex root1, final Complex root2, final Complex root3) {
 
-        final var out = new Complex[4];
+        final var out = new Complex[CUBIC_PARAMS_LENGTH];
         // p(x) = (x - root1) * (x - root2) * (x - root3) =
         // (x * x - (root1 + root2) * x + root1 * root2) * (x - root3) =
         // (x * x * x - (root1 + root2) * x * x + (root1 + root2) * x

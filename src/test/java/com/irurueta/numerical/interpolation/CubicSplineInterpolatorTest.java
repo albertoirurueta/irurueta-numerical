@@ -68,6 +68,21 @@ class CubicSplineInterpolatorTest {
     private static final double ABSOLUTE_ERROR_3 = 1e-1;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Number of samples 3.
+     */
+    private static final int SAMPLES_3 = 3;
+
+    /**
+     * Number of samples 4.
+     */
+    private static final int SAMPLES_4 = 4;
+
+    /**
      * Verifies that interpolate returns expected result when first degree polynomial.
      *
      * @throws InterpolationException if interpolation fails
@@ -111,7 +126,7 @@ class CubicSplineInterpolatorTest {
     @Test
     void interpolate_whenSecondDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(2, 3, ABSOLUTE_ERROR_2);
+        assertInterpolation(2, SAMPLES_3, ABSOLUTE_ERROR_2);
     }
 
     /**
@@ -122,7 +137,7 @@ class CubicSplineInterpolatorTest {
      */
     @Test
     void interpolate_whenThirdDegreePolynomial_returnsExpectedResult() throws InterpolationException, SortingException {
-        assertInterpolation(3, SAMPLES, ABSOLUTE_ERROR_3);
+        assertInterpolation(DEGREE_3, SAMPLES, ABSOLUTE_ERROR_3);
     }
 
     /**
@@ -134,7 +149,7 @@ class CubicSplineInterpolatorTest {
     @Test
     void interpolate_whenThirdDegreePolynomialMinimumSamples_returnsExpectedResult() throws InterpolationException,
             SortingException {
-        assertInterpolation(3, 4, ABSOLUTE_ERROR_3);
+        assertInterpolation(DEGREE_3, SAMPLES_4, ABSOLUTE_ERROR_3);
     }
 
     /**

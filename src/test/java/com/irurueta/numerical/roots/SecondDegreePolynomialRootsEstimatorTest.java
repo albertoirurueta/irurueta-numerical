@@ -50,6 +50,16 @@ class SecondDegreePolynomialRootsEstimatorTest {
     private static final int TIMES = 100;
 
     /**
+     * Number of parameters of a polynomial of degree 2.
+     */
+    private static final int QUADRATIC_PARAMS_LENGTH = 3;
+
+    /**
+     * Length of a polynomial parameters array having a trailing zero coefficient.
+     */
+    private static final int EXTENDED_PARAMS_LENGTH = 4;
+
+    /**
      * Checks the default constructor.
      */
     @Test
@@ -74,7 +84,7 @@ class SecondDegreePolynomialRootsEstimatorTest {
      */
     @Test
     void constructor_whenValidParameters_setsPolynomialParameters() throws NotAvailableException, NotReadyException {
-        final var polyParams = new double[3];
+        final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         // to ensure it's of the expected degree
         polyParams[2] = 1.0;
 
@@ -122,9 +132,9 @@ class SecondDegreePolynomialRootsEstimatorTest {
     @Test
     void setPolynomialParameters_whenValidParameters_updatesParameters()
             throws LockedException, NotAvailableException {
-        final var polyParams = new double[3];
+        final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         polyParams[2] = 1.0;
-        final var polyParams2 = new double[4];
+        final var polyParams2 = new double[EXTENDED_PARAMS_LENGTH];
         polyParams2[2] = 1.0;
         polyParams2[3] = 0.0;
         final var estimator = new SecondDegreePolynomialRootsEstimator();
@@ -146,7 +156,7 @@ class SecondDegreePolynomialRootsEstimatorTest {
     @Test
     void setPolynomialParameters_whenInvalidParameters_throwsIllegalArgumentException() {
         final var badPolyParams = new double[2];
-        final var badPolyParams2 = new double[3];
+        final var badPolyParams2 = new double[QUADRATIC_PARAMS_LENGTH];
         badPolyParams2[2] = 0.0;
         final var estimator = new SecondDegreePolynomialRootsEstimator();
 
@@ -162,7 +172,8 @@ class SecondDegreePolynomialRootsEstimatorTest {
         final var estimator = new SecondDegreePolynomialRootsEstimator();
 
         // attempting to use complex parameters will also raise an IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(new Complex[3]));
+        assertThrows(IllegalArgumentException.class,
+                () -> estimator.setPolynomialParameters(new Complex[QUADRATIC_PARAMS_LENGTH]));
     }
 
     /**
@@ -325,7 +336,7 @@ class SecondDegreePolynomialRootsEstimatorTest {
      * @return polynomial parameters.
      */
     private double[] generateSecondDegreePolynomialParams(final Complex root1, final Complex root2) {
-        final var out = new double[3];
+        final var out = new double[QUADRATIC_PARAMS_LENGTH];
         // p(x) = (x - root1) * (x - root2) = x * x - (root1 + root2) * x +
         // root1 * root2
         out[2] = 1.0;

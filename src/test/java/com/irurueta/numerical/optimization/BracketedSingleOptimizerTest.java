@@ -22,10 +22,12 @@ import com.irurueta.numerical.NotAvailableException;
 import com.irurueta.numerical.NotReadyException;
 import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
 import org.junit.jupiter.api.Test;
+import org.mockito.exceptions.base.MockitoException;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -149,11 +151,12 @@ class BracketedSingleOptimizerTest {
      * Verifies that the constructor with an invalid bracket is rejected.
      */
     @Test
-    void constructor_whenInvalidBracket_throwsException() {
+    void constructor_whenInvalidBracket_throwsInvalidBracketRangeException() {
         final var settings = withSettings().useConstructor(MAX_POINT, MIDDLE_POINT, MIN_POINT)
                 .defaultAnswer(CALLS_REAL_METHODS);
 
-        assertThrows(Exception.class, () -> mock(BracketedSingleOptimizer.class, settings));
+        final var e = assertThrows(MockitoException.class, () -> mock(BracketedSingleOptimizer.class, settings));
+        assertInstanceOf(InvalidBracketRangeException.class, rootCause(e));
     }
 
     /**
@@ -493,5 +496,20 @@ class BracketedSingleOptimizerTest {
         return mock(BracketedSingleOptimizer.class,
                 withSettings().useConstructor(LISTENER, MIN_POINT, MIDDLE_POINT, MAX_POINT)
                         .defaultAnswer(CALLS_REAL_METHODS));
+    }
+
+    /**
+     * Returns the innermost cause of provided throwable, which is the exception
+     * thrown by the real constructor when Mockito fails to create a mock.
+     *
+     * @param throwable throwable to inspect.
+     * @return innermost cause, or provided throwable when it has no cause.
+     */
+    private static Throwable rootCause(final Throwable throwable) {
+        var result = throwable;
+        while (result.getCause() != null && result.getCause() != result) {
+            result = result.getCause();
+        }
+        return result;
     }
 }

@@ -122,6 +122,11 @@ class SimpsonMidPointQuadratureMatrixIntegratorTest {
     private static final int MAX_EVALUATIONS = 1000;
 
     /**
+     * Expected value of the improper integral.
+     */
+    private static final double EXPECTED_IMPROPER_INTEGRAL = 1.24663;
+
+    /**
      * Checks that {@code integrate} returns expected result when first degree polynomial.
      *
      * @throws IntegrationException if integration fails.
@@ -243,7 +248,7 @@ class SimpsonMidPointQuadratureMatrixIntegratorTest {
         integrator.integrate(integrationResult);
 
         final var expected = 0.5 * Math.exp(Gamma.gammln(5.0 / 14.0));
-        assertEquals(1.24663, expected, ABSOLUTE_ERROR_IMPROPER_3);
+        assertEquals(EXPECTED_IMPROPER_INTEGRAL, expected, ABSOLUTE_ERROR_IMPROPER_3);
 
         // check
         final var expectedResult = new Matrix(1, 1);

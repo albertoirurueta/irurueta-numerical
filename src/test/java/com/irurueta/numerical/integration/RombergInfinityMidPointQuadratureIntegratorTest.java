@@ -75,6 +75,26 @@ class RombergInfinityMidPointQuadratureIntegratorTest {
     private static final double ALMOST_INFINITY = 1e99;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Polynomial degree of 4.
+     */
+    private static final int DEGREE_4 = 4;
+
+    /**
+     * Polynomial degree of 5.
+     */
+    private static final int DEGREE_5 = 5;
+
+    /**
+     * Polynomial degree of 6.
+     */
+    private static final int DEGREE_6 = 6;
+
+    /**
      * Checks that integrate returns expected result when first degree polynomial.
      */
     @Test
@@ -95,7 +115,7 @@ class RombergInfinityMidPointQuadratureIntegratorTest {
      */
     @Test
     void integrate_whenThirdDegreePolynomial_returnsExpectedResult() throws IntegrationException {
-        assertPolynomialIntegration(3, ABSOLUTE_ERROR_3);
+        assertPolynomialIntegration(DEGREE_3, ABSOLUTE_ERROR_3);
     }
 
     /**
@@ -103,7 +123,7 @@ class RombergInfinityMidPointQuadratureIntegratorTest {
      */
     @Test
     void integrate_whenFourthDegreePolynomial_returnsExpectedResult() throws IntegrationException {
-        assertPolynomialIntegration(4, ABSOLUTE_ERROR_4);
+        assertPolynomialIntegration(DEGREE_4, ABSOLUTE_ERROR_4);
     }
 
     /**
@@ -111,7 +131,7 @@ class RombergInfinityMidPointQuadratureIntegratorTest {
      */
     @Test
     void integrate_whenFifthDegreePolynomial_returnsExpectedResult() throws IntegrationException {
-        assertPolynomialIntegration(5, ABSOLUTE_ERROR_5);
+        assertPolynomialIntegration(DEGREE_5, ABSOLUTE_ERROR_5);
     }
 
     /**
@@ -119,7 +139,7 @@ class RombergInfinityMidPointQuadratureIntegratorTest {
      */
     @Test
     void integrate_whenSixthDegreePolynomial_returnsExpectedResult() throws IntegrationException {
-        assertPolynomialIntegration(6, ABSOLUTE_ERROR_6);
+        assertPolynomialIntegration(DEGREE_6, ABSOLUTE_ERROR_6);
     }
 
     /**

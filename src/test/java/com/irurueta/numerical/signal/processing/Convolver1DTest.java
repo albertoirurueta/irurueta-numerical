@@ -17,6 +17,8 @@ package com.irurueta.numerical.signal.processing;
 
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -46,6 +48,11 @@ class Convolver1DTest {
     private static final double MIN_RANDOM_VALUE = -10.0;
 
     /**
+     * Five-sample signal used to check edge handling positions.
+     */
+    private static final double[] SIGNAL = {1.0, 2.0, 3.0, 4.0, 5.0};
+
+    /**
      * Maximum value used to generate random values.
      */
     private static final double MAX_RANDOM_VALUE = 10.0;
@@ -59,6 +66,11 @@ class Convolver1DTest {
      * Value used for constant edge handling.
      */
     private static final double CONSTANT_EDGE_VALUE = 10.0;
+
+    /**
+     * Kernel center that is out of range for the tested kernels.
+     */
+    private static final int INVALID_KERNEL_CENTER = 3;
 
     /**
      * Mocked listener notified during convolutions.
@@ -266,7 +278,7 @@ class Convolver1DTest {
 
         assertTrue(convolver.isReady());
 
-        convolver.setKernelCenter(3);
+        convolver.setKernelCenter(INVALID_KERNEL_CENTER);
 
         assertFalse(convolver.isReady());
 
@@ -300,7 +312,7 @@ class Convolver1DTest {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 0,
                 ConvolverEdgeMethod.ZERO_EDGE, 0.0, new double[1], listener));
-        assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 3,
+        assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, INVALID_KERNEL_CENTER,
                 ConvolverEdgeMethod.ZERO_EDGE, 0.0, result, listener));
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.ZERO_EDGE, 0.0, result);
@@ -550,7 +562,7 @@ class Convolver1DTest {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 0,
                 ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, new double[1], listener));
-        assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 3,
+        assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, INVALID_KERNEL_CENTER,
                 ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result, listener));
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.CONSTANT_EDGE, constantValue, result);
@@ -633,7 +645,7 @@ class Convolver1DTest {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 0,
                 ConvolverEdgeMethod.REPEAT_EDGE, 0.0, new double[1], listener));
-        assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 3,
+        assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, INVALID_KERNEL_CENTER,
                 ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result, listener));
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.REPEAT_EDGE, 0.0, result);
@@ -716,7 +728,7 @@ class Convolver1DTest {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 0,
                 ConvolverEdgeMethod.MIRROR_EDGE, 0.0, new double[1], listener));
-        assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, 3,
+        assertThrows(IllegalArgumentException.class, () -> Convolver1D.convolve(signal, kernel, INVALID_KERNEL_CENTER,
                 ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result, listener));
 
         Convolver1D.convolve(signal, kernel, 0, ConvolverEdgeMethod.MIRROR_EDGE, 0.0, result);
@@ -774,105 +786,62 @@ class Convolver1DTest {
     }
 
     /**
-     * Checks signal values using zero edge handling.
+     * Checks signal values using zero edge handling: positions outside the signal return zero.
+     *
+     * @param position requested position.
+     * @param expected expected signal value.
      */
-    @Test
-    void getSignalValueZero_whenIndexInAndOutOfRange_returnsExpectedValue() {
-        final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
-
-        assertEquals(0.0, Convolver1D.getSignalValueZero(signal, -1), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueZero(signal, 0), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueZero(signal, 1), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueZero(signal, 2), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueZero(signal, 3), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueZero(signal, 4), 0.0);
-        assertEquals(0.0, Convolver1D.getSignalValueZero(signal, 5), 0.0);
+    @ParameterizedTest
+    @CsvSource({"-1, 0.0", "0, 1.0", "1, 2.0", "2, 3.0", "3, 4.0", "4, 5.0", "5, 0.0"})
+    void getSignalValueZero_whenIndexInAndOutOfRange_returnsExpectedValue(final int position, final double expected) {
+        assertEquals(expected, Convolver1D.getSignalValueZero(SIGNAL, position), 0.0);
     }
 
     /**
-     * Checks signal values using constant edge handling.
+     * Checks signal values using constant edge handling: positions outside the signal return the constant value.
+     *
+     * @param position requested position.
+     * @param expected expected signal value, or {@code NaN} when the constant value is expected.
      */
-    @Test
-    void getSignalValueConstant_whenIndexInAndOutOfRange_returnsExpectedValue() {
+    @ParameterizedTest
+    @CsvSource({"-1, NaN", "0, 1.0", "1, 2.0", "2, 3.0", "3, 4.0", "4, 5.0", "5, NaN"})
+    void getSignalValueConstant_whenIndexInAndOutOfRange_returnsExpectedValue(
+            final int position, final double expected) {
         final var randomizer = new UniformRandomizer();
         final var constantValue = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+        final var value = Double.isNaN(expected) ? constantValue : expected;
 
-        final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
-
-        assertEquals(Convolver1D.getSignalValueConstant(signal, -1, constantValue), constantValue, 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueConstant(signal, 0, constantValue), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueConstant(signal, 1, constantValue), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueConstant(signal, 2, constantValue), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueConstant(signal, 3, constantValue), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueConstant(signal, 4, constantValue), 0.0);
-        assertEquals(Convolver1D.getSignalValueConstant(signal, 5, constantValue), constantValue, 0.0);
+        assertEquals(value, Convolver1D.getSignalValueConstant(SIGNAL, position, constantValue), 0.0);
     }
 
     /**
-     * Checks signal values using repeat edge handling.
+     * Checks signal values using repeat edge handling: the signal repeats periodically outside its boundaries.
+     *
+     * @param position requested position.
+     * @param expected expected signal value.
      */
-    @Test
-    void getSignalValueRepeat_whenIndexInAndOutOfRange_returnsExpectedValue() {
-        final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
-
-        assertEquals(4.0, Convolver1D.getSignalValueRepeat(signal, -12), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueRepeat(signal, -11), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueRepeat(signal, -10), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueRepeat(signal, -9), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueRepeat(signal, -8), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueRepeat(signal, -7), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueRepeat(signal, -6), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueRepeat(signal, -5), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueRepeat(signal, -4), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueRepeat(signal, -3), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueRepeat(signal, -2), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueRepeat(signal, -1), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueRepeat(signal, 0), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueRepeat(signal, 1), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueRepeat(signal, 2), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueRepeat(signal, 3), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueRepeat(signal, 4), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueRepeat(signal, 5), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueRepeat(signal, 6), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueRepeat(signal, 7), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueRepeat(signal, 8), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueRepeat(signal, 9), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueRepeat(signal, 10), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueRepeat(signal, 11), 0.0);
+    @ParameterizedTest
+    @CsvSource({"-12, 4.0", "-11, 5.0", "-10, 1.0", "-9, 2.0", "-8, 3.0", "-7, 4.0", "-6, 5.0", "-5, 1.0",
+            "-4, 2.0", "-3, 3.0", "-2, 4.0", "-1, 5.0", "0, 1.0", "1, 2.0", "2, 3.0", "3, 4.0", "4, 5.0", "5, 1.0",
+            "6, 2.0", "7, 3.0", "8, 4.0", "9, 5.0", "10, 1.0", "11, 2.0"})
+    void getSignalValueRepeat_whenIndexInAndOutOfRange_returnsExpectedValue(final int position, final double expected) {
+        assertEquals(expected, Convolver1D.getSignalValueRepeat(SIGNAL, position), 0.0);
     }
 
     /**
-     * Checks signal values using mirror edge handling.
+     * Checks signal values using mirror edge handling: the signal is reflected at its boundaries.
+     *
+     * @param position requested position.
+     * @param expected expected signal value.
      */
-    @Test
-    void getSignalValueMirror_whenIndexInAndOutOfRange_returnsExpectedValue() {
-        final double[] signal = {1.0, 2.0, 3.0, 4.0, 5.0};
-
-        assertEquals(2.0, Convolver1D.getSignalValueMirror(signal, -12), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueMirror(signal, -11), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueMirror(signal, -10), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueMirror(signal, -9), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueMirror(signal, -8), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueMirror(signal, -7), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueMirror(signal, -6), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueMirror(signal, -5), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueMirror(signal, -4), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueMirror(signal, -3), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueMirror(signal, -2), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueMirror(signal, -1), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueMirror(signal, 0), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueMirror(signal, 1), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueMirror(signal, 2), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueMirror(signal, 3), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueMirror(signal, 4), 0.0);
-        assertEquals(5.0, Convolver1D.getSignalValueMirror(signal, 5), 0.0);
-        assertEquals(4.0, Convolver1D.getSignalValueMirror(signal, 6), 0.0);
-        assertEquals(3.0, Convolver1D.getSignalValueMirror(signal, 7), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueMirror(signal, 8), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueMirror(signal, 9), 0.0);
-        assertEquals(1.0, Convolver1D.getSignalValueMirror(signal, 10), 0.0);
-        assertEquals(2.0, Convolver1D.getSignalValueMirror(signal, 11), 0.0);
+    @ParameterizedTest
+    @CsvSource({"-12, 2.0", "-11, 1.0", "-10, 1.0", "-9, 2.0", "-8, 3.0", "-7, 4.0", "-6, 5.0", "-5, 5.0",
+            "-4, 4.0", "-3, 3.0", "-2, 2.0", "-1, 1.0", "0, 1.0", "1, 2.0", "2, 3.0", "3, 4.0", "4, 5.0", "5, 5.0",
+            "6, 4.0", "7, 3.0", "8, 2.0", "9, 1.0", "10, 1.0", "11, 2.0"})
+    void getSignalValueMirror_whenIndexInAndOutOfRange_returnsExpectedValue(final int position, final double expected) {
+        assertEquals(expected, Convolver1D.getSignalValueMirror(SIGNAL, position), 0.0);
     }
+
     /**
      * Verifies that the mocked listener was notified of exactly one complete convolution.
      */

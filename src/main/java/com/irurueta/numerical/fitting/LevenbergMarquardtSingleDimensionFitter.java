@@ -307,6 +307,32 @@ public class LevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitt
     }
 
     /**
+     * Fits a function to provided data so that parameters associated to that
+     * function can be estimated along with their covariance matrix and chi
+     * square value.
+     * If chi square value is close to 1, the fit is usually good.
+     * If it is much larger, then error cannot be properly fitted.
+     * If it is close to zero, then the model overfits the error.
+     * Methods {@link #getP()} and {@link #getQ()} can also be used to determine
+     * the quality of the fit.
+     *
+     * @throws FittingException  if fitting fails.
+     * @throws NotReadyException if enough input data has not yet been provided.
+     */
+    @Override
+    public void fit() throws FittingException, NotReadyException {
+        prepareFit();
+        try {
+            covar = solver.fit(new LevenbergMarquardtScalarModel(y, solver.getMa(),
+                    (i, params, derivatives) -> evaluator.evaluate(i, x[i], params, derivatives)),
+                    a, covar, sig, ndat);
+            resultAvailable = true;
+        } finally {
+            chisq = solver.getChisq();
+        }
+    }
+
+    /**
      * Indicates whether covariance must be adjusted or not.
      * When covariance adjustment is enabled, then covariance is recomputed taking
      * into account input samples, input standard deviations of the samples and
@@ -364,8 +390,7 @@ public class LevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitt
      * @param val value to be set for parameter at position i.
      */
     public void hold(final int i, final double val) {
-        solver.hold(i);
-        a[i] = val;
+        solver.hold(i, a, val);
     }
 
     /**
@@ -376,36 +401,6 @@ public class LevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitt
      */
     public void free(final int i) {
         solver.free(i);
-    }
-
-    /**
-     * Fits a function to provided data so that parameters associated to that
-     * function can be estimated along with their covariance matrix and chi
-     * square value.
-     * If chi square value is close to 1, the fit is usually good.
-     * If it is much larger, then error cannot be properly fitted.
-     * If it is close to zero, then the model overfits the error.
-     * Methods {@link #getP()} and {@link #getQ()} can also be used to determine
-     * the quality of the fit.
-     *
-     * @throws FittingException  if fitting fails.
-     * @throws NotReadyException if enough input data has not yet been provided.
-     */
-    @Override
-    public void fit() throws FittingException, NotReadyException {
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-
-        resultAvailable = false;
-        try {
-            covar = solver.fit(new LevenbergMarquardtScalarModel(y, solver.getMa(),
-                    (i, params, derivatives) -> evaluator.evaluate(i, x[i], params, derivatives)),
-                    a, covar, sig, ndat);
-            resultAvailable = true;
-        } finally {
-            chisq = solver.getChisq();
-        }
     }
 
     /**

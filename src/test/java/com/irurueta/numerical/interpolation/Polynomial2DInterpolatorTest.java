@@ -59,6 +59,11 @@ class Polynomial2DInterpolatorTest {
     private static final double ABSOLUTE_ERROR_2 = 1e-1;
 
     /**
+     * Number of samples 3.
+     */
+    private static final int SAMPLES_3 = 3;
+
+    /**
      * Verifies that interpolate returns expected result when first degree 2d polynomial.
      *
      * @throws SortingException if sorting fails
@@ -107,7 +112,7 @@ class Polynomial2DInterpolatorTest {
     @Test
     void interpolate_whenSecondDegree2DPolynomialMinimumSamples_returnsExpectedResult() throws SortingException,
             WrongSizeException, InterpolationException {
-        assertInterpolation(2, 3, ABSOLUTE_ERROR_2);
+        assertInterpolation(2, SAMPLES_3, ABSOLUTE_ERROR_2);
     }
 
     /**

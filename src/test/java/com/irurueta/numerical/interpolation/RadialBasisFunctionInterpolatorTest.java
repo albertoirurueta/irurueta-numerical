@@ -105,6 +105,11 @@ class RadialBasisFunctionInterpolatorTest {
     private static final double ABSOLUTE_ERROR_GAUSS_3 = 1e-1;
 
     /**
+     * Dimension of 3.
+     */
+    private static final int DIMENSION_3 = 3;
+
+    /**
      * Verifies that interpolate returns expected result when dim 1and multi quadric rbf.
      *
      * @throws InterpolationException if interpolation fails
@@ -209,7 +214,7 @@ class RadialBasisFunctionInterpolatorTest {
     @Test
     void interpolate_whenDim3AndMultiQuadricRbf_returnsExpectedResult() throws InterpolationException,
             WrongSizeException {
-        assertInterpolation(3, new MultiQuadricRadialBasisFunction(), ABSOLUTE_ERROR_MQ_3);
+        assertInterpolation(DIMENSION_3, new MultiQuadricRadialBasisFunction(), ABSOLUTE_ERROR_MQ_3);
     }
 
     /**
@@ -221,7 +226,7 @@ class RadialBasisFunctionInterpolatorTest {
     @Test
     void interpolate_whenDim3AndInverseMultiQuadricRbf_returnsExpectedResult() throws InterpolationException,
             WrongSizeException {
-        assertInterpolation(3, new InverseMultiQuadricRadialBasisFunction(), ABSOLUTE_ERROR_INVMQ_3);
+        assertInterpolation(DIMENSION_3, new InverseMultiQuadricRadialBasisFunction(), ABSOLUTE_ERROR_INVMQ_3);
     }
 
     /**
@@ -233,7 +238,7 @@ class RadialBasisFunctionInterpolatorTest {
     @Test
     void interpolate_whenDim3AndThinPlateRbf_returnsExpectedResult() throws InterpolationException,
             WrongSizeException {
-        assertInterpolation(3, new ThinPlateRadialBasisFunction(), ABSOLUTE_ERROR_THINPLATE_3);
+        assertInterpolation(DIMENSION_3, new ThinPlateRadialBasisFunction(), ABSOLUTE_ERROR_THINPLATE_3);
     }
 
     /**
@@ -245,7 +250,7 @@ class RadialBasisFunctionInterpolatorTest {
     @Test
     void interpolate_whenDim3AndGaussianRbf_returnsExpectedResult() throws InterpolationException,
             WrongSizeException {
-        assertInterpolation(3, new GaussianRadialBasisFunction(), ABSOLUTE_ERROR_GAUSS_3);
+        assertInterpolation(DIMENSION_3, new GaussianRadialBasisFunction(), ABSOLUTE_ERROR_GAUSS_3);
     }
 
     /**

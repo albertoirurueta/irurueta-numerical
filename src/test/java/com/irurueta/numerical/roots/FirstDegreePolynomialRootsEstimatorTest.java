@@ -50,6 +50,11 @@ class FirstDegreePolynomialRootsEstimatorTest {
     private static final int TIMES = 100;
 
     /**
+     * Length of a polynomial parameters array having a trailing zero coefficient.
+     */
+    private static final int EXTENDED_PARAMS_LENGTH = 3;
+
+    /**
      * Checks the default constructor.
      */
     @Test
@@ -120,7 +125,7 @@ class FirstDegreePolynomialRootsEstimatorTest {
             throws LockedException, NotAvailableException {
         final var polyParams = new double[2];
         polyParams[1] = 1.0;
-        final var polyParams2 = new double[3];
+        final var polyParams2 = new double[EXTENDED_PARAMS_LENGTH];
         polyParams2[1] = 1.0;
         polyParams2[2] = 0.0;
         final var estimator = new FirstDegreePolynomialRootsEstimator();

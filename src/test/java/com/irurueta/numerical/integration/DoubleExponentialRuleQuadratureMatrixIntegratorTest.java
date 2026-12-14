@@ -113,6 +113,31 @@ class DoubleExponentialRuleQuadratureMatrixIntegratorTest {
     private static final double EPS = 3.0e-9;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Polynomial degree of 4.
+     */
+    private static final int DEGREE_4 = 4;
+
+    /**
+     * Polynomial degree of 5.
+     */
+    private static final int DEGREE_5 = 5;
+
+    /**
+     * Polynomial degree of 6.
+     */
+    private static final int DEGREE_6 = 6;
+
+    /**
+     * Expected value of the improper integral.
+     */
+    private static final double EXPECTED_IMPROPER_INTEGRAL = 1.24663;
+
+    /**
      * Checks that {@code constructor} makes new instance when created.
      *
      * @throws WrongSizeException if a matrix cannot be built.
@@ -221,7 +246,7 @@ class DoubleExponentialRuleQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenThirdDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        assertPolynomialIntegration(3, ABSOLUTE_ERROR_3);
+        assertPolynomialIntegration(DEGREE_3, ABSOLUTE_ERROR_3);
     }
 
     /**
@@ -232,7 +257,7 @@ class DoubleExponentialRuleQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenFourthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        assertPolynomialIntegration(4, ABSOLUTE_ERROR_4);
+        assertPolynomialIntegration(DEGREE_4, ABSOLUTE_ERROR_4);
     }
 
     /**
@@ -243,7 +268,7 @@ class DoubleExponentialRuleQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenFifthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        assertPolynomialIntegration(5, ABSOLUTE_ERROR_5);
+        assertPolynomialIntegration(DEGREE_5, ABSOLUTE_ERROR_5);
     }
 
     /**
@@ -254,7 +279,7 @@ class DoubleExponentialRuleQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenSixthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        assertPolynomialIntegration(6, ABSOLUTE_ERROR_5);
+        assertPolynomialIntegration(DEGREE_6, ABSOLUTE_ERROR_5);
     }
 
     /**
@@ -555,7 +580,7 @@ class DoubleExponentialRuleQuadratureMatrixIntegratorTest {
 
         // check
         final var expected = 0.5 * Math.exp(Gamma.gammln(5.0 / 14.0));
-        assertEquals(1.24663, expected, ABSOLUTE_ERROR_IMPROPER_3);
+        assertEquals(EXPECTED_IMPROPER_INTEGRAL, expected, ABSOLUTE_ERROR_IMPROPER_3);
 
         final var expectedResult = new Matrix(1, 1);
         expectedResult.setElementAtIndex(0, expected);

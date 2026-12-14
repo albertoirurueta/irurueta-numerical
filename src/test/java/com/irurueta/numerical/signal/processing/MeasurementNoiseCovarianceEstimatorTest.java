@@ -57,6 +57,11 @@ class MeasurementNoiseCovarianceEstimatorTest {
     private static final double TIGHT_ERROR = 1e-12;
 
     /**
+     * Sample length that does not match the estimator dimension.
+     */
+    private static final int WRONG_SAMPLE_LENGTH = 3;
+
+    /**
      * Checks the constructor with valid measure parameters.
      *
      * @throws SignalProcessingException if the estimator cannot be created.
@@ -96,7 +101,7 @@ class MeasurementNoiseCovarianceEstimatorTest {
         final var f = new File(ACCELERATION_NO_MOTION);
         final var data = AccelerationFileLoader.load(f);
 
-        final var sample = new double[3];
+        final var sample = new double[MEASURE_PARAMS];
 
         for (var i = 0; i < data.numSamples; i++) {
             sample[0] = data.accelerationX[i];
@@ -112,7 +117,7 @@ class MeasurementNoiseCovarianceEstimatorTest {
         assertEquals(data.numSamples, estimator.getSampleCount());
 
         // compute sample average
-        final var sampleAverage2 = new double[3];
+        final var sampleAverage2 = new double[MEASURE_PARAMS];
         for (var i = 0; i < data.numSamples; i++) {
             sampleAverage2[0] += data.accelerationX[i] / data.numSamples;
             sampleAverage2[1] += data.accelerationY[i] / data.numSamples;
@@ -123,7 +128,7 @@ class MeasurementNoiseCovarianceEstimatorTest {
         assertArrayEquals(sampleAverage, sampleAverage2, ABSOLUTE_ERROR);
 
         // compute centered batch population covariance
-        final var samples = new double[data.numSamples][3];
+        final var samples = new double[data.numSamples][MEASURE_PARAMS];
         for (var i = 0; i < data.numSamples; i++) {
             samples[i][0] = data.accelerationX[i];
             samples[i][1] = data.accelerationY[i];
@@ -180,9 +185,9 @@ class MeasurementNoiseCovarianceEstimatorTest {
             final var cov = estimator.update(samples[n - 1]);
 
             final var subset = Arrays.copyOf(samples, n);
-            final var mean = new double[3];
+            final var mean = new double[MEASURE_PARAMS];
             for (final var sample : subset) {
-                for (var j = 0; j < 3; j++) {
+                for (var j = 0; j < MEASURE_PARAMS; j++) {
                     mean[j] += sample[j] / n;
                 }
             }
@@ -191,8 +196,8 @@ class MeasurementNoiseCovarianceEstimatorTest {
             assertMatrixEquals(batchCovariance(subset, mean), cov, TIGHT_ERROR);
 
             // covariance must be symmetric
-            for (var i = 0; i < 3; i++) {
-                for (var j = i + 1; j < 3; j++) {
+            for (var i = 0; i < MEASURE_PARAMS; i++) {
+                for (var j = i + 1; j < MEASURE_PARAMS; j++) {
                     assertEquals(cov.getElementAt(i, j), cov.getElementAt(j, i), TIGHT_ERROR);
                 }
             }
@@ -208,7 +213,7 @@ class MeasurementNoiseCovarianceEstimatorTest {
     void update_whenWrongSampleSize_throwsIllegalArgumentException() throws SignalProcessingException {
         final var estimator = new MeasurementNoiseCovarianceEstimator(2);
 
-        final var sample = new double[3];
+        final var sample = new double[WRONG_SAMPLE_LENGTH];
         assertThrows(IllegalArgumentException.class, () -> estimator.update(sample));
     }
 

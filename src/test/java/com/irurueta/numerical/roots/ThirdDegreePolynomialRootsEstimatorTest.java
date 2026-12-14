@@ -50,6 +50,26 @@ class ThirdDegreePolynomialRootsEstimatorTest {
     private static final int TIMES = 100;
 
     /**
+     * Number of parameters of a polynomial of degree 3.
+     */
+    private static final int CUBIC_PARAMS_LENGTH = 4;
+
+    /**
+     * Number of parameters of a polynomial of degree 2.
+     */
+    private static final int QUADRATIC_PARAMS_LENGTH = 3;
+
+    /**
+     * Number of parameters of a polynomial of degree 4.
+     */
+    private static final int QUARTIC_PARAMS_LENGTH = 5;
+
+    /**
+     * Expected number of roots of a polynomial of degree 3.
+     */
+    private static final int NUM_ROOTS = 3;
+
+    /**
      * Checks the default constructor.
      */
     @Test
@@ -75,7 +95,7 @@ class ThirdDegreePolynomialRootsEstimatorTest {
      */
     @Test
     void constructor_whenValidParameters_setsPolynomialParameters() throws NotAvailableException, NotReadyException {
-        final var polyParams = new double[4];
+        final var polyParams = new double[CUBIC_PARAMS_LENGTH];
         // to ensure it's of the expected degree
         polyParams[3] = 1.0;
 
@@ -100,7 +120,7 @@ class ThirdDegreePolynomialRootsEstimatorTest {
      */
     @Test
     void constructor_whenInvalidParameters_throwsIllegalArgumentException() {
-        final var badPolyParams = new double[3];
+        final var badPolyParams = new double[QUADRATIC_PARAMS_LENGTH];
 
         assertThrows(IllegalArgumentException.class, () -> new ThirdDegreePolynomialRootsEstimator(badPolyParams));
     }
@@ -123,9 +143,9 @@ class ThirdDegreePolynomialRootsEstimatorTest {
     @Test
     void setPolynomialParameters_whenValidParameters_updatesParameters()
             throws LockedException, NotAvailableException {
-        final var polyParams = new double[4];
+        final var polyParams = new double[CUBIC_PARAMS_LENGTH];
         polyParams[3] = 1.0;
-        final var polyParams2 = new double[5];
+        final var polyParams2 = new double[QUARTIC_PARAMS_LENGTH];
         polyParams2[3] = 1.0;
         polyParams2[4] = 0.0;
         final var estimator = new ThirdDegreePolynomialRootsEstimator();
@@ -146,8 +166,8 @@ class ThirdDegreePolynomialRootsEstimatorTest {
      */
     @Test
     void setPolynomialParameters_whenInvalidParameters_throwsIllegalArgumentException() {
-        final var badPolyParams = new double[3];
-        final var badPolyParams2 = new double[4];
+        final var badPolyParams = new double[QUADRATIC_PARAMS_LENGTH];
+        final var badPolyParams2 = new double[CUBIC_PARAMS_LENGTH];
         badPolyParams2[3] = 0.0;
         final var estimator = new ThirdDegreePolynomialRootsEstimator();
 
@@ -163,7 +183,8 @@ class ThirdDegreePolynomialRootsEstimatorTest {
         final var estimator = new ThirdDegreePolynomialRootsEstimator();
 
         // attempting to use complex parameters will also raise an IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(new Complex[4]));
+        assertThrows(IllegalArgumentException.class,
+                () -> estimator.setPolynomialParameters(new Complex[CUBIC_PARAMS_LENGTH]));
     }
 
     /**
@@ -262,7 +283,7 @@ class ThirdDegreePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot2), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot3), TOLERANCE));
@@ -282,7 +303,7 @@ class ThirdDegreePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             // because roots1 might be exchanged, we check for their
             // real parts and absolute value of their imaginary parts (which are
             // the same but with opposite sign because they are complex
@@ -309,7 +330,7 @@ class ThirdDegreePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot2), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot2), TOLERANCE));
@@ -329,7 +350,7 @@ class ThirdDegreePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot1), TOLERANCE));
@@ -390,7 +411,7 @@ class ThirdDegreePolynomialRootsEstimatorTest {
      * @return polynomial parameters.
      */
     private static double[] generateSecondDegreePolynomialParams(final Complex root1, final Complex root2) {
-        final var out = new double[3];
+        final var out = new double[QUADRATIC_PARAMS_LENGTH];
         // p(x) = (x - root1) * (x - root2) = x * x - (root1 + root2) * x +
         // root1 * root2
         out[2] = 1.0;
@@ -414,7 +435,7 @@ class ThirdDegreePolynomialRootsEstimatorTest {
     private static double[] generateThirdDegreePolynomialParams(final Complex root1, final Complex root2,
                                                                 final Complex root3) {
 
-        final var out = new double[4];
+        final var out = new double[CUBIC_PARAMS_LENGTH];
         // p(x) = (x - root1) * (x - root2) * (x - root3) =
         // (x * x - (root1 + root2) * x + root1 * root2) * (x - root3) =
         // (x * x * x - (root1 + root2) * x * x + (root1 + root2) * x

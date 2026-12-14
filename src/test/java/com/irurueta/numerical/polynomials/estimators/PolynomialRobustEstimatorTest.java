@@ -39,6 +39,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PolynomialRobustEstimatorTest {
 
     /**
+     * Expected minimum number of evaluations required to estimate a polynomial of degree 2.
+     */
+    private static final int EXPECTED_MIN_EVALUATIONS = 3;
+
+    /**
      * Field listener.
      */
     @Mock
@@ -73,7 +78,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -138,7 +143,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(estimator.getEvaluations(), evaluations);
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -161,7 +166,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -204,7 +209,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -252,7 +257,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -319,7 +324,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -343,7 +348,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -387,7 +392,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(RANSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -435,7 +440,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -502,7 +507,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -526,7 +531,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -570,7 +575,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(LMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -618,7 +623,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -685,7 +690,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertSame(estimator.getEvaluations(), evaluations);
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -709,7 +714,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -753,7 +758,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(MSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -801,7 +806,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -868,7 +873,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(estimator.getEvaluations(), evaluations);
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -892,7 +897,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -936,7 +941,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROSACPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -984,7 +989,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -1051,7 +1056,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertNull(estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -1075,7 +1080,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertNull(estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
@@ -1120,7 +1125,7 @@ class PolynomialRobustEstimatorTest {
         // check
         assertInstanceOf(PROMedSPolynomialRobustEstimator.class, estimator);
         assertSame(evaluations, estimator.getEvaluations());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);

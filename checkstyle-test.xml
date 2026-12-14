@@ -63,5 +63,17 @@
 			<property name="query" value="//METHOD_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='Test' or @text='ParameterizedTest' or @text='RepeatedTest']]/IDENT[not(matches(@text, '^[a-z][a-zA-Z0-9]*_when[A-Z][a-zA-Z0-9]*_[a-z][a-zA-Z0-9]*$'))]"/>
 			<message key="matchxpath.match" value="Test method name must follow methodBeingTested_whenCondition_expectedResult."/>
 		</module>
+		<!-- Sizes, counts, tolerances and other expected values in tests are named constants (issue #57).
+		     Worked-example data stays literal: numbers inside array initializers, constructor arguments
+		     (for example new Polynomial(1.0, 2.0)), array subscripts, matrix element positions and
+		     arithmetic formulas are suppressed below. -->
+		<module name="MagicNumber">
+			<property name="ignoreNumbers" value="-1, 0, 1, 2"/>
+			<property name="ignoreHashCodeMethod" value="true"/>
+		</module>
+		<module name="SuppressionXpathSingleFilter">
+			<property name="checks" value="MagicNumberCheck"/>
+			<property name="query" value="//*[self::NUM_DOUBLE or self::NUM_FLOAT or self::NUM_INT or self::NUM_LONG or self::UNARY_MINUS][ancestor::ARRAY_INIT or ancestor::ELIST[parent::LITERAL_NEW] or parent::EXPR[parent::INDEX_OP] or ancestor::ELIST[parent::METHOD_CALL[DOT/IDENT[@text='setElementAt' or @text='setElementAtIndex' or @text='getElementAt' or @text='getElementAtIndex']]] or parent::STAR or parent::DIV or parent::PLUS or parent::MINUS or (parent::UNARY_MINUS and (../parent::STAR or ../parent::DIV or ../parent::PLUS or ../parent::MINUS))]"/>
+		</module>
 	</module>
 </module>

@@ -47,6 +47,21 @@ class BarycentricRationalInterpolatorTest {
     private static final int SAMPLES = 1000;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Polynomial degree of 4.
+     */
+    private static final int DEGREE_4 = 4;
+
+    /**
+     * Polynomial degree of 5.
+     */
+    private static final int DEGREE_5 = 5;
+
+    /**
      * Verifies that interpolate returns expected result when first degree polynomial.
      *
      * @throws SortingException if sorting fails
@@ -73,7 +88,7 @@ class BarycentricRationalInterpolatorTest {
      */
     @Test
     void interpolate_whenThirdDegreePolynomial_returnsExpectedResult() throws SortingException {
-        assertInterpolation(3);
+        assertInterpolation(DEGREE_3);
     }
 
     /**
@@ -83,7 +98,7 @@ class BarycentricRationalInterpolatorTest {
      */
     @Test
     void interpolate_whenFourthDegreePolynomial_returnsExpectedResult() throws SortingException {
-        assertInterpolation(4);
+        assertInterpolation(DEGREE_4);
     }
 
     /**
@@ -93,7 +108,7 @@ class BarycentricRationalInterpolatorTest {
      */
     @Test
     void interpolate_whenFifthDegreePolynomial_returnsExpectedResult() throws SortingException {
-        assertInterpolation(5);
+        assertInterpolation(DEGREE_5);
     }
 
     /**

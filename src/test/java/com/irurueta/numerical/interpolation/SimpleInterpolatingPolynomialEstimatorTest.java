@@ -28,6 +28,16 @@ class SimpleInterpolatingPolynomialEstimatorTest {
     private static final double ABSOLUTE_ERROR = 1e-5;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Polynomial degree of 4.
+     */
+    private static final int DEGREE_4 = 4;
+
+    /**
      * Verifies that estimate returns expected result when first degree.
      */
     @Test
@@ -48,7 +58,7 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimate_whenThirdDegree_returnsExpectedResult() {
-        assertEstimation(3);
+        assertEstimation(DEGREE_3);
     }
 
     /**
@@ -56,7 +66,7 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimate_whenFourthDegree_returnsExpectedResult() {
-        assertEstimation(4);
+        assertEstimation(DEGREE_4);
     }
 
     /**
@@ -86,7 +96,7 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimateCoefficients_whenThirdDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimationCoefficients(3);
+        assertEstimationCoefficients(DEGREE_3);
     }
 
     /**
@@ -96,7 +106,7 @@ class SimpleInterpolatingPolynomialEstimatorTest {
      */
     @Test
     void estimateCoefficients_whenFourthDegree_returnsExpectedResult() throws InterpolationException {
-        assertEstimationCoefficients(4);
+        assertEstimationCoefficients(DEGREE_4);
     }
 
     /**

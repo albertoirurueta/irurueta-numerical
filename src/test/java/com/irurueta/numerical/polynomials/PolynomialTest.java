@@ -72,6 +72,41 @@ class PolynomialTest {
     private static final int TIMES = 50;
 
     /**
+     * Length of the polynomial parameters array used to replace existing parameters.
+     */
+    private static final int NEW_PARAMS_LENGTH = 3;
+
+    /**
+     * Expected number of roots of a polynomial of degree 3.
+     */
+    private static final int NUM_CUBIC_ROOTS = 3;
+
+    /**
+     * Expected number of roots of a polynomial of degree 4.
+     */
+    private static final int NUM_QUARTIC_ROOTS = 4;
+
+    /**
+     * Order of the derivative used to test n-th derivatives.
+     */
+    private static final int THIRD_DERIVATIVE_ORDER = 3;
+
+    /**
+     * Third order used to test integrals.
+     */
+    private static final int THIRD_ORDER = 3;
+
+    /**
+     * Fourth order used to test integrals.
+     */
+    private static final int FOURTH_ORDER = 4;
+
+    /**
+     * Expected number of extrema of the tested polynomial.
+     */
+    private static final int NUM_EXTREMA = 3;
+
+    /**
      * Checks the behaviour of constructor when empty: sets default values.
      *
      * @throws NumericalException if an error occurs.
@@ -183,7 +218,7 @@ class PolynomialTest {
         final var p = new Polynomial(polyParams);
 
         // set new value
-        final var polyParams2 = new double[3];
+        final var polyParams2 = new double[NEW_PARAMS_LENGTH];
         p.setPolyParams(polyParams2);
 
         // check correctness
@@ -827,7 +862,7 @@ class PolynomialTest {
             roots = p.getRoots();
 
             // check correctness
-            assertEquals(3, roots.length);
+            assertEquals(NUM_CUBIC_ROOTS, roots.length);
             assertTrue(Math.abs(roots[0].getReal() - root1) <= ABSOLUTE_ERROR
                     || Math.abs(roots[0].getReal() - root2) <= ABSOLUTE_ERROR
                     || Math.abs(roots[0].getReal() - root3) <= ABSOLUTE_ERROR);
@@ -852,7 +887,7 @@ class PolynomialTest {
             roots = p.getRoots();
 
             // check correctness
-            assertEquals(4, roots.length);
+            assertEquals(NUM_QUARTIC_ROOTS, roots.length);
             final var cond1 = Math.abs(roots[0].getReal() - root1) <= LARGE_ABSOLUTE_ERROR
                     || Math.abs(roots[0].getReal() - root2) <= LARGE_ABSOLUTE_ERROR
                     || Math.abs(roots[0].getReal() - root3) <= LARGE_ABSOLUTE_ERROR
@@ -1570,7 +1605,7 @@ class PolynomialTest {
         p = new Polynomial(5.0);
         var ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
         final var ddd2 = new Polynomial();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1578,7 +1613,7 @@ class PolynomialTest {
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1586,7 +1621,7 @@ class PolynomialTest {
         // x^2 - 2*x + 1
         p = new Polynomial(1.0, -2.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1594,7 +1629,7 @@ class PolynomialTest {
         // 2*x + 2
         p = new Polynomial(2.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1602,7 +1637,7 @@ class PolynomialTest {
         // x^2 + 5*x + 6
         p = new Polynomial(6.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1610,7 +1645,7 @@ class PolynomialTest {
         // 4*x^3 + 8*x^2 - 19*x - 21
         p = new Polynomial(-21.0, -19.0, 8.0, 4.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1618,7 +1653,7 @@ class PolynomialTest {
         // x^4 + 5*x^3 + 10*x^2 - 9*x - 34
         p = new Polynomial(-34.0, -9.0, 10.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1626,7 +1661,7 @@ class PolynomialTest {
         // 6*x^4 - 6*x^3 - 47*x^2 + 83*x - 35
         p = new Polynomial(-35.0, 83.0, -47.0, -6.0, 6.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1634,7 +1669,7 @@ class PolynomialTest {
         // 2*x^6 + 4*x^5 + x^4 + 11*x^3 + 2*x^2 + 4*x + 4
         p = new Polynomial(4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3, ddd2);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER, ddd2);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -1802,7 +1837,7 @@ class PolynomialTest {
         // 5
         p = new Polynomial(5.0);
         var ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1810,7 +1845,7 @@ class PolynomialTest {
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1818,7 +1853,7 @@ class PolynomialTest {
         // x^2 - 2*x + 1
         p = new Polynomial(1.0, -2.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1826,7 +1861,7 @@ class PolynomialTest {
         // 2*x + 2
         p = new Polynomial(2.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1834,7 +1869,7 @@ class PolynomialTest {
         // x^2 + 5*x + 6
         p = new Polynomial(6.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1842,7 +1877,7 @@ class PolynomialTest {
         // 4*x^3 + 8*x^2 - 19*x - 21
         p = new Polynomial(-21.0, -19.0, 8.0, 4.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1850,7 +1885,7 @@ class PolynomialTest {
         // x^4 + 5*x^3 + 10*x^2 - 9*x - 34
         p = new Polynomial(-34.0, -9.0, 10.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1858,7 +1893,7 @@ class PolynomialTest {
         // 6*x^4 - 6*x^3 - 47*x^2 + 83*x - 35
         p = new Polynomial(-35.0, 83.0, -47.0, -6.0, 6.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -1866,7 +1901,7 @@ class PolynomialTest {
         // 2*x^6 + 4*x^5 + x^4 + 11*x^3 + 2*x^2 + 4*x + 4
         p = new Polynomial(4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        p.nthDerivative(3);
+        p.nthDerivative(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
@@ -2034,7 +2069,7 @@ class PolynomialTest {
         // 5
         p = new Polynomial(5.0);
         var ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        var ddd2 = p.nthDerivativeAndReturnNew(3);
+        var ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2042,7 +2077,7 @@ class PolynomialTest {
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2050,7 +2085,7 @@ class PolynomialTest {
         // x^2 - 2*x + 1
         p = new Polynomial(1.0, -2.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2058,7 +2093,7 @@ class PolynomialTest {
         // 2*x + 2
         p = new Polynomial(2.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2066,7 +2101,7 @@ class PolynomialTest {
         // x^2 + 5*x + 6
         p = new Polynomial(6.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2074,7 +2109,7 @@ class PolynomialTest {
         // 4*x^3 + 8*x^2 - 19*x - 21
         p = new Polynomial(-21.0, -19.0, 8.0, 4.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2082,7 +2117,7 @@ class PolynomialTest {
         // x^4 + 5*x^3 + 10*x^2 - 9*x - 34
         p = new Polynomial(-34.0, -9.0, 10.0, 5.0, 1.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2090,7 +2125,7 @@ class PolynomialTest {
         // 6*x^4 - 6*x^3 - 47*x^2 + 83*x - 35 
         p = new Polynomial(-35.0, 83.0, -47.0, -6.0, 6.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2098,7 +2133,7 @@ class PolynomialTest {
         // 2*x^6 + 4*x^5 + x^4 + 11*x^3 + 2*x^2 + 4*x + 4
         p = new Polynomial(4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0);
         ddd1 = p.secondDerivativeAndReturnNew().derivativeAndReturnNew();
-        ddd2 = p.nthDerivativeAndReturnNew(3);
+        ddd2 = p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER);
 
         // check correctness
         assertArrayEquals(ddd1.getPolyParams(), ddd2.getPolyParams(), ABSOLUTE_ERROR);
@@ -2196,48 +2231,48 @@ class PolynomialTest {
 
         // 5
         p = new Polynomial(5.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // x^2 - 2*x + 1
         p = new Polynomial(1.0, -2.0, 1.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // 2*x + 2
         p = new Polynomial(2.0, 2.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // x^2 + 5*x + 6
         p = new Polynomial(6.0, 5.0, 1.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // 4*x^3 + 8*x^2 - 19*x - 21
         p = new Polynomial(-21.0, -19.0, 8.0, 4.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // x^4 + 5*x^3 + 10*x^2 - 9*x - 34
         p = new Polynomial(-34.0, -9.0, 10.0, 5.0, 1.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // 6*x^4 - 6*x^3 - 47*x^2 + 83*x - 35
         p = new Polynomial(-35.0, 83.0, -47.0, -6.0, 6.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
 
         // 2*x^6 + 4*x^5 + x^4 + 11*x^3 + 2*x^2 + 4*x + 4
         p = new Polynomial(4.0, 4.0, 2.0, 11.0, 1.0, 4.0, 2.0);
-        assertEquals(p.nthDerivativeAndReturnNew(3).evaluate(x), p.evaluateNthDerivative(x, 3),
-                ABSOLUTE_ERROR);
+        assertEquals(p.nthDerivativeAndReturnNew(THIRD_DERIVATIVE_ORDER).evaluate(x),
+                p.evaluateNthDerivative(x, THIRD_DERIVATIVE_ORDER), ABSOLUTE_ERROR);
     }
 
     /**
@@ -2748,7 +2783,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -2811,7 +2846,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -2986,7 +3021,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
 
         i2 = new Polynomial();
 
@@ -3039,7 +3074,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
 
         i2 = new Polynomial();
 
@@ -3206,7 +3241,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3267,7 +3302,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3436,7 +3471,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -3487,7 +3522,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), p.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -3652,7 +3687,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3713,7 +3748,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -3882,7 +3917,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -3933,7 +3968,7 @@ class PolynomialTest {
         assertArrayEquals(i1.getPolyParams(), i2.getPolyParams(), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -4100,7 +4135,7 @@ class PolynomialTest {
                 p.nthOrderIntegrateInterval(startX, endX, order, constants), ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -4153,7 +4188,7 @@ class PolynomialTest {
                 p.nthOrderIntegrateInterval(startX, endX, order, constants), ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
         constants = new double[order];
         randomizer.fill(constants, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -4318,7 +4353,7 @@ class PolynomialTest {
                 ABSOLUTE_ERROR);
 
         // test 3rd order
-        order = 3;
+        order = THIRD_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -4369,7 +4404,7 @@ class PolynomialTest {
                 ABSOLUTE_ERROR);
 
         // test 4th order
-        order = 4;
+        order = FOURTH_ORDER;
 
         // x^2 - 1
         p = new Polynomial(-1.0, 0.0, 1.0);
@@ -5159,7 +5194,7 @@ class PolynomialTest {
             p = p1.multiplyAndReturnNew(p2).multiplyAndReturnNew(p3).multiplyAndReturnNew(p4);
 
             extrema = p.getExtrema();
-            assertEquals(3, extrema.length);
+            assertEquals(NUM_EXTREMA, extrema.length);
             assertTrue(extrema[0] >= root1 && extrema[0] <= root2);
             assertTrue(extrema[1] >= root2 && extrema[1] <= root3);
             assertTrue(extrema[2] >= root3 && extrema[2] <= root4);
@@ -5202,7 +5237,7 @@ class PolynomialTest {
             p = p1.multiplyAndReturnNew(p2).multiplyAndReturnNew(p3).multiplyAndReturnNew(p4);
 
             extrema = p.getExtrema(ABSOLUTE_ERROR);
-            assertEquals(3, extrema.length);
+            assertEquals(NUM_EXTREMA, extrema.length);
             assertTrue(extrema[0] >= root1 && extrema[0] <= root2);
             assertTrue(extrema[1] >= root2 && extrema[1] <= root3);
             assertTrue(extrema[2] >= root3 && extrema[2] <= root4);

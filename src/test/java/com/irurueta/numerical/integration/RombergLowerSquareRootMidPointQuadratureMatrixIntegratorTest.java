@@ -80,6 +80,26 @@ class RombergLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
     private static final double ABSOLUTE_ERROR_IMPROPER_1 = 1e-5;
 
     /**
+     * Polynomial degree of 3.
+     */
+    private static final int DEGREE_3 = 3;
+
+    /**
+     * Polynomial degree of 4.
+     */
+    private static final int DEGREE_4 = 4;
+
+    /**
+     * Polynomial degree of 5.
+     */
+    private static final int DEGREE_5 = 5;
+
+    /**
+     * Polynomial degree of 6.
+     */
+    private static final int DEGREE_6 = 6;
+
+    /**
      * Checks that {@code integrate} returns expected result when first degree polynomial.
      *
      * @throws IntegrationException if integration fails.
@@ -109,7 +129,7 @@ class RombergLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenThirdDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        assertPolynomialIntegration(3, ABSOLUTE_ERROR_1);
+        assertPolynomialIntegration(DEGREE_3, ABSOLUTE_ERROR_1);
     }
 
     /**
@@ -120,7 +140,7 @@ class RombergLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenFourthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        assertPolynomialIntegration(4, ABSOLUTE_ERROR_1);
+        assertPolynomialIntegration(DEGREE_4, ABSOLUTE_ERROR_1);
     }
 
     /**
@@ -131,7 +151,7 @@ class RombergLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenFifthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        assertPolynomialIntegration(5, ABSOLUTE_ERROR_5);
+        assertPolynomialIntegration(DEGREE_5, ABSOLUTE_ERROR_5);
     }
 
     /**
@@ -142,7 +162,7 @@ class RombergLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
      */
     @Test
     void integrate_whenSixthDegreePolynomial_returnsExpectedResult() throws IntegrationException, WrongSizeException {
-        assertPolynomialIntegration(6, ABSOLUTE_ERROR_5);
+        assertPolynomialIntegration(DEGREE_6, ABSOLUTE_ERROR_5);
     }
 
     /**

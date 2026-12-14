@@ -35,6 +35,11 @@ class RombergExponentialMidPointQuadratureMatrixIntegratorTest {
     private static final double ABSOLUTE_ERROR_IMPROPER_3 = 1e-4;
 
     /**
+     * Expected value of the improper integral.
+     */
+    private static final double EXPECTED_IMPROPER_INTEGRAL = 1.24663;
+
+    /**
      * Checks that {@code integrate} returns expected result when improper integral from zero to infinity.
      *
      * @throws IntegrationException if integration fails.
@@ -65,7 +70,7 @@ class RombergExponentialMidPointQuadratureMatrixIntegratorTest {
         final var integrator = new RombergExponentialMidPointQuadratureMatrixIntegrator(0.0, listener);
 
         final var expected = 0.5 * Math.exp(Gamma.gammln(5.0 / 14.0));
-        assertEquals(1.24663, expected, ABSOLUTE_ERROR_IMPROPER_3);
+        assertEquals(EXPECTED_IMPROPER_INTEGRAL, expected, ABSOLUTE_ERROR_IMPROPER_3);
 
         final var integrationResult = new Matrix(1, 1);
         integrator.integrate(integrationResult);

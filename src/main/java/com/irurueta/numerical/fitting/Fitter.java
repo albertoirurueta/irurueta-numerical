@@ -56,4 +56,17 @@ public abstract class Fitter {
      * @throws NotReadyException if enough input data has not yet been provided
      */
     public abstract void fit() throws FittingException, NotReadyException;
+
+    /**
+     * Checks that this fitter is ready and discards any previous result, so that
+     * a new fitting can start.
+     *
+     * @throws NotReadyException if enough input data has not yet been provided.
+     */
+    final void prepareFit() throws NotReadyException {
+        if (!isReady()) {
+            throw new NotReadyException();
+        }
+        resultAvailable = false;
+    }
 }

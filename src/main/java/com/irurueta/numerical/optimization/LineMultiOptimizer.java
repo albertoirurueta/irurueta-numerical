@@ -126,10 +126,7 @@ public abstract class LineMultiOptimizer extends MultiOptimizer {
      *                               provided and is not available.
      */
     public double[] getStartPoint() throws NotAvailableException {
-        if (!isStartPointAvailable()) {
-            throw new NotAvailableException();
-        }
-        return p;
+        return requireAvailable(p);
     }
 
     /**
@@ -153,10 +150,7 @@ public abstract class LineMultiOptimizer extends MultiOptimizer {
      *                               provided and is not available.
      */
     public double[] getDirection() throws NotAvailableException {
-        if (!isDirectionAvailable()) {
-            throw new NotAvailableException();
-        }
-        return xi;
+        return requireAvailable(xi);
     }
 
     /**
@@ -177,9 +171,7 @@ public abstract class LineMultiOptimizer extends MultiOptimizer {
      *                                  don't have the same length.
      */
     public void setStartPointAndDirection(final double[] point, final double[] direction) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
+        ConjugateGradientHelper.checkNotLocked(this);
         internalSetStartPointAndDirection(point, direction);
     }
 

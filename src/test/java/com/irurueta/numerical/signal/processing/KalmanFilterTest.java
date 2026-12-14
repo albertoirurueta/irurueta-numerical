@@ -111,6 +111,46 @@ class KalmanFilterTest {
             "./src/test/java/com/irurueta/numerical/signal/processing/no-motion-fast.csv";
 
     /**
+     * Number of measure parameters used to test the setter.
+     */
+    private static final int NEW_MEASURE_PARAMETERS = 10;
+
+    /**
+     * Probability of keeping a sample when randomly skipping samples.
+     */
+    private static final double SAMPLE_KEEP_PROBABILITY = 0.75;
+
+    /**
+     * Index of the last row or column of the extended state matrices.
+     */
+    private static final int LAST_STATE_INDEX = 8;
+
+    /**
+     * Size of each repeated block of a block matrix.
+     */
+    private static final int BLOCK_SIZE = 3;
+
+    /**
+     * Size of the block matrices made of repeated blocks.
+     */
+    private static final int BLOCK_MATRIX_SIZE = 9;
+
+    /**
+     * Time interval between samples, in seconds.
+     */
+    private static final double DELTA_TIME = 20e-3;
+
+    /**
+     * Time interval between samples of fast motion data, in seconds.
+     */
+    private static final double FAST_DELTA_TIME = 4e-3;
+
+    /**
+     * Length of the samples used by the measurement noise covariance estimator.
+     */
+    private static final int NOISE_SAMPLE_LENGTH = 3;
+
+    /**
      * Checks that control parameters default to the dynamic parameters when a negative value is provided.
      *
      * @throws SignalProcessingException if the filter cannot be created.
@@ -205,9 +245,9 @@ class KalmanFilterTest {
     void setMeasureParameters_whenValidValue_updatesValue() throws SignalProcessingException {
         final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS, -1);
 
-        filter.setMeasureParameters(10);
+        filter.setMeasureParameters(NEW_MEASURE_PARAMETERS);
 
-        assertEquals(10, filter.getMeasureParameters());
+        assertEquals(NEW_MEASURE_PARAMETERS, filter.getMeasureParameters());
     }
 
     /**
@@ -379,7 +419,7 @@ class KalmanFilterTest {
             assertNotNull(predictedState);
 
             // correct state for the 75% of samples if  DO_NOT_SKIP is enabled
-            if (rand.nextDouble() <= 0.75 || DO_NOT_SKIP) {
+            if (rand.nextDouble() <= SAMPLE_KEEP_PROBABILITY || DO_NOT_SKIP) {
                 // take measure with noise
                 measurement.setElementAtIndex(0, rawAcceleration);
 
@@ -451,7 +491,7 @@ class KalmanFilterTest {
         // [0,   0,            0,                0,  0,          0,              0,  0,          1]
         final var transitionMatrix = new Matrix(9, 9);
         // column order
-        transitionMatrix.setSubmatrix(0, 0, 8, 8, new double[]
+        transitionMatrix.setSubmatrix(0, 0, LAST_STATE_INDEX, LAST_STATE_INDEX, new double[]
                 {
                         1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                         deltaTime, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
@@ -490,8 +530,8 @@ class KalmanFilterTest {
                         processNoiseVariance
                 }, true);
         var processNoiseCov = new Matrix(9, 9);
-        for (var i = 0; i < 9; i += 3) {
-            for (var j = 0; j < 9; j += 3) {
+        for (var i = 0; i < BLOCK_MATRIX_SIZE; i += BLOCK_SIZE) {
+            for (var j = 0; j < BLOCK_MATRIX_SIZE; j += BLOCK_SIZE) {
                 processNoiseCov.setSubmatrix(i, j, i + 2, j + 2, block);
             }
         }
@@ -510,7 +550,7 @@ class KalmanFilterTest {
         //     [0, 0, 0, 0, 0, 0, 0, 0, 1]
         final var measurementMatrix = new Matrix(3, 9);
         // column order
-        measurementMatrix.setSubmatrix(0, 0, 2, 8, new double[]
+        measurementMatrix.setSubmatrix(0, 0, 2, LAST_STATE_INDEX, new double[]
                 {
                         0.0, 0.0, 0.0,
                         0.0, 0.0, 0.0,
@@ -539,7 +579,7 @@ class KalmanFilterTest {
             assertNotNull(predictedState);
 
             // correct state for the 75% of samples if  DO_NOT_SKIP is enabled
-            if (rand.nextDouble() <= 0.75 || DO_NOT_SKIP) {
+            if (rand.nextDouble() <= SAMPLE_KEEP_PROBABILITY || DO_NOT_SKIP) {
                 // take measure with noise
                 measurement.setElementAtIndex(0, rawAccelerationX);
                 measurement.setElementAtIndex(1, rawAccelerationY);
@@ -642,7 +682,7 @@ class KalmanFilterTest {
         //     [0, 0, 0, 0, 0, 0, 0, 0, 1]
         final var measurementMatrix = new Matrix(3, 9);
         // column order
-        measurementMatrix.setSubmatrix(0, 0, 2, 8, new double[]
+        measurementMatrix.setSubmatrix(0, 0, 2, LAST_STATE_INDEX, new double[]
                 {
                         0.0, 0.0, 0.0,
                         0.0, 0.0, 0.0,
@@ -672,7 +712,7 @@ class KalmanFilterTest {
                 "correctedPositionZ;correctedSpeedZ;correctedAccelerationZ;" +
                 "rawPositionZ;rawSpeedZ;rawAccelerationZ;");
 
-        var deltaTime = 20e-3;
+        var deltaTime = DELTA_TIME;
         long prevTimestampNanos;
         var timestampNanos = 0L;
         var time = 0.0;
@@ -837,7 +877,7 @@ class KalmanFilterTest {
         //     [0, 0, 0, 0, 0, 0, 0, 0, 1]
         final var measurementMatrix = new Matrix(3, 9);
         // column order
-        measurementMatrix.setSubmatrix(0, 0, 2, 8, new double[]
+        measurementMatrix.setSubmatrix(0, 0, 2, LAST_STATE_INDEX, new double[]
                 {
                         0.0, 0.0, 0.0,
                         0.0, 0.0, 0.0,
@@ -867,7 +907,7 @@ class KalmanFilterTest {
                 "correctedPositionZ;correctedSpeedZ;correctedAccelerationZ;" +
                 "rawPositionZ;rawSpeedZ;rawAccelerationZ;");
 
-        var deltaTime = 20e-3;
+        var deltaTime = DELTA_TIME;
         long prevTimestampNanos;
         var timestampNanos = 0L;
         var time = 0.0;
@@ -1029,7 +1069,7 @@ class KalmanFilterTest {
         //     [0, 0, 0, 0, 0, 0, 0, 0, 1]
         final var measurementMatrix = new Matrix(3, 9);
         // column order
-        measurementMatrix.setSubmatrix(0, 0, 2, 8, new double[]
+        measurementMatrix.setSubmatrix(0, 0, 2, LAST_STATE_INDEX, new double[]
                 {
                         0.0, 0.0, 0.0,
                         0.0, 0.0, 0.0,
@@ -1059,7 +1099,7 @@ class KalmanFilterTest {
                 "correctedPositionZ;correctedSpeedZ;correctedAccelerationZ;" +
                 "rawPositionZ;rawSpeedZ;rawAccelerationZ;");
 
-        var deltaTime = 4e-3;
+        var deltaTime = FAST_DELTA_TIME;
         long prevTimestampNanos;
         var timestampNanos = 0L;
         var time = 0.0;
@@ -1224,7 +1264,7 @@ class KalmanFilterTest {
         //     [0, 0, 0, 0, 0, 0, 0, 0, 1]
         final var measurementMatrix = new Matrix(3, 9);
         // column order
-        measurementMatrix.setSubmatrix(0, 0, 2, 8, new double[]
+        measurementMatrix.setSubmatrix(0, 0, 2, LAST_STATE_INDEX, new double[]
                 {
                         0.0, 0.0, 0.0,
                         0.0, 0.0, 0.0,
@@ -1254,7 +1294,7 @@ class KalmanFilterTest {
                 "correctedPositionZ;correctedSpeedZ;correctedAccelerationZ;" +
                 "rawPositionZ;rawSpeedZ;rawAccelerationZ;");
 
-        var deltaTime = 4e-3;
+        var deltaTime = FAST_DELTA_TIME;
         long prevTimestampNanos;
         var timestampNanos = 0L;
         var time = 0.0;
@@ -1346,7 +1386,7 @@ class KalmanFilterTest {
 
         final var statePre = filter.getStatePre();
 
-        assertEquals(6, statePre.getRows());
+        assertEquals(DYNAMIC_PARAMETERS, statePre.getRows());
         assertEquals(1, statePre.getColumns());
     }
 
@@ -1407,7 +1447,7 @@ class KalmanFilterTest {
 
         final var statePost = filter.getStatePost();
 
-        assertEquals(6, statePost.getRows());
+        assertEquals(DYNAMIC_PARAMETERS, statePost.getRows());
         assertEquals(1, statePost.getColumns());
     }
 
@@ -1468,8 +1508,8 @@ class KalmanFilterTest {
 
         final var transitionMatrix = filter.getTransitionMatrix();
 
-        assertEquals(6, transitionMatrix.getRows());
-        assertEquals(6, transitionMatrix.getColumns());
+        assertEquals(DYNAMIC_PARAMETERS, transitionMatrix.getRows());
+        assertEquals(DYNAMIC_PARAMETERS, transitionMatrix.getColumns());
     }
 
     /**
@@ -1529,7 +1569,7 @@ class KalmanFilterTest {
 
         final var controlMatrix = filter.getControlMatrix();
 
-        assertEquals(6, controlMatrix.getRows());
+        assertEquals(DYNAMIC_PARAMETERS, controlMatrix.getRows());
         assertEquals(1, controlMatrix.getColumns());
     }
 
@@ -1590,8 +1630,8 @@ class KalmanFilterTest {
 
         final var measurementMatrix = filter.getMeasurementMatrix();
 
-        assertEquals(9, measurementMatrix.getRows());
-        assertEquals(6, measurementMatrix.getColumns());
+        assertEquals(MEASURE_PARAMETERS, measurementMatrix.getRows());
+        assertEquals(DYNAMIC_PARAMETERS, measurementMatrix.getColumns());
     }
 
     /**
@@ -1651,8 +1691,8 @@ class KalmanFilterTest {
 
         final var processNoiseCov = filter.getProcessNoiseCov();
 
-        assertEquals(6, processNoiseCov.getRows());
-        assertEquals(6, processNoiseCov.getColumns());
+        assertEquals(DYNAMIC_PARAMETERS, processNoiseCov.getRows());
+        assertEquals(DYNAMIC_PARAMETERS, processNoiseCov.getColumns());
     }
 
     /**
@@ -1728,8 +1768,8 @@ class KalmanFilterTest {
 
         final var measurementNoiseCov = filter.getMeasurementNoiseCov();
 
-        assertEquals(9, measurementNoiseCov.getRows());
-        assertEquals(9, measurementNoiseCov.getColumns());
+        assertEquals(MEASURE_PARAMETERS, measurementNoiseCov.getRows());
+        assertEquals(MEASURE_PARAMETERS, measurementNoiseCov.getColumns());
     }
 
     /**
@@ -1805,8 +1845,8 @@ class KalmanFilterTest {
 
         final var errorCovPre = filter.getErrorCovPre();
 
-        assertEquals(6, errorCovPre.getRows());
-        assertEquals(6, errorCovPre.getColumns());
+        assertEquals(DYNAMIC_PARAMETERS, errorCovPre.getRows());
+        assertEquals(DYNAMIC_PARAMETERS, errorCovPre.getColumns());
     }
 
     /**
@@ -1882,8 +1922,8 @@ class KalmanFilterTest {
 
         final var gain = filter.getGain();
 
-        assertEquals(6, gain.getRows());
-        assertEquals(9, gain.getColumns());
+        assertEquals(DYNAMIC_PARAMETERS, gain.getRows());
+        assertEquals(MEASURE_PARAMETERS, gain.getColumns());
     }
 
     /**
@@ -1942,8 +1982,8 @@ class KalmanFilterTest {
 
         final var errorCovPost = filter.getErrorCovPost();
 
-        assertEquals(6, errorCovPost.getRows());
-        assertEquals(6, errorCovPost.getColumns());
+        assertEquals(DYNAMIC_PARAMETERS, errorCovPost.getRows());
+        assertEquals(DYNAMIC_PARAMETERS, errorCovPost.getColumns());
     }
 
     /**
@@ -2077,8 +2117,8 @@ class KalmanFilterTest {
         block.setElementAtIndex(8, processNoiseVariance);
 
         // repeat block matrix throughout result matrix (9 times)
-        for (var i = 0; i < 9; i += 3) {
-            for (var j = 0; j < 9; j += 3) {
+        for (var i = 0; i < BLOCK_MATRIX_SIZE; i += BLOCK_SIZE) {
+            for (var j = 0; j < BLOCK_MATRIX_SIZE; j += BLOCK_SIZE) {
                 result.setSubmatrix(i, j, i + 2, j + 2, block);
             }
         }
@@ -2205,7 +2245,7 @@ class KalmanFilterTest {
 
         final var estimator = new MeasurementNoiseCovarianceEstimator(3);
 
-        final var sample = new double[3];
+        final var sample = new double[NOISE_SAMPLE_LENGTH];
 
         for (var i = 0; i < data.numSamples; i++) {
             sample[0] = data.accelerationX[i];

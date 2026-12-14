@@ -68,6 +68,31 @@ class WeightedPolynomialEstimatorTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     /**
+     * Expected minimum number of evaluations required to estimate a polynomial of degree 2.
+     */
+    private static final int EXPECTED_MIN_EVALUATIONS = 3;
+
+    /**
+     * Maximum number of evaluations used to test the setter.
+     */
+    private static final int LARGE_MAX_EVALUATIONS = 100;
+
+    /**
+     * Expected default maximum number of evaluations.
+     */
+    private static final int DEFAULT_MAX_EVALUATIONS = 50;
+
+    /**
+     * Minimum random weight assigned to evaluations.
+     */
+    private static final double MIN_WEIGHT = 0.5;
+
+    /**
+     * Number of parameters of a polynomial of degree 2.
+     */
+    private static final int QUADRATIC_PARAMS_LENGTH = 3;
+
+    /**
      * Field listener.
      */
     @Mock
@@ -111,7 +136,7 @@ class WeightedPolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -210,7 +235,7 @@ class WeightedPolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(estimator.getEvaluations(), evaluations);
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertNull(estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -253,7 +278,7 @@ class WeightedPolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertNull(estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -335,7 +360,7 @@ class WeightedPolynomialEstimatorTest {
         assertEquals(2, estimator.getDegree());
         assertSame(evaluations, estimator.getEvaluations());
         assertFalse(estimator.isReady());
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         assertFalse(estimator.isLocked());
         assertSame(listener, estimator.getListener());
         assertEquals(PolynomialEstimatorType.WEIGHTED_POLYNOMIAL_ESTIMATOR, estimator.getType());
@@ -385,10 +410,10 @@ class WeightedPolynomialEstimatorTest {
         final var estimator = new WeightedPolynomialEstimator();
 
         // set new value
-        estimator.setMaxEvaluations(100);
+        estimator.setMaxEvaluations(LARGE_MAX_EVALUATIONS);
 
         // check correctness
-        assertEquals(100, estimator.getMaxEvaluations());
+        assertEquals(LARGE_MAX_EVALUATIONS, estimator.getMaxEvaluations());
     }
 
     /**
@@ -699,7 +724,7 @@ class WeightedPolynomialEstimatorTest {
         // check default values
         assertEquals(1, estimator.getDegree());
         assertFalse(estimator.isReady());
-        assertEquals(50, estimator.getMaxEvaluations());
+        assertEquals(DEFAULT_MAX_EVALUATIONS, estimator.getMaxEvaluations());
 
         // Force NotReadyException
         assertThrows(NotReadyException.class, estimator::estimate);
@@ -723,7 +748,7 @@ class WeightedPolynomialEstimatorTest {
             final var eval = new DirectPolynomialEvaluation(x, value);
             evaluations.add(eval);
 
-            weights[i] = randomizer.nextDouble(0.5, 1.0);
+            weights[i] = randomizer.nextDouble(MIN_WEIGHT, 1.0);
         }
 
         estimator.setEvaluationsAndWeights(evaluations, weights);
@@ -762,7 +787,7 @@ class WeightedPolynomialEstimatorTest {
         // check default values
         assertEquals(1, estimator.getDegree());
         assertFalse(estimator.isReady());
-        assertEquals(50, estimator.getMaxEvaluations());
+        assertEquals(DEFAULT_MAX_EVALUATIONS, estimator.getMaxEvaluations());
 
         // Force NotReadyException
         assertThrows(NotReadyException.class, estimator::estimate);
@@ -786,14 +811,14 @@ class WeightedPolynomialEstimatorTest {
             final var eval = new DirectPolynomialEvaluation(x, value);
             evaluations.add(eval);
 
-            weights[i] = randomizer.nextDouble(0.5, 1.0);
+            weights[i] = randomizer.nextDouble(MIN_WEIGHT, 1.0);
         }
         for (var i = 0; i < 2 * estimator.getMinNumberOfEvaluations(); i++) {
             final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             final var value = polynomial.evaluateDerivative(x);
             final var eval = new DerivativePolynomialEvaluation(x, value, 1);
             evaluations.add(eval);
-            weights[2 * estimator.getMinNumberOfEvaluations() + i] = randomizer.nextDouble(0.5, 1.0);
+            weights[2 * estimator.getMinNumberOfEvaluations() + i] = randomizer.nextDouble(MIN_WEIGHT, 1.0);
         }
 
         estimator.setEvaluationsAndWeights(evaluations, weights);
@@ -831,7 +856,7 @@ class WeightedPolynomialEstimatorTest {
         // check default values
         assertEquals(1, estimator.getDegree());
         assertFalse(estimator.isReady());
-        assertEquals(50, estimator.getMaxEvaluations());
+        assertEquals(DEFAULT_MAX_EVALUATIONS, estimator.getMaxEvaluations());
 
         // Force NotReadyException
         assertThrows(NotReadyException.class, estimator::estimate);
@@ -857,7 +882,7 @@ class WeightedPolynomialEstimatorTest {
             final var eval = new IntegralPolynomialEvaluation(x, value, new double[]{constant}, 1);
             evaluations.add(eval);
 
-            weights[i] = randomizer.nextDouble(0.5, 1.0);
+            weights[i] = randomizer.nextDouble(MIN_WEIGHT, 1.0);
         }
 
         estimator.setEvaluationsAndWeights(evaluations, weights);
@@ -895,7 +920,7 @@ class WeightedPolynomialEstimatorTest {
         // check default values
         assertEquals(1, estimator.getDegree());
         assertFalse(estimator.isReady());
-        assertEquals(50, estimator.getMaxEvaluations());
+        assertEquals(DEFAULT_MAX_EVALUATIONS, estimator.getMaxEvaluations());
 
         // Force NotReadyException
         assertThrows(NotReadyException.class, estimator::estimate);
@@ -921,7 +946,7 @@ class WeightedPolynomialEstimatorTest {
             eval.setConstants(new double[]{0.0});
             evaluations.add(eval);
 
-            weights[i] = randomizer.nextDouble(0.5, 1.0);
+            weights[i] = randomizer.nextDouble(MIN_WEIGHT, 1.0);
         }
 
         estimator.setEvaluationsAndWeights(evaluations, weights);
@@ -960,21 +985,21 @@ class WeightedPolynomialEstimatorTest {
         // check default values
         assertEquals(2, estimator.getDegree());
         assertFalse(estimator.isReady());
-        assertEquals(50, estimator.getMaxEvaluations());
+        assertEquals(DEFAULT_MAX_EVALUATIONS, estimator.getMaxEvaluations());
 
         // Force NotReadyException
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
         final var randomizer = new UniformRandomizer();
-        final var polyParams = new double[3];
+        final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var polynomial = new Polynomial(polyParams);
 
         assertEquals(2, polynomial.getDegree());
 
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         final var evaluations = new ArrayList<PolynomialEvaluation>();
         final var weights = new double[2 * estimator.getMinNumberOfEvaluations()];
         for (var i = 0; i < 2 * estimator.getMinNumberOfEvaluations(); i++) {
@@ -984,7 +1009,7 @@ class WeightedPolynomialEstimatorTest {
             final var eval = new DirectPolynomialEvaluation(x, value);
             evaluations.add(eval);
 
-            weights[i] = randomizer.nextDouble(0.5, 1.0);
+            weights[i] = randomizer.nextDouble(MIN_WEIGHT, 1.0);
         }
 
         estimator.setEvaluationsAndWeights(evaluations, weights);
@@ -1023,21 +1048,21 @@ class WeightedPolynomialEstimatorTest {
         // check default values
         assertEquals(2, estimator.getDegree());
         assertFalse(estimator.isReady());
-        assertEquals(50, estimator.getMaxEvaluations());
+        assertEquals(DEFAULT_MAX_EVALUATIONS, estimator.getMaxEvaluations());
 
         // Force NotReadyException
         assertThrows(NotReadyException.class, estimator::estimate);
 
         // create random 1st degree polynomial
         final var randomizer = new UniformRandomizer();
-        final var polyParams = new double[3];
+        final var polyParams = new double[QUADRATIC_PARAMS_LENGTH];
         randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
         final var polynomial = new Polynomial(polyParams);
 
         assertEquals(2, polynomial.getDegree());
 
-        assertEquals(3, estimator.getMinNumberOfEvaluations());
+        assertEquals(EXPECTED_MIN_EVALUATIONS, estimator.getMinNumberOfEvaluations());
         final var evaluations = new ArrayList<PolynomialEvaluation>();
         final var weights = new double[2 * estimator.getMinNumberOfEvaluations()];
         for (var i = 0; i < 2 * estimator.getMinNumberOfEvaluations(); i++) {
@@ -1050,7 +1075,7 @@ class WeightedPolynomialEstimatorTest {
             final var eval = new IntegralPolynomialEvaluation(x, value, constants, 2);
             evaluations.add(eval);
 
-            weights[i] = randomizer.nextDouble(0.5, 1.0);
+            weights[i] = randomizer.nextDouble(MIN_WEIGHT, 1.0);
         }
 
         estimator.setEvaluationsAndWeights(evaluations, weights);
@@ -1089,7 +1114,7 @@ class WeightedPolynomialEstimatorTest {
         // check default values
         assertEquals(1, estimator.getDegree());
         assertFalse(estimator.isReady());
-        assertEquals(50, estimator.getMaxEvaluations());
+        assertEquals(DEFAULT_MAX_EVALUATIONS, estimator.getMaxEvaluations());
 
         // Force NotReadyException
         assertThrows(NotReadyException.class, estimator::estimate);
@@ -1118,7 +1143,7 @@ class WeightedPolynomialEstimatorTest {
             eval.setConstants(constants);
             evaluations.add(eval);
 
-            weights[i] = randomizer.nextDouble(0.5, 1.0);
+            weights[i] = randomizer.nextDouble(MIN_WEIGHT, 1.0);
         }
 
         estimator.setEvaluationsAndWeights(evaluations, weights);

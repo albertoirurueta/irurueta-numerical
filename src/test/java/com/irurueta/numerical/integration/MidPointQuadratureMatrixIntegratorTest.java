@@ -78,6 +78,11 @@ class MidPointQuadratureMatrixIntegratorTest {
     private static final double ALMOST_INFINITY = 1e99;
 
     /**
+     * Expected value of the improper integral.
+     */
+    private static final double EXPECTED_IMPROPER_INTEGRAL = 1.24663;
+
+    /**
      * Checks that {@code integrate} returns expected result when first degree polynomial.
      *
      * @throws IntegrationException if integration fails.
@@ -205,7 +210,7 @@ class MidPointQuadratureMatrixIntegratorTest {
         final var integrator = new MidPointQuadratureMatrixIntegrator(0.0, ALMOST_INFINITY, listener);
 
         final var expected = 0.5 * Math.exp(Gamma.gammln(5.0 / 14.0));
-        assertEquals(1.24663, expected, ABSOLUTE_ERROR_IMPROPER_3);
+        assertEquals(EXPECTED_IMPROPER_INTEGRAL, expected, ABSOLUTE_ERROR_IMPROPER_3);
 
         final var integrationResult = new Matrix(1, 1);
         integrator.integrate(integrationResult);
