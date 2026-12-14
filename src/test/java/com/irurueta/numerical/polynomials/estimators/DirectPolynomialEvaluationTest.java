@@ -20,89 +20,128 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Tests for {@link DirectPolynomialEvaluation}.
+ */
 class DirectPolynomialEvaluationTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_996_413_031L;
+
+    /**
+     * Minimum random value.
+     */
     private static final double MIN_RANDOM_VALUE = -10.0;
+
+    /**
+     * Maximum random value.
+     */
     private static final double MAX_RANDOM_VALUE = 10.0;
 
+    /**
+     * Checks that the empty constructor sets default values.
+     */
     @Test
-    void testConstructor() {
-        // test empty constructor
-        var eval = new DirectPolynomialEvaluation();
+    void constructor_whenEmpty_setsDefaultValues() {
+        final var eval = new DirectPolynomialEvaluation();
 
-        // check initial values
         assertEquals(0.0, eval.getX(), 0.0);
         assertEquals(0.0, eval.getEvaluation(), 0.0);
         assertEquals(PolynomialEvaluationType.DIRECT_EVALUATION, eval.getType());
+    }
 
-        // test constructor with values
-        final var randomizer = new UniformRandomizer();
+    /**
+     * Checks that the constructor with values sets the provided values.
+     */
+    @Test
+    void constructor_whenValues_setsValues() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
-        eval = new DirectPolynomialEvaluation(x, evaluation);
+        final var eval = new DirectPolynomialEvaluation(x, evaluation);
 
-        // check correctness
         assertEquals(x, eval.getX(), 0.0);
         assertEquals(evaluation, eval.getEvaluation(), 0.0);
     }
 
+    /**
+     * Checks that the default x value is zero.
+     */
     @Test
-    void testGetSetX() {
+    void getX_whenDefault_returnsDefaultValue() {
         final var eval = new DirectPolynomialEvaluation();
 
-        // check initial value
         assertEquals(0.0, eval.getX(), 0.0);
+    }
 
-        // set new value
-        final var randomizer = new UniformRandomizer();
+    /**
+     * Checks that a new x value is stored.
+     */
+    @Test
+    void setX_whenValidValue_updatesValue() {
+        final var eval = new DirectPolynomialEvaluation();
+
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setX(x);
 
-        // check correctness
         assertEquals(x, eval.getX(), 0.0);
     }
 
+    /**
+     * Checks that the default evaluation value is zero.
+     */
     @Test
-    void testGetSetEvaluation() {
+    void getEvaluation_whenDefault_returnsDefaultValue() {
         final var eval = new DirectPolynomialEvaluation();
 
-        // check initial value
         assertEquals(0.0, eval.getEvaluation(), 0.0);
+    }
 
-        // set new value
-        final var randomizer = new UniformRandomizer();
+    /**
+     * Checks that a new evaluation value is stored.
+     */
+    @Test
+    void setEvaluation_whenValidValue_updatesValue() {
+        final var eval = new DirectPolynomialEvaluation();
+
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval.setEvaluation(evaluation);
 
-        // check correctness
         assertEquals(evaluation, eval.getEvaluation(), 0.0);
     }
 
+    /**
+     * Checks that an evaluation keeps its values after serialization and deserialization.
+     *
+     * @throws IOException            if serialization fails.
+     * @throws ClassNotFoundException if deserialization fails.
+     */
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void serializeDeserialize_whenValuesSet_keepsValues() throws IOException, ClassNotFoundException {
         final var eval1 = new DirectPolynomialEvaluation();
 
-        // set new values
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval1.setX(x);
         final var evaluation = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
         eval1.setEvaluation(evaluation);
 
-        // check correctness
         assertEquals(x, eval1.getX(), 0.0);
         assertEquals(evaluation, eval1.getEvaluation(), 0.0);
 
-        // serialize and deserialize
         final var bytes = SerializationHelper.serialize(eval1);
         final var eval2 = SerializationHelper.<DirectPolynomialEvaluation>deserialize(bytes);
 
-        // check correctness
         assertEquals(eval2.getX(), x, 0.0);
         assertEquals(eval2.getEvaluation(), evaluation, 0.0);
     }

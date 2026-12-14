@@ -128,10 +128,7 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
      *                               provided and is not available.
      */
     public double[] getStartPoint() throws NotAvailableException {
-        if (!isStartPointAvailable()) {
-            throw new NotAvailableException();
-        }
-        return p;
+        return requireAvailable(p);
     }
 
     /**
@@ -155,36 +152,21 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
      *                               provided and is not available.
      */
     public double[] getDirection() throws NotAvailableException {
-        if (!isDirectionAvailable()) {
-            throw new NotAvailableException();
-        }
-        return xi;
+        return requireAvailable(xi);
     }
 
     /**
-     * Internal method to set start point and direction to start the search for
-     * a local minimum.
-     * This method does not check whether this instance is locked.
+     * Returns boolean indicating whether this instance is considered to be
+     * ready to start the estimation of a minimum.
+     * This instance is considered to be ready once a listener, gradient
+     * listener, start point and direction are provided.
      *
-     * @param point     Start point where algorithm will be started. Start point
-     *                  should be close to the local minimum to be found. Provided array must
-     *                  have a length equal to the number of dimensions of the function being
-     *                  evaluated, otherwise and exception will be raised when searching for the
-     *                  minimum.
-     * @param direction Direction to start looking for a minimum. Provided array
-     *                  must have the same length as the number of dimensions of the function
-     *                  being evaluated. Provided direction is considered as a vector pointing
-     *                  to the minimum to be found.
-     * @throws IllegalArgumentException Raised if provided point and direction
-     *                                  don't have the same length.
+     * @return True if this instance is ready, false otherwise.
      */
-    private void internalSetStartPointAndDirection(final double[] point, final double[] direction) {
-        if (point.length != direction.length) {
-            throw new IllegalArgumentException();
-        }
-
-        p = point;
-        xi = direction;
+    @Override
+    public boolean isReady() {
+        return isListenerAvailable() && isGradientListenerAvailable() && isStartPointAvailable()
+                && isDirectionAvailable();
     }
 
     /**
@@ -205,24 +187,8 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
      *                                  don't have the same length.
      */
     public void setStartPointAndDirection(final double[] point, final double[] direction) throws LockedException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
+        ConjugateGradientHelper.checkNotLocked(this);
         internalSetStartPointAndDirection(point, direction);
-    }
-
-    /**
-     * Returns boolean indicating whether this instance is considered to be
-     * ready to start the estimation of a minimum.
-     * This instance is considered to be ready once a listener, gradient
-     * listener, start point and direction are provided.
-     *
-     * @return True if this instance is ready, false otherwise.
-     */
-    @Override
-    public boolean isReady() {
-        return isListenerAvailable() && isGradientListenerAvailable() && isStartPointAvailable()
-                && isDirectionAvailable();
     }
 
     /**
@@ -329,5 +295,31 @@ public abstract class DerivativeLineMultiOptimizer extends MultiOptimizer {
             //possible one
             return Double.MAX_VALUE;
         }
+    }
+
+    /**
+     * Internal method to set start point and direction to start the search for
+     * a local minimum.
+     * This method does not check whether this instance is locked.
+     *
+     * @param point     Start point where algorithm will be started. Start point
+     *                  should be close to the local minimum to be found. Provided array must
+     *                  have a length equal to the number of dimensions of the function being
+     *                  evaluated, otherwise and exception will be raised when searching for the
+     *                  minimum.
+     * @param direction Direction to start looking for a minimum. Provided array
+     *                  must have the same length as the number of dimensions of the function
+     *                  being evaluated. Provided direction is considered as a vector pointing
+     *                  to the minimum to be found.
+     * @throws IllegalArgumentException Raised if provided point and direction
+     *                                  don't have the same length.
+     */
+    private void internalSetStartPointAndDirection(final double[] point, final double[] direction) {
+        if (point.length != direction.length) {
+            throw new IllegalArgumentException();
+        }
+
+        p = point;
+        xi = direction;
     }
 }

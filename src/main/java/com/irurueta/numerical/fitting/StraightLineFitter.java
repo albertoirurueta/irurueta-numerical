@@ -312,10 +312,10 @@ public class StraightLineFitter extends Fitter {
     private void fitWithSig() throws FittingException {
         final var gam = new Gamma();
         int i;
-        double ss = 0.0;
-        double sx = 0.0;
-        double sy = 0.0;
-        double st2 = 0.0;
+        var ss = 0.0;
+        var sx = 0.0;
+        var sy = 0.0;
+        var st2 = 0.0;
         double t;
         double wt;
         final double sxoss;

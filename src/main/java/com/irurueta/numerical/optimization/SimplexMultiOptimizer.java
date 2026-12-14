@@ -200,21 +200,6 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
     }
 
     /**
-     * Internal method to set a simplex as a central point and a set of
-     * surrounding points at distance delta. The simplex will be made of the
-     * computed surrounding points.
-     * This method does not check whether this instance is locked.
-     *
-     * @param startPoint Central point.
-     * @param delta      Distance of surrounding points.
-     */
-    private void internalSetSimplex(final double[] startPoint, final double delta) {
-        final var deltas = new double[startPoint.length];
-        Arrays.fill(deltas, delta);
-        internalSetSimplex(startPoint, deltas);
-    }
-
-    /**
      * Sets a simplex defined as a central point and a set of surrounding points
      * at their corresponding distance deltas[i], where "i" corresponds to one
      * position of provided array of distances. The simplex will be made of the
@@ -237,45 +222,6 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
     }
 
     /**
-     * Internal method to set a simplex defined as a central point and a set of
-     * surrounding points at their corresponding distance deltas[i], where "i"
-     * corresponds to one position of provided array of distances. The simplex
-     * will be made of the computed surrounding points.
-     *
-     * @param startPoint Central point.
-     * @param deltas     Distances of surrounding points. Each surrounding point can
-     *                   have a different distance than the others. The number of provided
-     *                   distances must be equal to the dimension or length of the start point
-     *                   array.
-     * @throws IllegalArgumentException Raised if startPoint and deltas don't
-     *                                  have the same length.
-     */
-    private void internalSetSimplex(final double[] startPoint, final double[] deltas) {
-        final var localndim = startPoint.length;
-
-        if (deltas.length != localndim) {
-            throw new IllegalArgumentException();
-        }
-
-        final Matrix pp;
-        try {
-            pp = new Matrix(localndim + 1, localndim);
-        } catch (final WrongSizeException e) {
-            throw new IllegalArgumentException(e);
-        }
-        for (var i = 0; i < localndim + 1; i++) {
-            for (var j = 0; j < localndim; j++) {
-                pp.setElementAt(i, j, startPoint[j]);
-            }
-            if (i != 0) {
-                pp.setElementAt(i, i - 1, pp.getElementAt(i, i - 1) + deltas[i - 1]);
-            }
-        }
-
-        internalSetSimplex(pp);
-    }
-
-    /**
      * Sets simplex as a matrix containing on each row a point of the simplex.
      * The number of columns defines the dimension of the points in the
      * function, if not properly set, then minimize() method will fail when
@@ -289,20 +235,6 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
             throw new LockedException();
         }
         internalSetSimplex(simplex);
-    }
-
-    /**
-     * Internal method to Set simplex as a matrix containing on each row a point
-     * of the simplex.
-     * The number of columns defines the dimension of the points in the
-     * function, if not properly set, then minimize() method will fail when
-     * being called.
-     * This method does not check whether this instance is locked.
-     *
-     * @param simplex Simplex of points.
-     */
-    private void internalSetSimplex(final Matrix simplex) {
-        p = simplex;
     }
 
     /**
@@ -367,23 +299,6 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
             throw new LockedException();
         }
         internalSetTolerance(tolerance);
-    }
-
-    /**
-     * Internal method to set tolerance or accuracy to be expected on estimated
-     * local minimum.
-     * This method does not check whether this instance is locked.
-     *
-     * @param tolerance Tolerance or accuracy to be expected on estimated local
-     *                  minimum.
-     * @throws IllegalArgumentException Raised if provided tolerance is
-     *                                  negative.
-     */
-    private void internalSetTolerance(final double tolerance) {
-        if (tolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        ftol = tolerance;
     }
 
     /**
@@ -491,7 +406,7 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
                 if (ytry <= y[ilo]) {
                     amotry(p, y, psum, ihi, 2.0, listener);
                 } else if (ytry >= y[inhi]) {
-                    var ysave = y[ihi];
+                    final var ysave = y[ihi];
                     ytry = amotry(p, y, psum, ihi, OptimizationConstants.HALF, listener);
                     if (ytry >= ysave) {
                         for (var i = 0; i < mpts; i++) {
@@ -535,6 +450,91 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
     }
 
     /**
+     * Internal method to set a simplex as a central point and a set of
+     * surrounding points at distance delta. The simplex will be made of the
+     * computed surrounding points.
+     * This method does not check whether this instance is locked.
+     *
+     * @param startPoint Central point.
+     * @param delta      Distance of surrounding points.
+     */
+    private void internalSetSimplex(final double[] startPoint, final double delta) {
+        final var deltas = new double[startPoint.length];
+        Arrays.fill(deltas, delta);
+        internalSetSimplex(startPoint, deltas);
+    }
+
+    /**
+     * Internal method to set a simplex defined as a central point and a set of
+     * surrounding points at their corresponding distance deltas[i], where "i"
+     * corresponds to one position of provided array of distances. The simplex
+     * will be made of the computed surrounding points.
+     *
+     * @param startPoint Central point.
+     * @param deltas     Distances of surrounding points. Each surrounding point can
+     *                   have a different distance than the others. The number of provided
+     *                   distances must be equal to the dimension or length of the start point
+     *                   array.
+     * @throws IllegalArgumentException Raised if startPoint and deltas don't
+     *                                  have the same length.
+     */
+    private void internalSetSimplex(final double[] startPoint, final double[] deltas) {
+        final var localndim = startPoint.length;
+
+        if (deltas.length != localndim) {
+            throw new IllegalArgumentException();
+        }
+
+        final Matrix pp;
+        try {
+            pp = new Matrix(localndim + 1, localndim);
+        } catch (final WrongSizeException e) {
+            throw new IllegalArgumentException(e);
+        }
+        for (var i = 0; i < localndim + 1; i++) {
+            for (var j = 0; j < localndim; j++) {
+                pp.setElementAt(i, j, startPoint[j]);
+            }
+            if (i != 0) {
+                pp.setElementAt(i, i - 1, pp.getElementAt(i, i - 1) + deltas[i - 1]);
+            }
+        }
+
+        internalSetSimplex(pp);
+    }
+
+    /**
+     * Internal method to Set simplex as a matrix containing on each row a point
+     * of the simplex.
+     * The number of columns defines the dimension of the points in the
+     * function, if not properly set, then minimize() method will fail when
+     * being called.
+     * This method does not check whether this instance is locked.
+     *
+     * @param simplex Simplex of points.
+     */
+    private void internalSetSimplex(final Matrix simplex) {
+        p = simplex;
+    }
+
+    /**
+     * Internal method to set tolerance or accuracy to be expected on estimated
+     * local minimum.
+     * This method does not check whether this instance is locked.
+     *
+     * @param tolerance Tolerance or accuracy to be expected on estimated local
+     *                  minimum.
+     * @throws IllegalArgumentException Raised if provided tolerance is
+     *                                  negative.
+     */
+    private void internalSetTolerance(final double tolerance) {
+        if (tolerance < MIN_TOLERANCE) {
+            throw new IllegalArgumentException();
+        }
+        ftol = tolerance;
+    }
+
+    /**
      * Computes the sum of the elements of each matrix column.
      *
      * @param newP    Matrix where columns will be summed.
@@ -545,7 +545,7 @@ public class SimplexMultiOptimizer extends MultiOptimizer {
     private void getPsum(final Matrix newP, final double[] psum) {
         for (var j = 0; j < ndim; j++) {
             var sum = 0.0;
-            for (int i = 0; i < mpts; i++) {
+            for (var i = 0; i < mpts; i++) {
                 sum += newP.getElementAt(i, j);
             }
             psum[j] = sum;

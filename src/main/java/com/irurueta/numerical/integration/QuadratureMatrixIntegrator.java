@@ -211,7 +211,7 @@ public abstract class QuadratureMatrixIntegrator<T extends MatrixQuadrature> ext
         var min = Double.MAX_VALUE;
         final var buffer = a.getBuffer();
         for (var v : buffer) {
-            var value = Math.abs(v);
+            final var value = Math.abs(v);
             if (Double.isNaN(value)) {
                 return value;
             }

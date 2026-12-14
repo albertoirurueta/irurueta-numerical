@@ -92,7 +92,7 @@ public class CubicSplineInterpolator extends BaseInterpolator {
      * @throws InterpolationException if interpolation fails.
      */
     @Override
-    public double rawinterp(int jl, double x) throws InterpolationException {
+    public double rawinterp(final int jl, final double x) throws InterpolationException {
         // Given a value x, and using pointers to data xx and yy, and the stored vector of second
         // derivatives y2, this routine this cubic spline interpolated value y
         final var khi = jl + 1;

@@ -23,39 +23,121 @@ import com.irurueta.numerical.robust.RobustEstimatorMethod;
 import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
+import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
-class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorListener {
+/**
+ * Tests for {@link PROSACPolynomialRobustEstimator}.
+ */
+@ExtendWith(MockitoExtension.class)
+class PROSACPolynomialRobustEstimatorTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 6_373_916_867L;
+
+    /**
+     * Constant min random value.
+     */
     private static final double MIN_RANDOM_VALUE = -10.0;
+    /**
+     * Constant max random value.
+     */
     private static final double MAX_RANDOM_VALUE = 10.0;
 
+    /**
+     * Constant absolute error.
+     */
     private static final double ABSOLUTE_ERROR = 1e-8;
 
+    /**
+     * Constant percentage outlier.
+     */
     private static final int PERCENTAGE_OUTLIER = 20;
 
+    /**
+     * Constant min evaluations.
+     */
     private static final int MIN_EVALUATIONS = 500;
+    /**
+     * Constant max evaluations.
+     */
     private static final int MAX_EVALUATIONS = 1000;
 
+    /**
+     * Constant std error.
+     */
     private static final double STD_ERROR = 100.0;
 
+    /**
+     * Constant min score error.
+     */
     private static final double MIN_SCORE_ERROR = -0.3;
+    /**
+     * Constant max score error.
+     */
     private static final double MAX_SCORE_ERROR = 0.3;
 
+    /**
+     * Constant times.
+     */
     private static final int TIMES = 10;
 
-    private int estimateStart;
-    private int estimateEnd;
-    private int estimateNextIteration;
-    private int estimateProgressChange;
+    /**
+     * Progress delta used to test progress notification configuration.
+     */
+    private static final float PROGRESS_DELTA = 0.5f;
 
+    /**
+     * Confidence used to test robust estimator configuration.
+     */
+    private static final double CONFIDENCE = 0.5;
+
+    /**
+     * Maximum number of iterations used to test robust estimator configuration.
+     */
+    private static final int MAX_ITERATIONS = 10;
+
+    /**
+     * Upper bound (exclusive) of the random percentage used to decide whether an evaluation is an outlier.
+     */
+    private static final int MAX_PERCENTAGE = 100;
+
+    /**
+     * Field listener.
+     */
+    @Mock
+    private PolynomialRobustEstimatorListener listener;
+
+    /**
+     * Checks the behaviour of constructor when empty: sets default values.
+     */
     @Test
-    void testConstructor() {
+    void constructor_whenEmpty_setsDefaultValues() {
         // test empty constructor
-        var estimator = new PROSACPolynomialRobustEstimator();
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check correctness
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
@@ -72,9 +154,15 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(PolynomialEstimator.MIN_DEGREE, estimator.getDegree());
         assertFalse(estimator.isReady());
         assertNull(estimator.getQualityScores());
+    }
 
+    /**
+     * Checks the behaviour of constructor when degree: sets values.
+     */
+    @Test
+    void constructor_whenDegree_setsValues() {
         // test constructor with degree
-        estimator = new PROSACPolynomialRobustEstimator(2);
+        final var estimator = new PROSACPolynomialRobustEstimator(2);
 
         // check correctness
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
@@ -90,15 +178,27 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(2, estimator.getDegree());
         assertFalse(estimator.isReady());
         assertNull(estimator.getQualityScores());
+    }
 
+    /**
+     * Checks the behaviour of constructor when degree are invalid: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenDegreeAreInvalid_throwsIllegalArgumentException() {
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(0));
+    }
 
+    /**
+     * Checks the behaviour of constructor when evaluations: sets values.
+     */
+    @Test
+    void constructor_whenEvaluations_setsValues() {
         // test constructor with evaluations
         final var evaluations = new ArrayList<PolynomialEvaluation>();
         evaluations.add(new DirectPolynomialEvaluation());
         evaluations.add(new DirectPolynomialEvaluation());
-        estimator = new PROSACPolynomialRobustEstimator(evaluations);
+        final var estimator = new PROSACPolynomialRobustEstimator(evaluations);
 
         // check correctness
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
@@ -115,13 +215,25 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(PolynomialEstimator.MIN_DEGREE, estimator.getDegree());
         assertFalse(estimator.isReady());
         assertNull(estimator.getQualityScores());
+    }
 
+    /**
+     * Checks the behaviour of constructor when evaluations are invalid: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenEvaluationsAreInvalid_throwsIllegalArgumentException() {
         // Force IllegalArgumentException
         final var wrongEvaluations = new ArrayList<PolynomialEvaluation>();
         assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(wrongEvaluations));
+    }
 
+    /**
+     * Checks the behaviour of constructor when listener: sets values.
+     */
+    @Test
+    void constructor_whenListener_setsValues() {
         // test constructor with listener
-        estimator = new PROSACPolynomialRobustEstimator(this);
+        final var estimator = new PROSACPolynomialRobustEstimator(listener);
 
         // check correctness
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
@@ -129,7 +241,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertNull(estimator.getEvaluations());
         assertEquals(PolynomialEstimator.getMinNumberOfEvaluations(PolynomialEstimator.MIN_DEGREE),
                 estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(PolynomialRobustEstimator.DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -138,10 +250,20 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(PolynomialEstimator.MIN_DEGREE, estimator.getDegree());
         assertFalse(estimator.isReady());
         assertNull(estimator.getQualityScores());
+    }
+
+    /**
+     * Checks the behaviour of constructor when degree and evaluations: sets values.
+     */
+    @Test
+    void constructor_whenDegreeAndEvaluations_setsValues() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
 
         // test constructor with degree and evaluations
         evaluations.add(new DirectPolynomialEvaluation());
-        estimator = new PROSACPolynomialRobustEstimator(2, evaluations);
+        final var estimator = new PROSACPolynomialRobustEstimator(2, evaluations);
 
         // check correctness
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
@@ -157,21 +279,39 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(2, estimator.getDegree());
         assertFalse(estimator.isReady());
         assertNull(estimator.getQualityScores());
+    }
+
+    /**
+     * Checks the behaviour of constructor when degree and evaluations are invalid: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenDegreeAndEvaluationsAreInvalid_throwsIllegalArgumentException() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
+        final var wrongEvaluations = new ArrayList<PolynomialEvaluation>();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(0, evaluations));
         assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(2,
                 wrongEvaluations));
+    }
 
+    /**
+     * Checks the behaviour of constructor when degree and listener: sets values.
+     */
+    @Test
+    void constructor_whenDegreeAndListener_setsValues() {
         // test constructor with degree and listener
-        estimator = new PROSACPolynomialRobustEstimator(2, this);
+        final var estimator = new PROSACPolynomialRobustEstimator(2, listener);
 
         // check correctness
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
         assertEquals(RobustEstimatorMethod.PROSAC, estimator.getMethod());
         assertNull(estimator.getEvaluations());
         assertEquals(PolynomialEstimator.getMinNumberOfEvaluations(2), estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(PolynomialRobustEstimator.DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -180,12 +320,29 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(2, estimator.getDegree());
         assertFalse(estimator.isReady());
         assertNull(estimator.getQualityScores());
+    }
 
+    /**
+     * Checks the behaviour of constructor when degree and listener are invalid: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenDegreeAndListenerAreInvalid_throwsIllegalArgumentException() {
         // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(0, this));
+        assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(0, listener));
+    }
+
+    /**
+     * Checks the behaviour of constructor when evaluations and listener: sets values.
+     */
+    @Test
+    void constructor_whenEvaluationsAndListener_setsValues() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
 
         // test constructor with evaluations and listener
-        estimator = new PROSACPolynomialRobustEstimator(evaluations, this);
+        final var estimator = new PROSACPolynomialRobustEstimator(evaluations, listener);
 
         // check correctness
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
@@ -193,7 +350,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertSame(evaluations, estimator.getEvaluations());
         assertEquals(PolynomialEstimator.getMinNumberOfEvaluations(PolynomialEstimator.MIN_DEGREE),
                 estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(PolynomialRobustEstimator.DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -202,20 +359,39 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(PolynomialEstimator.MIN_DEGREE, estimator.getDegree());
         assertFalse(estimator.isReady());
         assertNull(estimator.getQualityScores());
+    }
+
+    /**
+     * Checks the behaviour of constructor when evaluations and listener are invalid: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenEvaluationsAndListenerAreInvalid_throwsIllegalArgumentException() {
+        final var wrongEvaluations = new ArrayList<PolynomialEvaluation>();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(wrongEvaluations,
-                this));
+                listener));
+    }
+
+    /**
+     * Checks the behaviour of constructor when degree evaluations and listener: sets values.
+     */
+    @Test
+    void constructor_whenDegreeEvaluationsAndListener_setsValues() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
 
         // test constructor with degree, evaluations and listener
-        estimator = new PROSACPolynomialRobustEstimator(2, evaluations, this);
+        final var estimator = new PROSACPolynomialRobustEstimator(2, evaluations, listener);
 
         // check correctness
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
         assertEquals(RobustEstimatorMethod.PROSAC, estimator.getMethod());
         assertSame(evaluations, estimator.getEvaluations());
         assertEquals(PolynomialEstimator.getMinNumberOfEvaluations(2), estimator.getMinNumberOfEvaluations());
-        assertSame(this, estimator.getListener());
+        assertSame(listener, estimator.getListener());
         assertFalse(estimator.isLocked());
         assertEquals(PolynomialRobustEstimator.DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
@@ -224,37 +400,89 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(2, estimator.getDegree());
         assertFalse(estimator.isReady());
         assertNull(estimator.getQualityScores());
+    }
+
+    /**
+     * Checks the behaviour of constructor when degree evaluations and listener are invalid: throws illegal argument exception.
+     */
+    @Test
+    void constructor_whenDegreeEvaluationsAndListenerAreInvalid_throwsIllegalArgumentException() {
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
+        evaluations.add(new DirectPolynomialEvaluation());
+        final var wrongEvaluations = new ArrayList<PolynomialEvaluation>();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(0, evaluations,
-                this));
+                listener));
         assertThrows(IllegalArgumentException.class, () -> new PROSACPolynomialRobustEstimator(2,
-                wrongEvaluations, this));
+                wrongEvaluations, listener));
     }
 
+    /**
+     * Checks the behaviour of get threshold when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetThreshold() throws LockedException {
+    void getThreshold_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertEquals(PROSACPolynomialRobustEstimator.DEFAULT_THRESHOLD, estimator.getThreshold(), 0.0);
+    }
+
+    /**
+     * Checks the behaviour of set threshold when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setThreshold_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // set new value
         estimator.setThreshold(1.0);
 
         // check correctness
         assertEquals(1.0, estimator.getThreshold(), 0.0);
+    }
+
+    /**
+     * Checks the behaviour of set threshold when invalid value: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setThreshold_whenInvalidValue_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setThreshold(0.0));
     }
 
+    /**
+     * Checks the behaviour of get evaluations when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetEvaluations() throws LockedException {
+    void getEvaluations_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertNull(estimator.getEvaluations());
+    }
+
+    /**
+     * Checks the behaviour of set evaluations when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setEvaluations_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // set new value
         final var evaluations = new ArrayList<PolynomialEvaluation>();
@@ -264,6 +492,16 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
 
         // check correctness
         assertSame(estimator.getEvaluations(), evaluations);
+    }
+
+    /**
+     * Checks the behaviour of set evaluations when invalid value: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setEvaluations_whenInvalidValue_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setEvaluations(null));
@@ -271,79 +509,180 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertThrows(IllegalArgumentException.class, () -> estimator.setEvaluations(wrong));
     }
 
+    /**
+     * Checks the behaviour of get listener when default: returns default value.
+     */
     @Test
-    void testGetSetListener() {
+    void getListener_whenDefault_returnsDefaultValue() {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertNull(estimator.getListener());
-
-        // set new value
-        estimator.setListener(this);
-
-        // check correctness
-        assertSame(this, estimator.getListener());
     }
 
+    /**
+     * Checks the behaviour of set listener when valid value: updates value.
+     */
     @Test
-    void testGetSetProgressDelta() throws LockedException {
+    void setListener_whenValidValue_updatesValue() {
+        final var estimator = new PROSACPolynomialRobustEstimator();
+
+        // set new value
+        estimator.setListener(listener);
+
+        // check correctness
+        assertSame(listener, estimator.getListener());
+    }
+
+    /**
+     * Checks the behaviour of get progress delta when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void getProgressDelta_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertEquals(PolynomialRobustEstimator.DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
+    }
+
+    /**
+     * Checks the behaviour of set progress delta when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setProgressDelta_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // set new value
-        estimator.setProgressDelta(0.5f);
+        estimator.setProgressDelta(PROGRESS_DELTA);
 
         // check correctness
-        assertEquals(0.5, estimator.getProgressDelta(), 0.0);
+        assertEquals(PROGRESS_DELTA, estimator.getProgressDelta(), 0.0);
+    }
+
+    /**
+     * Checks the behaviour of set progress delta when invalid value: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setProgressDelta_whenInvalidValue_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setProgressDelta(-1.0f));
         assertThrows(IllegalArgumentException.class, () -> estimator.setProgressDelta(2.0f));
     }
 
+    /**
+     * Checks the behaviour of get confidence when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetConfidence() throws LockedException {
+    void getConfidence_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertEquals(PolynomialRobustEstimator.DEFAULT_CONFIDENCE, estimator.getConfidence(), 0.0);
+    }
+
+    /**
+     * Checks the behaviour of set confidence when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setConfidence_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // set new value
-        estimator.setConfidence(0.5);
+        estimator.setConfidence(CONFIDENCE);
 
         // check correctness
-        assertEquals(0.5, estimator.getConfidence(), 0.0);
+        assertEquals(CONFIDENCE, estimator.getConfidence(), 0.0);
+    }
+
+    /**
+     * Checks the behaviour of set confidence when invalid value: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setConfidence_whenInvalidValue_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setConfidence(-1.0));
         assertThrows(IllegalArgumentException.class, () -> estimator.setConfidence(2.0));
     }
 
+    /**
+     * Checks the behaviour of get max iterations when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetMaxIterations() throws LockedException {
+    void getMaxIterations_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertEquals(PolynomialRobustEstimator.DEFAULT_MAX_ITERATIONS, estimator.getMaxIterations());
+    }
+
+    /**
+     * Checks the behaviour of set max iterations when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setMaxIterations_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // set new value
-        estimator.setMaxIterations(10);
+        estimator.setMaxIterations(MAX_ITERATIONS);
 
         // check correctness
-        assertEquals(10, estimator.getMaxIterations());
+        assertEquals(MAX_ITERATIONS, estimator.getMaxIterations());
+    }
+
+    /**
+     * Checks the behaviour of set max iterations when invalid value: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setMaxIterations_whenInvalidValue_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setMaxIterations(0));
     }
 
+    /**
+     * Checks the behaviour of is geometric distance used when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testIsSetGeometricDistanceUsed() throws LockedException {
+    void isGeometricDistanceUsed_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertEquals(PolynomialRobustEstimator.DEFAULT_USE_GEOMETRIC_DISTANCE, estimator.isGeometricDistanceUsed());
+    }
+
+    /**
+     * Checks the behaviour of set geometric distance used when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setGeometricDistanceUsed_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // set new value
         estimator.setGeometricDistanceUsed(!PolynomialRobustEstimator.DEFAULT_USE_GEOMETRIC_DISTANCE);
@@ -352,29 +691,69 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
         assertEquals(estimator.isGeometricDistanceUsed(), !PolynomialRobustEstimator.DEFAULT_USE_GEOMETRIC_DISTANCE);
     }
 
+    /**
+     * Checks the behaviour of get degree when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetDegree() throws LockedException {
+    void getDegree_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertEquals(PolynomialEstimator.MIN_DEGREE, estimator.getDegree());
+    }
+
+    /**
+     * Checks the behaviour of set degree when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setDegree_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // set new value
         estimator.setDegree(2);
 
         // check correctness
         assertEquals(2, estimator.getDegree());
+    }
+
+    /**
+     * Checks the behaviour of set degree when invalid value: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setDegree_whenInvalidValue_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> estimator.setDegree(0));
     }
 
+    /**
+     * Checks the behaviour of get quality scores when default: returns default value.
+     *
+     * @throws LockedException if an error occurs.
+     */
     @Test
-    void testGetSetQualityScores() throws LockedException {
+    void getQualityScores_whenDefault_returnsDefaultValue() throws LockedException {
         final var estimator = new PROSACPolynomialRobustEstimator();
 
         // check default value
         assertNull(estimator.getQualityScores());
+    }
+
+    /**
+     * Checks the behaviour of set quality scores when valid value: updates value.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setQualityScores_whenValidValue_updatesValue() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // set new value
         final var scores = new double[2];
@@ -382,19 +761,40 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
 
         // check correctness
         assertSame(scores, estimator.getQualityScores());
+    }
+
+    /**
+     * Checks the behaviour of set quality scores when invalid value: throws illegal argument exception.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setQualityScores_whenInvalidValue_throwsIllegalArgumentException() throws LockedException {
+        final var estimator = new PROSACPolynomialRobustEstimator();
 
         // Force IllegalArgumentException
         final var wrong = new double[1];
         assertThrows(IllegalArgumentException.class, () -> estimator.setQualityScores(wrong));
     }
 
+    /**
+     * Checks the behaviour of estimate when direct evaluations algebraic distance: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws RobustEstimatorException if an error occurs.
+     */
     @Test
-    void testEstimateDirectEvaluationsAlgebraicDistance() throws LockedException, NotReadyException,
+    void estimate_whenDirectEvaluationsAlgebraicDistance_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             RobustEstimatorException {
+
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
 
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
-            estimator.setListener(this);
+            estimator.setListener(listener);
 
             // check default values
             assertEquals(1, estimator.getDegree());
@@ -405,14 +805,12 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
             final var polynomial = new Polynomial(polyParams);
 
             final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             for (var i = 0; i < numEvaluations; i++) {
@@ -423,7 +821,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 final var value = polynomial.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -439,13 +837,13 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             estimator.setEvaluations(evaluations);
             estimator.setQualityScores(qualityScores);
 
-            estimator.setListener(this);
-            reset();
+            estimator.setListener(listener);
 
-            assertEquals(0, estimateStart);
-            assertEquals(0, estimateEnd);
-            assertEquals(0, estimateNextIteration);
-            assertEquals(0, estimateProgressChange);
+            clearInvocations(listener);
+            verify(listener, never()).onEstimateStart(any());
+            verify(listener, never()).onEstimateEnd(any());
+            verify(listener, never()).onEstimateNextIteration(any(), anyInt());
+            verify(listener, never()).onEstimateProgressChange(any(), anyFloat());
             assertTrue(estimator.isReady());
             assertFalse(estimator.isLocked());
 
@@ -454,20 +852,31 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
 
             // check correctness
             assertArrayEquals(polyParams, polynomial2.getPolyParams(), ABSOLUTE_ERROR);
-            assertEquals(1, estimateStart);
-            assertEquals(1, estimateEnd);
-            assertTrue(estimateNextIteration > 0);
-            assertTrue(estimateProgressChange >= 0);
+            verify(listener).onEstimateStart(estimator);
+            verify(listener).onEstimateEnd(estimator);
+            verify(listener, atLeastOnce()).onEstimateNextIteration(eq(estimator), anyInt());
+            verify(listener, atLeast(0)).onEstimateProgressChange(eq(estimator), anyFloat());
         }
     }
 
+    /**
+     * Checks the behaviour of estimate when direct and derivative evaluations algebraic distance: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws RobustEstimatorException if an error occurs.
+     */
     @Test
-    void testEstimateDirectAndDerivativeEvaluationsAlgebraicDistance() throws LockedException, NotReadyException,
+    void estimate_whenDirectAndDerivativeEvaluationsAlgebraicDistance_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             RobustEstimatorException {
+
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
 
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
-            estimator.setListener(this);
+            estimator.setListener(listener);
 
             // check default values
             assertEquals(1, estimator.getDegree());
@@ -478,7 +887,6 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -489,7 +897,6 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 numEvaluations++;
             }
 
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             var j = 0;
@@ -501,7 +908,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 final var value = polynomial.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -522,7 +929,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 final var value = polynomial.evaluateDerivative(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -539,13 +946,13 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             estimator.setEvaluations(evaluations);
             estimator.setQualityScores(qualityScores);
 
-            estimator.setListener(this);
-            reset();
+            estimator.setListener(listener);
 
-            assertEquals(0, estimateStart);
-            assertEquals(0, estimateEnd);
-            assertEquals(0, estimateNextIteration);
-            assertEquals(0, estimateProgressChange);
+            clearInvocations(listener);
+            verify(listener, never()).onEstimateStart(any());
+            verify(listener, never()).onEstimateEnd(any());
+            verify(listener, never()).onEstimateNextIteration(any(), anyInt());
+            verify(listener, never()).onEstimateProgressChange(any(), anyFloat());
             assertTrue(estimator.isReady());
             assertFalse(estimator.isLocked());
 
@@ -554,20 +961,31 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
 
             // check correctness
             assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-            assertEquals(1, estimateStart);
-            assertEquals(1, estimateEnd);
-            assertTrue(estimateNextIteration > 0);
-            assertTrue(estimateProgressChange >= 0);
+            verify(listener).onEstimateStart(estimator);
+            verify(listener).onEstimateEnd(estimator);
+            verify(listener, atLeastOnce()).onEstimateNextIteration(eq(estimator), anyInt());
+            verify(listener, atLeast(0)).onEstimateProgressChange(eq(estimator), anyFloat());
         }
     }
 
+    /**
+     * Checks the behaviour of estimate when integral evaluations algebraic distance: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws RobustEstimatorException if an error occurs.
+     */
     @Test
-    void testEstimateIntegralEvaluationsAlgebraicDistance() throws LockedException, NotReadyException,
+    void estimate_whenIntegralEvaluationsAlgebraicDistance_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             RobustEstimatorException {
+
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
 
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
-            estimator.setListener(this);
+            estimator.setListener(listener);
 
             // check default values
             assertEquals(1, estimator.getDegree());
@@ -578,14 +996,12 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
             final var polynomial = new Polynomial(polyParams);
 
             final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             for (var i = 0; i < numEvaluations; i++) {
@@ -598,7 +1014,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 final var value = integral.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -615,13 +1031,13 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             estimator.setEvaluations(evaluations);
             estimator.setQualityScores(qualityScores);
 
-            estimator.setListener(this);
-            reset();
+            estimator.setListener(listener);
 
-            assertEquals(0, estimateStart);
-            assertEquals(0, estimateEnd);
-            assertEquals(0, estimateNextIteration);
-            assertEquals(0, estimateProgressChange);
+            clearInvocations(listener);
+            verify(listener, never()).onEstimateStart(any());
+            verify(listener, never()).onEstimateEnd(any());
+            verify(listener, never()).onEstimateNextIteration(any(), anyInt());
+            verify(listener, never()).onEstimateProgressChange(any(), anyFloat());
             assertTrue(estimator.isReady());
             assertFalse(estimator.isLocked());
 
@@ -630,20 +1046,31 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
 
             // check correctness
             assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-            assertEquals(1, estimateStart);
-            assertEquals(1, estimateEnd);
-            assertTrue(estimateNextIteration > 0);
-            assertTrue(estimateProgressChange >= 0);
+            verify(listener).onEstimateStart(estimator);
+            verify(listener).onEstimateEnd(estimator);
+            verify(listener, atLeastOnce()).onEstimateNextIteration(eq(estimator), anyInt());
+            verify(listener, atLeast(0)).onEstimateProgressChange(eq(estimator), anyFloat());
         }
     }
 
+    /**
+     * Checks the behaviour of estimate when integral interval evaluations algebraic distance: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws RobustEstimatorException if an error occurs.
+     */
     @Test
-    void testEstimateIntegralIntervalEvaluationsAlgebraicDistance() throws LockedException, NotReadyException,
+    void estimate_whenIntegralIntervalEvaluationsAlgebraicDistance_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             RobustEstimatorException {
+
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
 
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
-            estimator.setListener(this);
+            estimator.setListener(listener);
 
             // check default values
             assertEquals(1, estimator.getDegree());
@@ -654,14 +1081,12 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
             final var polynomial = new Polynomial(polyParams);
 
             final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             for (var i = 0; i < numEvaluations; i++) {
@@ -673,7 +1098,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 final var value = polynomial.integrateInterval(startX, endX);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -689,13 +1114,13 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             estimator.setEvaluations(evaluations);
             estimator.setQualityScores(qualityScores);
 
-            estimator.setListener(this);
-            reset();
+            estimator.setListener(listener);
 
-            assertEquals(0, estimateStart);
-            assertEquals(0, estimateEnd);
-            assertEquals(0, estimateNextIteration);
-            assertEquals(0, estimateProgressChange);
+            clearInvocations(listener);
+            verify(listener, never()).onEstimateStart(any());
+            verify(listener, never()).onEstimateEnd(any());
+            verify(listener, never()).onEstimateNextIteration(any(), anyInt());
+            verify(listener, never()).onEstimateProgressChange(any(), anyFloat());
             assertTrue(estimator.isReady());
             assertFalse(estimator.isLocked());
 
@@ -704,20 +1129,31 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
 
             // check correctness
             assertArrayEquals(polynomial2.getPolyParams(), polyParams, ABSOLUTE_ERROR);
-            assertEquals(1, estimateStart);
-            assertEquals(1, estimateEnd);
-            assertTrue(estimateNextIteration > 0);
-            assertTrue(estimateProgressChange >= 0);
+            verify(listener).onEstimateStart(estimator);
+            verify(listener).onEstimateEnd(estimator);
+            verify(listener, atLeastOnce()).onEstimateNextIteration(eq(estimator), anyInt());
+            verify(listener, atLeast(0)).onEstimateProgressChange(eq(estimator), anyFloat());
         }
     }
 
+    /**
+     * Checks the behaviour of estimate when direct evaluations geometric distance: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws RobustEstimatorException if an error occurs.
+     */
     @Test
-    void testEstimateDirectEvaluationsGeometricDistance() throws LockedException, NotReadyException,
+    void estimate_whenDirectEvaluationsGeometricDistance_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             RobustEstimatorException {
+
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
 
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
-            estimator.setListener(this);
+            estimator.setListener(listener);
             estimator.setGeometricDistanceUsed(true);
 
             // check default values
@@ -729,14 +1165,12 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
             final var polynomial = new Polynomial(polyParams);
 
             final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             for (var i = 0; i < numEvaluations; i++) {
@@ -747,7 +1181,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 final var value = polynomial.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -763,13 +1197,13 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             estimator.setEvaluations(evaluations);
             estimator.setQualityScores(qualityScores);
 
-            estimator.setListener(this);
-            reset();
+            estimator.setListener(listener);
 
-            assertEquals(0, estimateStart);
-            assertEquals(0, estimateEnd);
-            assertEquals(0, estimateNextIteration);
-            assertEquals(0, estimateProgressChange);
+            clearInvocations(listener);
+            verify(listener, never()).onEstimateStart(any());
+            verify(listener, never()).onEstimateEnd(any());
+            verify(listener, never()).onEstimateNextIteration(any(), anyInt());
+            verify(listener, never()).onEstimateProgressChange(any(), anyFloat());
             assertTrue(estimator.isReady());
             assertFalse(estimator.isLocked());
 
@@ -778,20 +1212,31 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
 
             // check correctness
             assertArrayEquals(polyParams, polynomial2.getPolyParams(), ABSOLUTE_ERROR);
-            assertEquals(1, estimateStart);
-            assertEquals(1, estimateEnd);
-            assertTrue(estimateNextIteration > 0);
-            assertTrue(estimateProgressChange >= 0);
+            verify(listener).onEstimateStart(estimator);
+            verify(listener).onEstimateEnd(estimator);
+            verify(listener, atLeastOnce()).onEstimateNextIteration(eq(estimator), anyInt());
+            verify(listener, atLeast(0)).onEstimateProgressChange(eq(estimator), anyFloat());
         }
     }
 
+    /**
+     * Checks the behaviour of estimate when direct and derivative evaluations geometric distance: returns expected polynomial.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws RobustEstimatorException if an error occurs.
+     */
     @Test
-    void testEstimateDirectAndDerivativeEvaluationsGeometricDistance() throws LockedException, NotReadyException,
+    void estimate_whenDirectAndDerivativeEvaluationsGeometricDistance_returnsExpectedPolynomial()
+            throws LockedException, NotReadyException,
             RobustEstimatorException {
+
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
 
         for (var t = 0; t < TIMES; t++) {
             final var estimator = new PROSACPolynomialRobustEstimator();
-            estimator.setListener(this);
+            estimator.setListener(listener);
             estimator.setGeometricDistanceUsed(true);
 
             // check default values
@@ -803,7 +1248,6 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             assertThrows(NotReadyException.class, estimator::estimate);
 
             // create random 1st degree polynomial
-            final var randomizer = new UniformRandomizer();
             final var polyParams = new double[2];
             randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
 
@@ -814,7 +1258,6 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 numEvaluations++;
             }
 
-            final var errorRandomizer = new GaussianRandomizer(0.0, STD_ERROR);
             final var evaluations = new ArrayList<PolynomialEvaluation>();
             final var qualityScores = new double[numEvaluations];
             var j = 0;
@@ -826,7 +1269,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 final var value = polynomial.evaluate(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -847,7 +1290,7 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
                 final var value = polynomial.evaluateDerivative(x);
 
                 final double valueWithError;
-                if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIER) {
+                if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
                     // evaluation is outlier
                     final var error = errorRandomizer.nextDouble();
                     valueWithError = value + error;
@@ -864,13 +1307,13 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
             estimator.setEvaluations(evaluations);
             estimator.setQualityScores(qualityScores);
 
-            estimator.setListener(this);
-            reset();
+            estimator.setListener(listener);
 
-            assertEquals(0, estimateStart);
-            assertEquals(0, estimateEnd);
-            assertEquals(0, estimateNextIteration);
-            assertEquals(0, estimateProgressChange);
+            clearInvocations(listener);
+            verify(listener, never()).onEstimateStart(any());
+            verify(listener, never()).onEstimateEnd(any());
+            verify(listener, never()).onEstimateNextIteration(any(), anyInt());
+            verify(listener, never()).onEstimateProgressChange(any(), anyFloat());
             assertTrue(estimator.isReady());
             assertFalse(estimator.isLocked());
 
@@ -879,34 +1322,10 @@ class PROSACPolynomialRobustEstimatorTest implements PolynomialRobustEstimatorLi
 
             // check correctness
             assertArrayEquals(polyParams, polynomial2.getPolyParams(), ABSOLUTE_ERROR);
-            assertEquals(1, estimateStart);
-            assertEquals(1, estimateEnd);
-            assertTrue(estimateNextIteration > 0);
-            assertTrue(estimateProgressChange >= 0);
+            verify(listener).onEstimateStart(estimator);
+            verify(listener).onEstimateEnd(estimator);
+            verify(listener, atLeastOnce()).onEstimateNextIteration(eq(estimator), anyInt());
+            verify(listener, atLeast(0)).onEstimateProgressChange(eq(estimator), anyFloat());
         }
-    }
-
-    private void reset() {
-        estimateStart = estimateEnd = estimateNextIteration = estimateProgressChange = 0;
-    }
-
-    @Override
-    public void onEstimateStart(final PolynomialRobustEstimator estimator) {
-        estimateStart++;
-    }
-
-    @Override
-    public void onEstimateEnd(final PolynomialRobustEstimator estimator) {
-        estimateEnd++;
-    }
-
-    @Override
-    public void onEstimateNextIteration(final PolynomialRobustEstimator estimator, final int iteration) {
-        estimateNextIteration++;
-    }
-
-    @Override
-    public void onEstimateProgressChange(final PolynomialRobustEstimator estimator, final float progress) {
-        estimateProgressChange++;
     }
 }

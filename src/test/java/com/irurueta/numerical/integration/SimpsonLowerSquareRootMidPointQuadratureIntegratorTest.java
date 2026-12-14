@@ -20,32 +20,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link SimpsonLowerSquareRootMidPointQuadratureIntegrator}.
+ */
 class SimpsonLowerSquareRootMidPointQuadratureIntegratorTest {
 
+    /**
+     * Absolute error improper 1.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_1 = 1e-5;
-
-    @Test
-    void integrate_whenImproperIntegrandWithSingularities_returnsExpectedResult() throws IntegrationException {
-        final var expected = 2.0 - Math.PI * Math.PI / 6.0;
-
-        final var integrator = new SimpsonLowerSquareRootMidPointQuadratureIntegrator(0.0, 1.0,
-                point -> Math.log(point) * Math.log(1 - point));
-        final var result = integrator.integrate();
-
-        assertEquals(expected, result, ABSOLUTE_ERROR_IMPROPER_1);
-    }
-
-    @Test
-    void getIntegratorType_returnsExpectedValue() {
-        final var integrator = new SimpsonLowerSquareRootMidPointQuadratureIntegrator(0.0, 1.0, null);
-        assertEquals(IntegratorType.SIMPSON, integrator.getIntegratorType());
-    }
-
-    @Test
-    void getQuadratureType_returnsExpectedValue() {
-        final var integrator = new SimpsonLowerSquareRootMidPointQuadratureIntegrator(0.0, 1.0, null);
-        assertEquals(QuadratureType.LOWER_SQUARE_ROOT_MID_POINT, integrator.getQuadratureType());
-    }
 
     /**
      * Maximum number of function evaluations expected when integrating a smooth function. Mid-point quadratures
@@ -57,6 +40,41 @@ class SimpsonLowerSquareRootMidPointQuadratureIntegratorTest {
      */
     private static final int MAX_EVALUATIONS = 1000;
 
+    /**
+     * Checks that integrate returns expected result when improper integrand with singularities.
+     */
+    @Test
+    void integrate_whenImproperIntegrandWithSingularities_returnsExpectedResult() throws IntegrationException {
+        final var expected = 2.0 - Math.PI * Math.PI / 6.0;
+
+        final var integrator = new SimpsonLowerSquareRootMidPointQuadratureIntegrator(0.0, 1.0,
+                point -> Math.log(point) * Math.log(1 - point));
+        final var result = integrator.integrate();
+
+        assertEquals(expected, result, ABSOLUTE_ERROR_IMPROPER_1);
+    }
+
+    /**
+     * Checks that get integrator type returns expected value when default.
+     */
+    @Test
+    void getIntegratorType_whenDefault_returnsExpectedValue() {
+        final var integrator = new SimpsonLowerSquareRootMidPointQuadratureIntegrator(0.0, 1.0, null);
+        assertEquals(IntegratorType.SIMPSON, integrator.getIntegratorType());
+    }
+
+    /**
+     * Checks that get quadrature type returns expected value when default.
+     */
+    @Test
+    void getQuadratureType_whenDefault_returnsExpectedValue() {
+        final var integrator = new SimpsonLowerSquareRootMidPointQuadratureIntegrator(0.0, 1.0, null);
+        assertEquals(QuadratureType.LOWER_SQUARE_ROOT_MID_POINT, integrator.getQuadratureType());
+    }
+
+    /**
+     * Checks that integrate returns expected result with few evaluations when smooth function.
+     */
     @Test
     void integrate_whenSmoothFunction_returnsExpectedResultWithFewEvaluations() throws IntegrationException {
         final var expected = Math.exp(2.0) - Math.exp(1.0);

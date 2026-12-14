@@ -113,7 +113,7 @@ public class SecantSingleRootEstimator extends ToleranceBracketedSingleRootEstim
                 xl = x1;
                 rts = x2;
             }
-            for (int j = 0; j < MAXIT; j++) {
+            for (var j = 0; j < MAXIT; j++) {
                 final var dx = (xl - rts) * f / (f - fl);
                 xl = rts;
                 fl = f;

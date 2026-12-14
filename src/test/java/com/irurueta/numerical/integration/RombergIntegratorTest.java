@@ -17,22 +17,43 @@ package com.irurueta.numerical.integration;
 
 import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link RombergIntegrator}.
+ */
 class RombergIntegratorTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 4_395_104_754L;
+
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Eps.
+     */
     private static final double EPS = 1e-6;
 
+    /**
+     * Checks that create returns expected integrator when accuracy and quadrature type.
+     */
     @Test
     void create_whenAccuracyAndQuadratureType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -74,9 +95,12 @@ class RombergIntegratorTest {
         assertEquals(QuadratureType.DOUBLE_EXPONENTIAL_RULE, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that create returns expected integrator when default accuracy and quadrature type.
+     */
     @Test
     void create_whenDefaultAccuracyAndQuadratureType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
@@ -118,9 +142,12 @@ class RombergIntegratorTest {
         assertEquals(QuadratureType.DOUBLE_EXPONENTIAL_RULE, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that create returns expected integrator when no quadrature type.
+     */
     @Test
     void create_whenNoQuadratureType_returnsExpectedIntegrator() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 

@@ -232,7 +232,7 @@ public class LMedSPolynomialRobustEstimator extends PolynomialRobustEstimator {
     public Polynomial estimate() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanEstimate();
 
-        final LMedSRobustEstimator<Polynomial> innerEstimator = new LMedSRobustEstimator<>(
+        final var innerEstimator = new LMedSRobustEstimator<Polynomial>(
                 new InnerPolynomialListener(this, 0.0, null));
 
         try {

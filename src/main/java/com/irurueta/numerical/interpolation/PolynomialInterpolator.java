@@ -92,7 +92,7 @@ public class PolynomialInterpolator extends BaseInterpolator {
     public double rawinterp(final int jl, final double x) throws InterpolationException {
         int i;
         int m;
-        int ns = 0;
+        var ns = 0;
         double y;
         double den;
         double dif;

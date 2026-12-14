@@ -17,23 +17,63 @@ package com.irurueta.numerical;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
+/**
+ * Unit tests for {@link NotReadyException}.
+ */
 class NotReadyExceptionTest {
 
+    /**
+     * Message used in tests.
+     */
+    private static final String MESSAGE = "message";
+
+    /**
+     * Checks that the default constructor creates an instance.
+     */
     @Test
-    void testConstructor() {
-        var ex = new NotReadyException();
-        assertNotNull(ex);
+    void constructor_whenDefault_createsInstance() {
+        final var ex = new NotReadyException();
 
-        ex = new NotReadyException("message");
         assertNotNull(ex);
+    }
 
-        ex = new NotReadyException(new Exception());
-        assertNotNull(ex);
+    /**
+     * Checks that the constructor with a message creates an instance keeping the message.
+     */
+    @Test
+    void constructor_whenMessage_createsInstanceWithMessage() {
+        final var ex = new NotReadyException(MESSAGE);
 
-        ex = new NotReadyException("message",
-                new Exception());
         assertNotNull(ex);
+        assertEquals(MESSAGE, ex.getMessage());
+    }
+
+    /**
+     * Checks that the constructor with a cause creates an instance keeping the cause.
+     */
+    @Test
+    void constructor_whenCause_createsInstanceWithCause() {
+        final var cause = new Exception();
+        final var ex = new NotReadyException(cause);
+
+        assertNotNull(ex);
+        assertSame(cause, ex.getCause());
+    }
+
+    /**
+     * Checks that the constructor with a message and a cause creates an instance keeping both.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsInstanceWithMessageAndCause() {
+        final var cause = new Exception();
+        final var ex = new NotReadyException(MESSAGE, cause);
+
+        assertNotNull(ex);
+        assertEquals(MESSAGE, ex.getMessage());
+        assertSame(cause, ex.getCause());
     }
 }

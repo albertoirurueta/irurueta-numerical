@@ -240,7 +240,7 @@ public class PROSACPolynomialRobustEstimator extends PolynomialRobustEstimator {
     public Polynomial estimate() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanEstimate();
 
-        final PROSACRobustEstimator<Polynomial> innerEstimator = new PROSACRobustEstimator<>(
+        final var innerEstimator = new PROSACRobustEstimator<Polynomial>(
                 new InnerPolynomialListener(this, threshold, qualityScores));
 
         try {

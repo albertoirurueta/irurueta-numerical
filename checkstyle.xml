@@ -46,6 +46,10 @@
 		    <property name="max" value="4"/>
 		</module>
 		<module name="InnerTypeLast"/>	
+		<!-- Parameters are final (bodiless interface/abstract methods are skipped by the check). -->
+		<module name="FinalParameters"/>
+		<!-- Overloaded methods are declared contiguously. -->
+		<module name="OverloadMethodsDeclarationOrder"/>
 			
 		<!-- coding -->
 		<module name="EmptyStatement"/>

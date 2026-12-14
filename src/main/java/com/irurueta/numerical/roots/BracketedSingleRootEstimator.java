@@ -28,7 +28,6 @@ import com.irurueta.numerical.SingleDimensionFunctionEvaluatorListener;
  * and maximum evaluation points.
  */
 public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
-
     /**
      * Number tries to automatically compute a bracket of values for a given
      * function.
@@ -119,28 +118,6 @@ public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
             throw new LockedException();
         }
         internalSetBracket(newMinEvalPoint, newMaxEvalPoint);
-    }
-
-    /**
-     * Internal method to set the bracket of values (i.e. range of values) where
-     * the root will be searched.
-     *
-     * @param newMinEvalPoint Smallest value inside the bracket of values where the
-     *                     root will be searched.
-     * @param newMaxEvalPoint Largest value inside the bracket of values where the
-     *                     root will be searched.
-     * @throws InvalidBracketRangeException Raised if minEvalPoint &lt;
-     *                                      maxEvalPoint.
-     */
-    private void internalSetBracket(final double newMinEvalPoint, final double newMaxEvalPoint)
-            throws InvalidBracketRangeException {
-        if (newMinEvalPoint >= newMaxEvalPoint) {
-            throw new InvalidBracketRangeException();
-        }
-
-        minEvalPoint = newMinEvalPoint;
-        maxEvalPoint = newMaxEvalPoint;
-        bracketAvailable = true;
     }
 
     /**
@@ -333,5 +310,27 @@ public abstract class BracketedSingleRootEstimator extends SingleRootEstimator {
         } else {
             return a >= 0.0 ? -a : a;
         }
+    }
+
+    /**
+     * Internal method to set the bracket of values (i.e. range of values) where
+     * the root will be searched.
+     *
+     * @param newMinEvalPoint Smallest value inside the bracket of values where the
+     *                     root will be searched.
+     * @param newMaxEvalPoint Largest value inside the bracket of values where the
+     *                     root will be searched.
+     * @throws InvalidBracketRangeException Raised if minEvalPoint &lt;
+     *                                      maxEvalPoint.
+     */
+    private void internalSetBracket(final double newMinEvalPoint, final double newMaxEvalPoint)
+            throws InvalidBracketRangeException {
+        if (newMinEvalPoint >= newMaxEvalPoint) {
+            throw new InvalidBracketRangeException();
+        }
+
+        minEvalPoint = newMinEvalPoint;
+        maxEvalPoint = newMaxEvalPoint;
+        bracketAvailable = true;
     }
 }

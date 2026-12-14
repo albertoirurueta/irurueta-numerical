@@ -23,28 +23,59 @@ import com.irurueta.numerical.NotReadyException;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link LaguerrePolynomialRootsEstimator}.
+ */
 class LaguerrePolynomialRootsEstimatorTest {
 
+    /**
+     * Minimum value of the evaluation points used in tests.
+     */
     private static final double MIN_EVAL_POINT = 0.0;
+    /**
+     * Maximum value of the evaluation points used in tests.
+     */
     private static final double MAX_EVAL_POINT = 1.0;
 
+    /**
+     * Tolerance used when comparing estimated roots with expected values.
+     */
     private static final double TOLERANCE = 3e-8;
 
+    /**
+     * Number of times that randomized tests are repeated to avoid random failures.
+     */
     private static final int TIMES = 100;
 
+    /**
+     * Expected number of roots of a polynomial of degree 3.
+     */
+    private static final int NUM_ROOTS = 3;
+
+    /**
+     * Number of parameters of a polynomial of degree 2.
+     */
+    private static final int QUADRATIC_PARAMS_LENGTH = 3;
+
+    /**
+     * Number of parameters of a polynomial of degree 3.
+     */
+    private static final int CUBIC_PARAMS_LENGTH = 4;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 9_969_931_914L;
+
+    /**
+     * Checks the default constructor.
+     */
     @Test
-    void testConstructor() throws NotAvailableException {
-
-        final var randomizer = new UniformRandomizer();
-        final var polishRoots = randomizer.nextBoolean();
-
-        final var polyParams = new Complex[2];
-        final var badPolyParams = new Complex[1];
-
-        // test 1st constructor
-        var estimator = new LaguerrePolynomialRootsEstimator();
+    void constructor_whenNoArguments_setsDefaultValues() {
+        final var estimator = new LaguerrePolynomialRootsEstimator();
         assertNotNull(estimator);
 
         assertFalse(estimator.arePolynomialParametersAvailable());
@@ -55,21 +86,39 @@ class LaguerrePolynomialRootsEstimatorTest {
         assertThrows(NotAvailableException.class, estimator::getRoots);
         assertFalse(estimator.isLocked());
         assertFalse(estimator.isReady());
+    }
 
-        // test 2nd constructor
-        estimator = new LaguerrePolynomialRootsEstimator(polishRoots);
+    /**
+     * Checks the constructor with the polish roots flag.
+     */
+    @Test
+    void constructor_whenPolishRoots_setsPolishRoots() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var polishRoots = randomizer.nextBoolean();
+
+        final var estimator = new LaguerrePolynomialRootsEstimator(polishRoots);
         assertNotNull(estimator);
+
         assertFalse(estimator.arePolynomialParametersAvailable());
         assertFalse(estimator.areRootsAvailable());
-        assertEquals(estimator.areRootsPolished(), polishRoots);
+        assertEquals(polishRoots, estimator.areRootsPolished());
         assertThrows(NotReadyException.class, estimator::estimate);
         assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
         assertThrows(NotAvailableException.class, estimator::getRoots);
         assertFalse(estimator.isLocked());
         assertFalse(estimator.isReady());
+    }
 
-        // test 3rd constructor
-        estimator = new LaguerrePolynomialRootsEstimator(polyParams);
+    /**
+     * Checks the constructor with polynomial parameters.
+     */
+    @Test
+    void constructor_whenPolynomialParameters_setsParameters() throws NotAvailableException {
+        final var polyParams = new Complex[2];
+
+        final var estimator = new LaguerrePolynomialRootsEstimator(polyParams);
+        assertNotNull(estimator);
+
         assertTrue(estimator.arePolynomialParametersAvailable());
         assertFalse(estimator.areRootsAvailable());
         assertEquals(LaguerrePolynomialRootsEstimator.DEFAULT_POLISH_ROOTS, estimator.areRootsPolished());
@@ -77,12 +126,30 @@ class LaguerrePolynomialRootsEstimatorTest {
         assertThrows(NotAvailableException.class, estimator::getRoots);
         assertFalse(estimator.isLocked());
         assertTrue(estimator.isReady());
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that the constructor fails with polynomial parameters of invalid length.
+     */
+    @Test
+    void constructor_whenInvalidPolynomialParameters_throwsIllegalArgumentException() {
+        final var badPolyParams = new Complex[1];
+
         assertThrows(IllegalArgumentException.class, () -> new LaguerrePolynomialRootsEstimator(badPolyParams));
+    }
 
-        // test 4th constructor
-        estimator = new LaguerrePolynomialRootsEstimator(polyParams, polishRoots);
+    /**
+     * Checks the constructor with polynomial parameters and the polish roots flag.
+     */
+    @Test
+    void constructor_whenPolynomialParametersAndPolishRoots_setsValues() throws NotAvailableException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var polishRoots = randomizer.nextBoolean();
+        final var polyParams = new Complex[2];
+
+        final var estimator = new LaguerrePolynomialRootsEstimator(polyParams, polishRoots);
+        assertNotNull(estimator);
+
         assertTrue(estimator.arePolynomialParametersAvailable());
         assertFalse(estimator.areRootsAvailable());
         assertEquals(polishRoots, estimator.areRootsPolished());
@@ -90,56 +157,91 @@ class LaguerrePolynomialRootsEstimatorTest {
         assertThrows(NotAvailableException.class, estimator::getRoots);
         assertFalse(estimator.isLocked());
         assertTrue(estimator.isReady());
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that the constructor fails with polynomial parameters of invalid length and the polish roots flag.
+     */
+    @Test
+    void constructor_whenInvalidParametersAndPolishRoots_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var polishRoots = randomizer.nextBoolean();
+        final var badPolyParams = new Complex[1];
+
         assertThrows(IllegalArgumentException.class, () -> new LaguerrePolynomialRootsEstimator(badPolyParams,
                 polishRoots));
     }
 
+    /**
+     * Checks the default polish roots flag.
+     */
     @Test
-    void testGetSetPolishRoots() throws LockedException {
-
-        final var randomizer = new UniformRandomizer();
-        final var polishRoots = randomizer.nextBoolean();
-
+    void areRootsPolished_whenDefault_returnsDefaultValue() {
         final var estimator = new LaguerrePolynomialRootsEstimator();
 
-        // check default value
         assertEquals(LaguerrePolynomialRootsEstimator.DEFAULT_POLISH_ROOTS, estimator.areRootsPolished());
-
-        // set new value
-        estimator.setPolishRootsEnabled(polishRoots);
-        // check correctness
-        assertEquals(estimator.areRootsPolished(), polishRoots);
     }
 
+    /**
+     * Checks that the polish roots flag is stored.
+     */
     @Test
-    void testGetSetPolynomialParameters() throws LockedException, NotAvailableException {
-
-        final var polyParams = new Complex[2];
-        final var badPolyParams = new Complex[1];
-
+    void setPolishRootsEnabled_whenValidValue_updatesValue() throws LockedException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var polishRoots = randomizer.nextBoolean();
         final var estimator = new LaguerrePolynomialRootsEstimator();
 
-        // check default values
+        estimator.setPolishRootsEnabled(polishRoots);
+
+        assertEquals(polishRoots, estimator.areRootsPolished());
+    }
+
+    /**
+     * Checks the default polynomial parameters.
+     */
+    @Test
+    void getPolynomialParameters_whenDefault_throwsNotAvailableException() {
+        final var estimator = new LaguerrePolynomialRootsEstimator();
+
         assertThrows(NotAvailableException.class, estimator::getPolynomialParameters);
         assertFalse(estimator.arePolynomialParametersAvailable());
+    }
 
-        // set polynomial parameters
+    /**
+     * Checks that polynomial parameters are stored.
+     */
+    @Test
+    void setPolynomialParameters_whenValidParameters_updatesParameters()
+            throws LockedException, NotAvailableException {
+        final var polyParams = new Complex[2];
+        final var estimator = new LaguerrePolynomialRootsEstimator();
+
         estimator.setPolynomialParameters(polyParams);
-        // check correctness
-        assertSame(polyParams, estimator.getPolynomialParameters());
 
-        // Force IllegalArgumentException
+        assertSame(polyParams, estimator.getPolynomialParameters());
+    }
+
+    /**
+     * Checks that polynomial parameters of invalid length are rejected.
+     */
+    @Test
+    void setPolynomialParameters_whenInvalidParameters_throwsIllegalArgumentException() {
+        final var badPolyParams = new Complex[1];
+        final var estimator = new LaguerrePolynomialRootsEstimator();
+
         assertThrows(IllegalArgumentException.class, () -> estimator.setPolynomialParameters(badPolyParams));
     }
 
+    /**
+     * Checks root estimation of random polynomials of several degrees.
+     */
     @Test
-    void testEstimate() throws LockedException, NotReadyException, RootEstimationException, NotAvailableException {
+    void estimate_whenRandomPolynomials_estimatesRoots()
+            throws LockedException, NotReadyException, RootEstimationException, NotAvailableException {
 
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var t = 0; t < TIMES; t++) {
 
-            final var randomizer = new UniformRandomizer();
             final var realRoot1 = randomizer.nextDouble(MIN_EVAL_POINT, MAX_EVAL_POINT / 3.0);
             final var realRoot2 = randomizer.nextDouble(MAX_EVAL_POINT / 3.0, 2.0 / 3.0 * MAX_EVAL_POINT);
             final var realRoot3 = randomizer.nextDouble(2.0 / 3.0 * MAX_EVAL_POINT, MAX_EVAL_POINT);
@@ -242,7 +344,7 @@ class LaguerrePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot2), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot3), TOLERANCE));
@@ -262,7 +364,7 @@ class LaguerrePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             // because roots1 might be exchanged, we check for their
             // real parts and absolute value of their imaginary parts (which are
             // the same but with opposite sign because they are complex
@@ -284,7 +386,7 @@ class LaguerrePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot2), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot2), TOLERANCE));
@@ -299,13 +401,19 @@ class LaguerrePolynomialRootsEstimatorTest {
             assertTrue(estimator.areRootsAvailable());
             roots = estimator.getRoots();
 
-            assertEquals(3, roots.length);
+            assertEquals(NUM_ROOTS, roots.length);
             assertTrue(roots[0].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[1].equals(new Complex(realRoot1), TOLERANCE));
             assertTrue(roots[2].equals(new Complex(realRoot1), TOLERANCE));
         }
     }
 
+    /**
+     * Computes the Euclidean norm of a vector.
+     *
+     * @param v vector to compute the norm for.
+     * @return norm of the vector.
+     */
     private static double vectorNorm(final Complex[] v) {
         var normValue = 0.0;
         for (final Complex value : v) {
@@ -318,6 +426,12 @@ class LaguerrePolynomialRootsEstimatorTest {
         return Math.sqrt(normValue);
     }
 
+    /**
+     * Generates the parameters of a constant polynomial.
+     *
+     * @param param constant value of the polynomial.
+     * @return polynomial parameters.
+     */
     private static Complex[] generateConstantPolynomialParams(final Complex param) {
 
         final var out = new Complex[1];
@@ -325,6 +439,12 @@ class LaguerrePolynomialRootsEstimatorTest {
         return out;
     }
 
+    /**
+     * Generates the normalized parameters of a first degree polynomial with the given root.
+     *
+     * @param root1 root of the polynomial.
+     * @return polynomial parameters.
+     */
     private static Complex[] generateFirstDegreePolynomialParams(final Complex root1) {
 
         final var out = new Complex[2];
@@ -339,9 +459,16 @@ class LaguerrePolynomialRootsEstimatorTest {
         return out;
     }
 
+    /**
+     * Generates the normalized parameters of a second degree polynomial with the given roots.
+     *
+     * @param root1 first root of the polynomial.
+     * @param root2 second root of the polynomial.
+     * @return polynomial parameters.
+     */
     private Complex[] generateSecondDegreePolynomialParams(final Complex root1, final Complex root2) {
 
-        final var out = new Complex[3];
+        final var out = new Complex[QUADRATIC_PARAMS_LENGTH];
         // p(x) = (x - root1) * (x - root2) = x * x - (root1 * root2) * x +
         // root1 + root2
         out[2] = new Complex(1.0, 0.0);
@@ -355,10 +482,18 @@ class LaguerrePolynomialRootsEstimatorTest {
         return out;
     }
 
+    /**
+     * Generates the normalized parameters of a third degree polynomial with the given roots.
+     *
+     * @param root1 first root of the polynomial.
+     * @param root2 second root of the polynomial.
+     * @param root3 third root of the polynomial.
+     * @return polynomial parameters.
+     */
     private Complex[] generateThirdDegreePolynomialParams(
             final Complex root1, final Complex root2, final Complex root3) {
 
-        final var out = new Complex[4];
+        final var out = new Complex[CUBIC_PARAMS_LENGTH];
         // p(x) = (x - root1) * (x - root2) * (x - root3) =
         // (x * x - (root1 + root2) * x + root1 * root2) * (x - root3) =
         // (x * x * x - (root1 + root2) * x * x + (root1 + root2) * x

@@ -19,21 +19,53 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * Tests for {@link InvalidSubsetSizeException}.
+ */
 class InvalidSubsetSizeExceptionTest {
 
+    /**
+     * Message used to build exceptions.
+     */
+    private static final String MESSAGE = "message";
+
+    /**
+     * Checks that the empty constructor creates an exception.
+     */
     @Test
-    void testConstructor() {
-        var ex = new InvalidSubsetSizeException();
-        assertNotNull(ex);
+    void constructor_whenEmpty_createsException() {
+        final var ex = new InvalidSubsetSizeException();
 
-        ex = new InvalidSubsetSizeException("message");
         assertNotNull(ex);
+    }
 
-        ex = new InvalidSubsetSizeException(new Exception());
+    /**
+     * Checks that the constructor with a message creates an exception.
+     */
+    @Test
+    void constructor_whenMessage_createsException() {
+        final var ex = new InvalidSubsetSizeException(MESSAGE);
+
         assertNotNull(ex);
+    }
 
-        ex = new InvalidSubsetSizeException("message",
-                new Exception());
+    /**
+     * Checks that the constructor with a cause creates an exception.
+     */
+    @Test
+    void constructor_whenCause_createsException() {
+        final var ex = new InvalidSubsetSizeException(new Exception());
+
+        assertNotNull(ex);
+    }
+
+    /**
+     * Checks that the constructor with a message and a cause creates an exception.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsException() {
+        final var ex = new InvalidSubsetSizeException(MESSAGE, new Exception());
+
         assertNotNull(ex);
     }
 }

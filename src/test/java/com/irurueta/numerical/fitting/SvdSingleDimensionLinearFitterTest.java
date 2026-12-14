@@ -20,280 +20,463 @@ import com.irurueta.statistics.GaussianRandomizer;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link SvdSingleDimensionLinearFitter}.
+ */
 class SvdSingleDimensionLinearFitterTest {
+
+    /**
+     * Minimum number of polynomial parameters.
+     */
     private static final int MIN_POLY_PARAMS = 1;
+
+    /**
+     * Maximum number of polynomial parameters.
+     */
     private static final int MAX_POLY_PARAMS = 5;
 
+    /**
+     * Minimum number of randomly generated points.
+     */
     private static final int MIN_POINTS = 500;
+
+    /**
+     * Maximum number of randomly generated points.
+     */
     private static final int MAX_POINTS = 1000;
 
+    /**
+     * Minimum value for randomly generated values.
+     */
     private static final double MIN_RANDOM_VALUE = -100.0;
+
+    /**
+     * Maximum value for randomly generated values.
+     */
     private static final double MAX_RANDOM_VALUE = 100.0;
 
+    /**
+     * Minimum value for the randomly generated standard deviation.
+     */
     private static final double MIN_SIGMA_VALUE = 1e-4;
+
+    /**
+     * Maximum value for the randomly generated standard deviation.
+     */
     private static final double MAX_SIGMA_VALUE = 1.0;
 
+    /**
+     * Absolute error tolerance (absolute error).
+     */
     private static final double ABSOLUTE_ERROR = 2e-1;
 
+    /**
+     * Number of parameters of the trigonometric function.
+     */
     private static final int TRIGO_PARAMS = 2;
 
-    @Test
-    void testConstructor() throws FittingException {
-        // test empty constructor
-        var fitter = new SvdSingleDimensionLinearFitter();
+    /**
+     * Length of the arrays used to check input data.
+     */
+    private static final int DATA_LENGTH = 2;
 
-        // check default values
+    /**
+     * Length of arrays that are shorter than the expected input data.
+     */
+    private static final int SHORT_DATA_LENGTH = 1;
+
+    /**
+     * Constant standard deviation used for input data.
+     */
+    private static final double CONSTANT_SIGMA = 1.0;
+
+    /**
+     * Custom tolerance used to check the tolerance setter.
+     */
+    private static final double CUSTOM_TOL = 1e-3;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 5_056_266_673L;
+
+    /**
+     * Checks that the constructor without arguments leaves the fitter with default values.
+     */
+    @Test
+    void constructor_whenNoArguments_setsDefaultValues() {
+        final var fitter = new SvdSingleDimensionLinearFitter();
+
         assertNull(fitter.getFunctionEvaluator());
         assertNull(fitter.getX());
         assertNull(fitter.getY());
         assertNull(fitter.getSig());
         assertFalse(fitter.isReady());
-        assertEquals(SvdSingleDimensionLinearFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
+    }
 
-        // test constructor with input data
-        final var x = new double[2];
-        final var y = new double[2];
-        final var sig = new double[2];
+    /**
+     * Checks that the constructor with input data keeps the provided arrays.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void constructor_whenInputData_setsInputData() throws FittingException {
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
 
-        fitter = new SvdSingleDimensionLinearFitter(x, y, sig);
+        final var fitter = new SvdSingleDimensionLinearFitter(x, y, sig);
 
-        // check default values
         assertNull(fitter.getFunctionEvaluator());
-        assertSame(x, fitter.getX());
-        assertSame(y, fitter.getY());
-        assertSame(sig, fitter.getSig());
+        assertSame(fitter.getX(), x);
+        assertSame(fitter.getY(), y);
+        assertSame(fitter.getSig(), sig);
         assertFalse(fitter.isReady());
-        assertEquals(SvdSingleDimensionLinearFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
+    }
 
-        // Force IllegalArgumentException
-        final var shortX = new double[1];
-        final var shortY = new double[1];
-        final var shortSig = new double[1];
+    /**
+     * Checks that the constructor with input data throws when array lengths differ.
+     */
+    @Test
+    void constructor_whenInputDataWithDifferentLengths_throwsIllegalArgumentException() {
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
+        final var shortX = new double[SHORT_DATA_LENGTH];
+        final var shortY = new double[SHORT_DATA_LENGTH];
+        final var shortSig = new double[SHORT_DATA_LENGTH];
 
         assertThrows(IllegalArgumentException.class, () -> new SvdSingleDimensionLinearFitter(shortX, y, sig));
         assertThrows(IllegalArgumentException.class, () -> new SvdSingleDimensionLinearFitter(x, shortY, sig));
         assertThrows(IllegalArgumentException.class, () -> new SvdSingleDimensionLinearFitter(x, y, shortSig));
+    }
 
-        // test constructor with input data (constant sigma)
-        fitter = new SvdSingleDimensionLinearFitter(x, y, 1.0);
+    /**
+     * Checks that the constructor with input data and constant sigma fills sigmas with the constant value.
+     */
+    @Test
+    void constructor_whenConstantSigma_setsInputDataAndConstantSigmas() {
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
 
-        // check default values
+        final var fitter = new SvdSingleDimensionLinearFitter(x, y, CONSTANT_SIGMA);
+
         assertNull(fitter.getFunctionEvaluator());
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertNotNull(fitter.getSig());
         for (var i = 0; i < fitter.getSig().length; i++) {
-            assertEquals(1.0, fitter.getSig()[i], 0.0);
+            assertEquals(CONSTANT_SIGMA, fitter.getSig()[i], 0.0);
         }
         assertFalse(fitter.isReady());
-        assertEquals(SvdSingleDimensionLinearFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
+    }
 
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new SvdSingleDimensionLinearFitter(shortX, y, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> new SvdSingleDimensionLinearFitter(x, shortY, 1.0));
+    /**
+     * Checks that the constructor with input data and constant sigma throws when array lengths differ.
+     */
+    @Test
+    void constructor_whenConstantSigmaAndDifferentLengths_throwsIllegalArgumentException() {
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var shortX = new double[SHORT_DATA_LENGTH];
+        final var shortY = new double[SHORT_DATA_LENGTH];
 
-        // test constructor with evaluator
-        final var evaluator = new LinearFitterSingleDimensionFunctionEvaluator() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new SvdSingleDimensionLinearFitter(shortX, y, CONSTANT_SIGMA));
+        assertThrows(IllegalArgumentException.class,
+                () -> new SvdSingleDimensionLinearFitter(x, shortY, CONSTANT_SIGMA));
+    }
 
-            @Override
-            public double[] createResultArray() {
-                return new double[2];
-            }
+    /**
+     * Checks that the constructor with an evaluator keeps the evaluator and has no input data.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void constructor_whenEvaluator_setsEvaluator() throws FittingException {
+        final var evaluator = createEvaluator();
 
-            @Override
-            public void evaluate(final double point, final double[] result) {
-                // no action needed
-            }
-        };
+        final var fitter = new SvdSingleDimensionLinearFitter(evaluator);
 
-        fitter = new SvdSingleDimensionLinearFitter(evaluator);
-
-        // check default values
-        assertSame(evaluator, fitter.getFunctionEvaluator());
+        assertSame(fitter.getFunctionEvaluator(), evaluator);
         assertNull(fitter.getX());
         assertNull(fitter.getY());
         assertNull(fitter.getSig());
         assertFalse(fitter.isReady());
-        assertEquals(SvdSingleDimensionLinearFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
+    }
 
-        // test constructor with evaluator and input data
-        fitter = new SvdSingleDimensionLinearFitter(evaluator, x, y, sig);
+    /**
+     * Checks that the constructor with an evaluator and input data leaves the fitter ready.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void constructor_whenEvaluatorAndInputData_setsValuesAndIsReady() throws FittingException {
+        final var evaluator = createEvaluator();
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
 
-        // check default values
-        assertSame(evaluator, fitter.getFunctionEvaluator());
-        assertSame(x, fitter.getX());
-        assertSame(y, fitter.getY());
-        assertSame(sig, fitter.getSig());
+        final var fitter = new SvdSingleDimensionLinearFitter(evaluator, x, y, sig);
+
+        assertSame(fitter.getFunctionEvaluator(), evaluator);
+        assertSame(fitter.getX(), x);
+        assertSame(fitter.getY(), y);
+        assertSame(fitter.getSig(), sig);
         assertTrue(fitter.isReady());
-        assertEquals(SvdSingleDimensionLinearFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that the constructor with an evaluator and input data throws when array lengths differ.
+     */
+    @Test
+    void constructor_whenEvaluatorAndInputDataWithDifferentLengths_throwsIllegalArgumentException() {
+        final var evaluator = createEvaluator();
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
+        final var shortX = new double[SHORT_DATA_LENGTH];
+        final var shortY = new double[SHORT_DATA_LENGTH];
+        final var shortSig = new double[SHORT_DATA_LENGTH];
+
         assertThrows(IllegalArgumentException.class,
                 () -> new SvdSingleDimensionLinearFitter(evaluator, shortX, y, sig));
         assertThrows(IllegalArgumentException.class,
                 () -> new SvdSingleDimensionLinearFitter(evaluator, x, shortY, sig));
         assertThrows(IllegalArgumentException.class,
                 () -> new SvdSingleDimensionLinearFitter(evaluator, x, y, shortSig));
+    }
 
-        // test constructor with evaluator and input data (constant sigma)
-        fitter = new SvdSingleDimensionLinearFitter(evaluator, x, y, 1.0);
+    /**
+     * Checks that the constructor with an evaluator, input data and constant sigma fills sigmas with the constant.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void constructor_whenEvaluatorAndConstantSigma_setsValuesAndConstantSigmas() throws FittingException {
+        final var evaluator = createEvaluator();
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
 
-        // check default values
+        final var fitter = new SvdSingleDimensionLinearFitter(evaluator, x, y, CONSTANT_SIGMA);
+
         assertSame(evaluator, fitter.getFunctionEvaluator());
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertNotNull(fitter.getSig());
         for (var i = 0; i < fitter.getSig().length; i++) {
-            assertEquals(1.0, fitter.getSig()[i], 0.0);
+            assertEquals(CONSTANT_SIGMA, fitter.getSig()[i], 0.0);
         }
         assertTrue(fitter.isReady());
-        assertEquals(SvdSingleDimensionLinearFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class,
-                () -> new SvdSingleDimensionLinearFitter(evaluator, shortX, y, 1.0));
-        assertThrows(IllegalArgumentException.class,
-                () -> new SvdSingleDimensionLinearFitter(evaluator, x, shortY, 1.0));
     }
 
+    /**
+     * Checks that the constructor with an evaluator, input data and constant sigma throws when lengths differ.
+     */
     @Test
-    void testGetSetFunctionEvaluator() throws FittingException {
+    void constructor_whenEvaluatorAndConstantSigmaWithDifferentLengths_throwsIllegalArgumentException() {
+        final var evaluator = createEvaluator();
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var shortX = new double[SHORT_DATA_LENGTH];
+        final var shortY = new double[SHORT_DATA_LENGTH];
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new SvdSingleDimensionLinearFitter(evaluator, shortX, y, CONSTANT_SIGMA));
+        assertThrows(IllegalArgumentException.class,
+                () -> new SvdSingleDimensionLinearFitter(evaluator, x, shortY, CONSTANT_SIGMA));
+    }
+
+    /**
+     * Checks that a new fitter has no function evaluator.
+     */
+    @Test
+    void getFunctionEvaluator_whenDefault_returnsNull() {
         final var fitter = new SvdSingleDimensionLinearFitter();
 
-        // check default values
         assertNull(fitter.getFunctionEvaluator());
+    }
 
-        // set new value
-        final var evaluator = new LinearFitterSingleDimensionFunctionEvaluator() {
+    /**
+     * Checks that a function evaluator can be set.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void setFunctionEvaluator_whenValidEvaluator_updatesEvaluator() throws FittingException {
+        final var fitter = new SvdSingleDimensionLinearFitter();
+        final var evaluator = createEvaluator();
 
-            @Override
-            public double[] createResultArray() {
-                return new double[2];
-            }
-
-            @Override
-            public void evaluate(final double point, final double[] result) {
-                // no action needed
-            }
-        };
-
-        // set new value
         fitter.setFunctionEvaluator(evaluator);
 
-        // check correctness
-        assertSame(evaluator, fitter.getFunctionEvaluator());
+        assertSame(fitter.getFunctionEvaluator(), evaluator);
     }
 
+    /**
+     * Checks that a new fitter has no input data.
+     */
     @Test
-    void testGetSetInputData() {
+    void getX_whenDefault_returnsNull() {
         final var fitter = new SvdSingleDimensionLinearFitter();
 
-        // check default value
         assertNull(fitter.getX());
         assertNull(fitter.getY());
         assertNull(fitter.getSig());
+    }
 
-        final var x = new double[2];
-        final var y = new double[2];
-        final var sig = new double[2];
+    /**
+     * Checks that input data can be set.
+     */
+    @Test
+    void setInputData_whenValidData_updatesInputData() {
+        final var fitter = new SvdSingleDimensionLinearFitter();
 
-        // set input data
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
+
         fitter.setInputData(x, y, sig);
 
-        // check correctness
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertSame(sig, fitter.getSig());
+    }
 
-        // Force IllegalArgumentException
-        final var wrong = new double[1];
+    /**
+     * Checks that setting input data with arrays of different lengths throws.
+     */
+    @Test
+    void setInputData_whenDifferentLengths_throwsIllegalArgumentException() {
+        final var fitter = new SvdSingleDimensionLinearFitter();
+
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var sig = new double[DATA_LENGTH];
+        final var wrong = new double[SHORT_DATA_LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(wrong, y, sig));
         assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, wrong, sig));
         assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, y, wrong));
     }
 
+    /**
+     * Checks that a new fitter has no input data when a constant sigma is used.
+     */
     @Test
-    void testGetSetInputDataWithConstantSigma() {
+    void getSig_whenDefault_returnsNull() {
         final var fitter = new SvdSingleDimensionLinearFitter();
 
-        // check default value
         assertNull(fitter.getX());
         assertNull(fitter.getY());
         assertNull(fitter.getSig());
+    }
 
-        final var x = new double[2];
-        final var y = new double[2];
+    /**
+     * Checks that input data with a constant sigma can be set.
+     */
+    @Test
+    void setInputData_whenConstantSigma_updatesInputDataAndConstantSigmas() {
+        final var fitter = new SvdSingleDimensionLinearFitter();
 
-        // set input data
-        fitter.setInputData(x, y, 1.0);
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
 
-        // check correctness
+        fitter.setInputData(x, y, CONSTANT_SIGMA);
+
         assertSame(x, fitter.getX());
         assertSame(y, fitter.getY());
         assertNotNull(fitter.getSig());
         for (var i = 0; i < fitter.getSig().length; i++) {
-            assertEquals(1.0, fitter.getSig()[i], 0.0);
+            assertEquals(CONSTANT_SIGMA, fitter.getSig()[i], 0.0);
         }
-
-        // Force IllegalArgumentException
-        final var wrong = new double[1];
-        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(wrong, y, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, wrong, 1.0));
     }
 
+    /**
+     * Checks that setting input data with a constant sigma and arrays of different lengths throws.
+     */
     @Test
-    void testIsReady() throws FittingException {
+    void setInputData_whenConstantSigmaAndDifferentLengths_throwsIllegalArgumentException() {
         final var fitter = new SvdSingleDimensionLinearFitter();
 
-        // check default value
+        final var x = new double[DATA_LENGTH];
+        final var y = new double[DATA_LENGTH];
+        final var wrong = new double[SHORT_DATA_LENGTH];
+
+        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(wrong, y, CONSTANT_SIGMA));
+        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, wrong, CONSTANT_SIGMA));
+    }
+
+    /**
+     * Checks that a new fitter is not ready.
+     */
+    @Test
+    void isReady_whenDefault_returnsFalse() {
+        final var fitter = new SvdSingleDimensionLinearFitter();
+
         assertFalse(fitter.isReady());
+    }
 
-        // set new values
-        final var x = new double[2];
-        final var y = new double[2];
-        final var sig = new double[2];
+    /**
+     * Checks that a fitter with input data and without function evaluator is not ready.
+     */
+    @Test
+    void isReady_whenOnlyInputData_returnsFalse() {
+        final var fitter = new SvdSingleDimensionLinearFitter();
 
-        fitter.setInputData(x, y, sig);
+        fitter.setInputData(new double[DATA_LENGTH], new double[DATA_LENGTH], new double[DATA_LENGTH]);
 
         assertFalse(fitter.isReady());
+    }
 
-        final var evaluator = new LinearFitterSingleDimensionFunctionEvaluator() {
+    /**
+     * Checks that a fitter with input data and function evaluator is ready.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void isReady_whenInputDataAndEvaluator_returnsTrue() throws FittingException {
+        final var fitter = new SvdSingleDimensionLinearFitter();
 
-            @Override
-            public double[] createResultArray() {
-                return new double[2];
-            }
-
-            @Override
-            public void evaluate(final double point, final double[] result) {
-                // no action needed
-            }
-        };
-
-        fitter.setFunctionEvaluator(evaluator);
+        fitter.setInputData(new double[DATA_LENGTH], new double[DATA_LENGTH], new double[DATA_LENGTH]);
+        fitter.setFunctionEvaluator(createEvaluator());
 
         assertTrue(fitter.isReady());
     }
 
+    /**
+     * Checks that the default tolerance is used by a new fitter.
+     */
     @Test
-    void testGetSetTol() {
+    void getTol_whenDefault_returnsDefaultValue() {
         final var fitter = new SvdSingleDimensionLinearFitter();
 
-        // check default values
         assertEquals(SvdSingleDimensionLinearFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
-
-        // set new value
-        fitter.setTol(1e-3);
-
-        // check correctness
-        assertEquals(1e-3, fitter.getTol(), 0.0);
     }
 
+    /**
+     * Checks that the tolerance can be set.
+     */
     @Test
-    void testFitPolynomial() throws FittingException, NotReadyException {
-        final var randomizer = new UniformRandomizer();
+    void setTol_whenValidValue_updatesTolerance() {
+        final var fitter = new SvdSingleDimensionLinearFitter();
+
+        fitter.setTol(CUSTOM_TOL);
+
+        assertEquals(CUSTOM_TOL, fitter.getTol(), 0.0);
+    }
+
+    /**
+     * Checks that polynomial parameters are estimated.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     */
+    @Test
+    void fit_whenPolynomial_estimatesParameters() throws FittingException, NotReadyException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var nparams = randomizer.nextInt(MIN_POLY_PARAMS, MAX_POLY_PARAMS);
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
@@ -307,7 +490,7 @@ class SvdSingleDimensionLinearFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = 0.0;
@@ -356,9 +539,15 @@ class SvdSingleDimensionLinearFitterTest {
         assertTrue(fitter.getChisq() > 0);
     }
 
+    /**
+     * Checks that parameters of a trigonometric function are estimated.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     */
     @Test
-    void testTrigo() throws FittingException, NotReadyException {
-        final var randomizer = new UniformRandomizer();
+    void fit_whenTrigonometricFunction_estimatesParameters() throws FittingException, NotReadyException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
 
@@ -371,7 +560,7 @@ class SvdSingleDimensionLinearFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         // function: y(x) = a * cos(x) + b * sin(x)
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -414,5 +603,24 @@ class SvdSingleDimensionLinearFitterTest {
         }
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
+    }
+    /**
+     * Creates a function evaluator that requires two parameters and does not evaluate anything.
+     *
+     * @return created evaluator.
+     */
+    private static LinearFitterSingleDimensionFunctionEvaluator createEvaluator() {
+        return new LinearFitterSingleDimensionFunctionEvaluator() {
+
+            @Override
+            public double[] createResultArray() {
+                return new double[DATA_LENGTH];
+            }
+
+            @Override
+            public void evaluate(final double point, final double[] result) {
+                // no action needed
+            }
+        };
     }
 }

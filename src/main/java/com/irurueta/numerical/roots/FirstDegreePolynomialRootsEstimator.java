@@ -27,7 +27,6 @@ import com.irurueta.numerical.NotReadyException;
  */
 @SuppressWarnings("DuplicatedCode")
 public class FirstDegreePolynomialRootsEstimator extends RealPolynomialRootsEstimator {
-
     /**
      * Constant defining machine precision.
      */
@@ -56,7 +55,6 @@ public class FirstDegreePolynomialRootsEstimator extends RealPolynomialRootsEsti
         super();
         internalSetPolynomialParameters(polyParams);
     }
-
 
     /**
      * Estimates the root of provided polynomial.
@@ -136,18 +134,6 @@ public class FirstDegreePolynomialRootsEstimator extends RealPolynomialRootsEsti
     }
 
     /**
-     * Internal method to estimate a root on a first degree polynomial.
-     *
-     * @param a A parameter.
-     * @param b B parameter.
-     * @return Root.
-     */
-    private double solveLinear(final double a, final double b) {
-        //a * x + b = 0
-        return -b / a;
-    }
-
-    /**
      * Indicates whether provided array contains the parameters of a first degree
      * polynomial.
      *
@@ -157,5 +143,17 @@ public class FirstDegreePolynomialRootsEstimator extends RealPolynomialRootsEsti
     @Override
     boolean isValidPolynomial(final double[] polyParams) {
         return polyParams.length >= VALID_POLY_PARAMS_LENGTH && isFirstDegree(polyParams);
+    }
+
+    /**
+     * Internal method to estimate a root on a first degree polynomial.
+     *
+     * @param a A parameter.
+     * @param b B parameter.
+     * @return Root.
+     */
+    private double solveLinear(final double a, final double b) {
+        //a * x + b = 0
+        return -b / a;
     }
 }

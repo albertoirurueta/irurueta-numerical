@@ -19,10 +19,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link UpperSquareRootMidPointQuadratureIntegrator}.
+ */
 class UpperSquareRootMidPointQuadratureIntegratorTest {
 
+    /**
+     * Absolute error improper 1.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_1 = 1e-5;
 
+    /**
+     * Checks that integrate returns expected result when improper integrand with singularities.
+     */
     @Test
     void integrate_whenImproperIntegrandWithSingularities_returnsExpectedResult() throws IntegrationException {
         final var expected = 2.0 - Math.PI * Math.PI / 6.0;
@@ -34,14 +43,20 @@ class UpperSquareRootMidPointQuadratureIntegratorTest {
         assertEquals(expected, result, ABSOLUTE_ERROR_IMPROPER_1);
     }
 
+    /**
+     * Checks that get integrator type returns expected value when default.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() {
+    void getIntegratorType_whenDefault_returnsExpectedValue() {
         final var integrator = new UpperSquareRootMidPointQuadratureIntegrator(0.0, 1.0, null);
         assertEquals(IntegratorType.QUADRATURE, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that get quadrature type returns expected value when default.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() {
+    void getQuadratureType_whenDefault_returnsExpectedValue() {
         final var integrator = new UpperSquareRootMidPointQuadratureIntegrator(0.0, 1.0, null);
         assertEquals(QuadratureType.UPPER_SQUARE_ROOT_MID_POINT, integrator.getQuadratureType());
     }

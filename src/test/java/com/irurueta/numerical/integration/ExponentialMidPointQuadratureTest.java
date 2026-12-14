@@ -21,18 +21,36 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import com.irurueta.numerical.EvaluationException;
 import com.irurueta.numerical.polynomials.Polynomial;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link ExponentialMidPointQuadrature}.
+ */
 class ExponentialMidPointQuadratureTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 2_116_981_963L;
+
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Checks that next returns not zero value when polynomial.
+     */
     @Test
-    void next_returnsNotZeroValue() throws EvaluationException {
-        final var randomizer = new UniformRandomizer();
+    void next_whenPolynomial_returnsNotZeroValue() throws EvaluationException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
         final var polynomial = buildPolynomial();
@@ -42,14 +60,22 @@ class ExponentialMidPointQuadratureTest {
         assertNotEquals(0.0, quadrature.next());
     }
 
+    /**
+     * Checks that get type returns expected value when default.
+     */
     @Test
-    void getType_returnsExpectedValue() {
+    void getType_whenDefault_returnsExpectedValue() {
         final var quadrature = new ExponentialMidPointQuadrature(0.0, null);
         assertEquals(QuadratureType.EXPONENTIAL_MID_POINT, quadrature.getType());
     }
 
+    /**
+     * Build polynomial.
+     *
+     * @return the polynomial.
+     */
     private static Polynomial buildPolynomial() {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var root = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         return new Polynomial(-root, 1.0);
     }

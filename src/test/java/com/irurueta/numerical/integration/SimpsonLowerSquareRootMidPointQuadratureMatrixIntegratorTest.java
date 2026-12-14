@@ -25,10 +25,19 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link SimpsonLowerSquareRootMidPointQuadratureMatrixIntegrator}.
+ */
 class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
 
+    /**
+     * Min value used by the tests.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value used by the tests.
+     */
     private static final double MAX_VALUE = 10.0;
 
     /**
@@ -53,6 +62,9 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
      */
     private static final double MIN_ABS_DIFF = 0.1;
 
+    /**
+     * Absolute error exponential used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_EXPONENTIAL = 1e-4;
 
     /**
@@ -62,10 +74,30 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
      */
     private static final double EPS_EXPONENTIAL = 1e-7;
 
+    /**
+     * Absolute error improper 1 used by the tests.
+     */
     private static final double ABSOLUTE_ERROR_IMPROPER_1 = 1e-5;
 
+    /**
+     * Maximum number of function evaluations expected when integrating a smooth function. Mid-point quadratures
+     * triple the number of points on each refinement, so a 9/8 extrapolation with a reduced maximum number of
+     * refinements must converge with fewer evaluations than the former 4/3 extrapolation did.
+     * Note: 729 (3^6) evaluations is the minimum possible, since convergence is first checked
+     * at the 7th stage (after JMIN); smooth integrands converge there. Before the fix this took
+     * 6561 to 59049 evaluations.
+     */
+    private static final int MAX_EVALUATIONS = 1000;
+
+    /**
+     * Checks that {@code integrate} returns expected result when rotation matrix closed form.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     * @throws IntegrationException if integration fails.
+     */
     @Test
-    void integrate_whenExponential2_returnsExpectedResult() throws WrongSizeException, IntegrationException {
+    void integrate_whenRotationMatrixClosedForm_returnsExpectedResult() throws WrongSizeException,
+            IntegrationException {
         // for single dimension functions, integral of f(t) = e^(a*t) is f(t) = 1/a*e^(a*t)
         // Consequently, for matrix function f(t) = e^(A*t) where A is a matrix, should be:
         // f(t) = A^-1 * e^(A*t)
@@ -95,7 +127,7 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double t, Matrix result) {
+            public void evaluate(final double t, final Matrix result) {
                 // f(t) = e^(A*t) = [cost(t)  sin(t)]
                 //                  [-sin(t)  cos(t)]
                 final var c = Math.cos(t);
@@ -143,6 +175,12 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         }
     }
 
+    /**
+     * Checks that {@code integrate} returns expected result when improper integrand with singularities.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void integrate_whenImproperIntegrandWithSingularities_returnsExpectedResult() throws IntegrationException,
             WrongSizeException {
@@ -150,7 +188,7 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 result.setElementAtIndex(0, Math.log(point) * Math.log(1 - point));
             }
 
@@ -177,12 +215,17 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         assertTrue(expectedResult.equals(integrationResult, ABSOLUTE_ERROR_IMPROPER_1));
     }
 
+    /**
+     * Checks that {@code getIntegratorType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() throws WrongSizeException {
+    void getIntegratorType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -201,12 +244,17 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         assertEquals(IntegratorType.SIMPSON, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that {@code getQuadratureType} returns expected value when created.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() throws WrongSizeException {
+    void getQuadratureType_whenCreated_returnsExpectedValue() throws WrongSizeException {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -226,33 +274,11 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
     }
 
     /**
-     * Draws an integration interval [a, b], at least {@link #MIN_INTERVAL} long, where neither sin(b) - sin(a)
-     * nor cos(b) - cos(a) is close to zero.
+     * Checks that {@code integrate} returns expected result with few evaluations when smooth function.
      *
-     * @param randomizer randomizer.
-     * @return array containing a and b.
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
      */
-    private static double[] drawInterval(final UniformRandomizer randomizer) {
-        double a;
-        double b;
-        do {
-            a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE - MIN_INTERVAL);
-            b = randomizer.nextDouble(a + MIN_INTERVAL, MAX_VALUE);
-        } while (Math.abs(Math.sin(b) - Math.sin(a)) < MIN_ABS_DIFF
-                || Math.abs(Math.cos(b) - Math.cos(a)) < MIN_ABS_DIFF);
-        return new double[]{a, b};
-    }
-
-    /**
-     * Maximum number of function evaluations expected when integrating a smooth function. Mid-point quadratures
-     * triple the number of points on each refinement, so a 9/8 extrapolation with a reduced maximum number of
-     * refinements must converge with fewer evaluations than the former 4/3 extrapolation did.
-     * Note: 729 (3^6) evaluations is the minimum possible, since convergence is first checked
-     * at the 7th stage (after JMIN); smooth integrands converge there. Before the fix this took
-     * 6561 to 59049 evaluations.
-     */
-    private static final int MAX_EVALUATIONS = 1000;
-
     @Test
     void integrate_whenSmoothFunction_returnsExpectedResultWithFewEvaluations()
             throws IntegrationException, WrongSizeException {
@@ -290,5 +316,23 @@ class SimpsonLowerSquareRootMidPointQuadratureMatrixIntegratorTest {
         assertEquals(expected1, integrationResult.getElementAtIndex(1),
                 1e-6 * Math.max(1.0, Math.abs(expected1)));
         assertTrue(counter[0] <= MAX_EVALUATIONS);
+    }
+
+    /**
+     * Draws an integration interval [a, b], at least {@link #MIN_INTERVAL} long, where neither sin(b) - sin(a)
+     * nor cos(b) - cos(a) is close to zero.
+     *
+     * @param randomizer randomizer.
+     * @return array containing a and b.
+     */
+    private static double[] drawInterval(final UniformRandomizer randomizer) {
+        double a;
+        double b;
+        do {
+            a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE - MIN_INTERVAL);
+            b = randomizer.nextDouble(a + MIN_INTERVAL, MAX_VALUE);
+        } while (Math.abs(Math.sin(b) - Math.sin(a)) < MIN_ABS_DIFF
+                || Math.abs(Math.cos(b) - Math.cos(a)) < MIN_ABS_DIFF);
+        return new double[]{a, b};
     }
 }

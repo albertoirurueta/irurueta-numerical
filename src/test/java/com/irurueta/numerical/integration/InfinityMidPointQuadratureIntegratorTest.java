@@ -19,20 +19,41 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.irurueta.statistics.NormalDist;
 import com.irurueta.statistics.UniformRandomizer;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link InfinityMidPointQuadratureIntegrator}.
+ */
 class InfinityMidPointQuadratureIntegratorTest {
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_891_982_737L;
+
+    /**
+     * Min value.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Absolute error gaussian.
+     */
     private static final double ABSOLUTE_ERROR_GAUSSIAN = 1e-10;
 
+    /**
+     * Checks that integrate returns expected result when gaussian.
+     */
     @Test
     void integrate_whenGaussian_returnsExpectedResult() throws IntegrationException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         // Infinity Mid-Point requires that a * b > 0.0
         // (either a and be are positive, or both a and be are negative)
         final var a = randomizer.nextDouble(0.0, MAX_VALUE);
@@ -48,14 +69,20 @@ class InfinityMidPointQuadratureIntegratorTest {
         assertEquals(expected, result, ABSOLUTE_ERROR_GAUSSIAN);
     }
 
+    /**
+     * Checks that get integrator type returns expected value when default.
+     */
     @Test
-    void getIntegratorType_returnsExpectedValue() {
+    void getIntegratorType_whenDefault_returnsExpectedValue() {
         final var integrator = new InfinityMidPointQuadratureIntegrator(0.0, 1.0, null);
         assertEquals(IntegratorType.QUADRATURE, integrator.getIntegratorType());
     }
 
+    /**
+     * Checks that get quadrature type returns expected value when default.
+     */
     @Test
-    void getQuadratureType_returnsExpectedValue() {
+    void getQuadratureType_whenDefault_returnsExpectedValue() {
         final var integrator = new InfinityMidPointQuadratureIntegrator(0.0, 1.0, null);
         assertEquals(QuadratureType.INFINITY_MID_POINT, integrator.getQuadratureType());
     }

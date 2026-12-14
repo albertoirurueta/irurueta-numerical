@@ -19,19 +19,47 @@ package com.irurueta.numerical;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+/**
+ * Unit tests for {@link RealPolynomialEvaluator}.
+ */
 class RealPolynomialEvaluatorTest {
 
+    /**
+     * Minimum random value.
+     */
     private static final double MIN_RANDOM_VALUE = -100.0;
+
+    /**
+     * Maximum random value.
+     */
     private static final double MAX_RANDOM_VALUE = 100.0;
+
+    /**
+     * Minimum random length of polynomial parameters.
+     */
     private static final int MIN_LENGTH = 1;
+
+    /**
+     * Maximum random length of polynomial parameters.
+     */
     private static final int MAX_LENGTH = 5;
 
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_534_171_923L;
+
+    /**
+     * Checks that the constructor keeps the provided polynomial parameters.
+     */
     @Test
-    void testConstructor() {
-        final var randomizer = new UniformRandomizer();
+    void constructor_whenPolyParams_keepsPolyParams() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
         final var polyParams = new double[length];
@@ -42,9 +70,12 @@ class RealPolynomialEvaluatorTest {
         assertSame(evaluator.getPolyParams(), polyParams);
     }
 
+    /**
+     * Checks that evaluation matches the static polynomial evaluator.
+     */
     @Test
-    void testEvaluate() {
-        final var randomizer = new UniformRandomizer();
+    void evaluate_whenRandomPolynomial_returnsPolynomialEvaluatorValue() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var length = randomizer.nextInt(MIN_LENGTH, MAX_LENGTH);
 
         final var polyParams = new double[length];

@@ -21,67 +21,158 @@ import com.irurueta.numerical.MultiDimensionFunctionEvaluatorListener;
 import com.irurueta.numerical.NotAvailableException;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
-class ConjugateGradientMultiOptimizerTest implements MultiDimensionFunctionEvaluatorListener,
-        GradientFunctionEvaluatorListener, OnIterationCompletedListener {
+/**
+ * Tests {@link ConjugateGradientMultiOptimizer}.
+ */
+@ExtendWith(MockitoExtension.class)
+class ConjugateGradientMultiOptimizerTest {
 
+    /**
+     * Minimum number of dimensions.
+     */
     private static final int MIN_DIMS = 2;
+
+    /**
+     * Maximum number of dimensions.
+     */
     private static final int MAX_DIMS = 4;
 
+    /**
+     * Minimum value of random evaluation points.
+     */
     private static final double MIN_EVAL_POINT = -10.0;
+
+    /**
+     * Maximum value of random evaluation points.
+     */
     private static final double MAX_EVAL_POINT = 10.0;
 
+    /**
+     * Minimum value of random offsets.
+     */
     private static final double MIN_OFFSET = 0.0;
+
+    /**
+     * Maximum value of random offsets.
+     */
     private static final double MAX_OFFSET = 1.0;
 
+    /**
+     * Minimum value of random widths.
+     */
     private static final double MIN_WIDTH = 1.0;
+
+    /**
+     * Maximum value of random widths.
+     */
     private static final double MAX_WIDTH = 2.0;
 
+    /**
+     * Minimum value of random tolerances.
+     */
     private static final double MIN_TOLERANCE = 3e-8;
+
+    /**
+     * Maximum value of random tolerances.
+     */
     private static final double MAX_TOLERANCE = 3e-6;
 
+    /**
+     * Absolute error allowed when comparing function values.
+     */
     private static final double ABSOLUTE_ERROR = 1e-6;
 
+    /**
+     * Minimum value of random direction components.
+     */
     private static final double MIN_DIRECTION = -1.0;
+
+    /**
+     * Maximum value of random direction components.
+     */
     private static final double MAX_DIRECTION = 1.0;
 
+    /**
+     * Number of times the minimization is repeated.
+     */
     private static final int TIMES = 100;
 
+    /**
+     * Exponent of each term of the evaluated function.
+     */
+    private static final double EXPONENT = 2.0;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 8_681_127_455L;
+
+    /**
+     * Mocked listener notified on each completed iteration.
+     */
+    @Mock
+    private OnIterationCompletedListener iterationListener;
+
+    /**
+     * Function evaluator being minimized.
+     */
+    private final MultiDimensionFunctionEvaluatorListener functionEvaluator = this::evaluate;
+
+    /**
+     * Gradient evaluator of the function being minimized.
+     */
+    private final GradientFunctionEvaluatorListener gradientEvaluator = this::evaluateGradient;
+
+    /**
+     * Number of dimensions of the evaluated function.
+     */
     private int ndims;
+
+    /**
+     * Location of the minimum of the evaluated function.
+     */
     private double[] minimum;
+
+    /**
+     * Widths of the evaluated function.
+     */
     private double[] width;
+
+    /**
+     * Offset of the evaluated function.
+     */
     private double offset;
 
-    private int iterations = 0;
-
+    /**
+     * Checks the default constructor.
+     *
+     * @throws NotAvailableException if a value is unexpectedly not available.
+     */
     @Test
-    void testConstructor() throws NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
-        final var usePolakRibiere = randomizer.nextBoolean();
+    void constructor_whenNoArguments_setsDefaultValues() throws NotAvailableException {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
 
-        ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
-
-        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
-
-        final var startPoint = new double[ndims];
-        minimum = new double[ndims];
-        width = new double[ndims];
-        randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
-        randomizer.fill(minimum, MIN_EVAL_POINT, MAX_EVAL_POINT);
-        randomizer.fill(width, MIN_WIDTH, MAX_WIDTH);
-        offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);
-
-        final var direction = new double[ndims];
-        randomizer.fill(direction, MIN_DIRECTION, MAX_DIRECTION);
-
-        ConjugateGradientMultiOptimizer optimizer;
-
-        // Test 1st constructor
-        optimizer = new ConjugateGradientMultiOptimizer();
         assertNotNull(optimizer);
         assertFalse(optimizer.isReady());
         assertEquals(ConjugateGradientMultiOptimizer.DEFAULT_TOLERANCE, optimizer.getTolerance(), 0.0);
@@ -99,148 +190,284 @@ class ConjugateGradientMultiOptimizerTest implements MultiDimensionFunctionEvalu
         assertThrows(NotAvailableException.class, optimizer::getResult);
         assertThrows(NotAvailableException.class, optimizer::getEvaluationAtResult);
         assertNull(optimizer.getOnIterationCompletedListener());
+    }
 
-        // Test 2nd constructor
-        optimizer = new ConjugateGradientMultiOptimizer(this, this, startPoint, direction,
-                tolerance, usePolakRibiere);
+    /**
+     * Checks the constructor with listeners, start point, direction, tolerance and Polak-Ribiere flag.
+     *
+     * @throws NotAvailableException if a value is unexpectedly not available.
+     */
+    @Test
+    void constructor_whenListenersStartPointDirectionToleranceAndFlag_setsValues() throws NotAvailableException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var usePolakRibiere = randomizer.nextBoolean();
+        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
+        setRandomFunction(randomizer);
+
+        final var startPoint = new double[ndims];
+        randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
+        final var direction = new double[ndims];
+        randomizer.fill(direction, MIN_DIRECTION, MAX_DIRECTION);
+
+        final var optimizer = new ConjugateGradientMultiOptimizer(functionEvaluator, gradientEvaluator, startPoint,
+                direction, tolerance, usePolakRibiere);
+
         assertNotNull(optimizer);
         assertTrue(optimizer.isReady());
         assertEquals(tolerance, optimizer.getTolerance(), 0.0);
-        assertEquals(this, optimizer.getGradientListener());
+        assertEquals(gradientEvaluator, optimizer.getGradientListener());
         assertTrue(optimizer.isGradientListenerAvailable());
         assertEquals(usePolakRibiere, optimizer.isPolakRibiereEnabled());
         assertTrue(optimizer.isStartPointAvailable());
         assertArrayEquals(startPoint, optimizer.getStartPoint(), 0.0);
         assertTrue(optimizer.isDirectionAvailable());
         assertArrayEquals(direction, optimizer.getDirection(), 0.0);
-        assertEquals(this, optimizer.getListener());
+        assertEquals(functionEvaluator, optimizer.getListener());
         assertFalse(optimizer.isResultAvailable());
         assertEquals(0, optimizer.getIterations());
         assertThrows(NotAvailableException.class, optimizer::getResult);
         assertThrows(NotAvailableException.class, optimizer::getEvaluationAtResult);
         assertNull(optimizer.getOnIterationCompletedListener());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new ConjugateGradientMultiOptimizer(this,
-                this, startPoint, direction, -tolerance, usePolakRibiere));
-        assertThrows(IllegalArgumentException.class, () -> new ConjugateGradientMultiOptimizer(this,
-                this, startPoint, direction, -tolerance, usePolakRibiere));
     }
 
+    /**
+     * Checks that the constructor rejects a negative tolerance.
+     */
     @Test
-    void testIsReady() throws LockedException {
-        final var randomizer = new UniformRandomizer(new Random());
-        ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
+    void constructor_whenNegativeTolerance_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var usePolakRibiere = randomizer.nextBoolean();
+        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
+        setRandomFunction(randomizer);
 
         final var startPoint = new double[ndims];
-        minimum = new double[ndims];
-        width = new double[ndims];
         randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
-        randomizer.fill(minimum, MIN_EVAL_POINT, MAX_EVAL_POINT);
-        randomizer.fill(width, MIN_WIDTH, MAX_WIDTH);
-        offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);
+        final var direction = new double[ndims];
+        randomizer.fill(direction, MIN_DIRECTION, MAX_DIRECTION);
 
+        assertThrows(IllegalArgumentException.class, () -> new ConjugateGradientMultiOptimizer(functionEvaluator,
+                gradientEvaluator, startPoint, direction, -tolerance, usePolakRibiere));
+        assertThrows(IllegalArgumentException.class, () -> new ConjugateGradientMultiOptimizer(functionEvaluator,
+                gradientEvaluator, startPoint, direction, -tolerance, usePolakRibiere));
+    }
+
+    /**
+     * Checks that an optimizer without listeners and start point is not ready.
+     */
+    @Test
+    void isReady_whenNothingSet_returnsFalse() {
         final var optimizer = new ConjugateGradientMultiOptimizer();
 
         assertFalse(optimizer.isReady());
-        // set listener
-        optimizer.setListener(this);
-        assertFalse(optimizer.isReady());
+    }
 
-        // set gradient listener
-        optimizer.setGradientListener(this);
-        assertFalse(optimizer.isReady());
+    /**
+     * Checks that an optimizer with only the function listener is not ready.
+     *
+     * @throws LockedException if the optimizer is locked.
+     */
+    @Test
+    void isReady_whenOnlyListenerSet_returnsFalse() throws LockedException {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
 
-        // set start point
+        optimizer.setListener(functionEvaluator);
+
+        assertFalse(optimizer.isReady());
+    }
+
+    /**
+     * Checks that an optimizer without start point is not ready.
+     *
+     * @throws LockedException if the optimizer is locked.
+     */
+    @Test
+    void isReady_whenBothListenersSetWithoutStartPoint_returnsFalse() throws LockedException {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+
+        optimizer.setListener(functionEvaluator);
+        optimizer.setGradientListener(gradientEvaluator);
+
+        assertFalse(optimizer.isReady());
+    }
+
+    /**
+     * Checks that an optimizer with both listeners and start point is ready.
+     *
+     * @throws LockedException if the optimizer is locked.
+     */
+    @Test
+    void isReady_whenListenersAndStartPointSet_returnsTrue() throws LockedException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        setRandomFunction(randomizer);
+        final var startPoint = new double[ndims];
+        randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
+
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+        optimizer.setListener(functionEvaluator);
+        optimizer.setGradientListener(gradientEvaluator);
         optimizer.setStartPoint(startPoint);
 
-        // once both listeners and start point are available, optimizer becomes
-        // ready
+        // once both listeners and start point are available, optimizer becomes ready
         assertTrue(optimizer.isReady());
     }
 
+    /**
+     * Checks the default tolerance.
+     */
     @Test
-    void testGetSetTolerance() throws LockedException {
-        final var randomizer = new UniformRandomizer(new Random());
+    void getTolerance_whenDefault_returnsDefaultValue() {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+
+        assertEquals(ConjugateGradientMultiOptimizer.DEFAULT_TOLERANCE, optimizer.getTolerance(), 0.0);
+    }
+
+    /**
+     * Checks that a valid tolerance is stored.
+     *
+     * @throws LockedException if the optimizer is locked.
+     */
+    @Test
+    void setTolerance_whenValidValue_updatesValue() throws LockedException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
+
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+        optimizer.setTolerance(tolerance);
+
+        assertEquals(optimizer.getTolerance(), tolerance, 0.0);
+    }
+
+    /**
+     * Checks that a negative tolerance is rejected.
+     */
+    @Test
+    void setTolerance_whenNegativeValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var tolerance = randomizer.nextDouble(MIN_TOLERANCE, MAX_TOLERANCE);
 
         final var optimizer = new ConjugateGradientMultiOptimizer();
 
-        // get tolerance
-        assertEquals(ConjugateGradientMultiOptimizer.DEFAULT_TOLERANCE, optimizer.getTolerance(), 0.0);
-
-        // set new tolerance
-        optimizer.setTolerance(tolerance);
-
-        // check correctness
-        assertEquals(optimizer.getTolerance(), tolerance, 0.0);
-
-        // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> optimizer.setTolerance(-tolerance));
     }
 
+    /**
+     * Checks that no gradient listener is available by default.
+     */
     @Test
-    void testGetSetGradientListenerAndAvailability() throws LockedException, NotAvailableException {
+    void getGradientListener_whenDefault_throwsNotAvailableException() {
         final var optimizer = new ConjugateGradientMultiOptimizer();
 
-        // Get gradient listener
         assertThrows(NotAvailableException.class, optimizer::getGradientListener);
         assertFalse(optimizer.isGradientListenerAvailable());
+    }
 
-        // set gradient
-        optimizer.setGradientListener(this);
+    /**
+     * Checks that a gradient listener is stored.
+     *
+     * @throws LockedException       if the optimizer is locked.
+     * @throws NotAvailableException if the listener is unexpectedly not available.
+     */
+    @Test
+    void setGradientListener_whenValidValue_updatesValue() throws LockedException, NotAvailableException {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
 
-        // check correctness
-        assertEquals(optimizer.getGradientListener(), this);
+        optimizer.setGradientListener(gradientEvaluator);
+
+        assertEquals(optimizer.getGradientListener(), gradientEvaluator);
         assertTrue(optimizer.isGradientListenerAvailable());
     }
 
+    /**
+     * Checks the default Polak-Ribiere flag.
+     */
     @Test
-    void testGetSetUsePolakRibiere() throws LockedException {
+    void isPolakRibiereEnabled_whenDefault_returnsDefaultValue() {
         final var optimizer = new ConjugateGradientMultiOptimizer();
 
-        // get initial status
         assertEquals(ConjugateGradientMultiOptimizer.DEFAULT_USE_POLAK_RIBIERE, optimizer.isPolakRibiereEnabled());
+    }
 
-        // disable
+    /**
+     * Checks that Polak-Ribiere can be disabled.
+     *
+     * @throws LockedException if the optimizer is locked.
+     */
+    @Test
+    void setUsePolakRibiere_whenFalse_disablesPolakRibiere() throws LockedException {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+
         optimizer.setUsePolakRibiere(false);
 
-        // check correctness
         assertFalse(optimizer.isPolakRibiereEnabled());
+    }
 
-        // enable
+    /**
+     * Checks that Polak-Ribiere can be enabled.
+     *
+     * @throws LockedException if the optimizer is locked.
+     */
+    @Test
+    void setUsePolakRibiere_whenTrue_enablesPolakRibiere() throws LockedException {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+
         optimizer.setUsePolakRibiere(true);
 
-        // check correctness
         assertTrue(optimizer.isPolakRibiereEnabled());
     }
 
+    /**
+     * Checks that no start point is available by default.
+     */
     @Test
-    void testGetSetStartPointAndAvailability() throws LockedException, NotAvailableException {
+    void getStartPoint_whenDefault_throwsNotAvailableException() {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
 
-        final var randomizer = new UniformRandomizer(new Random());
+        assertFalse(optimizer.isStartPointAvailable());
+        assertThrows(NotAvailableException.class, optimizer::getStartPoint);
+    }
+
+    /**
+     * Checks that a start point is stored.
+     *
+     * @throws LockedException       if the optimizer is locked.
+     * @throws NotAvailableException if the start point is unexpectedly not available.
+     */
+    @Test
+    void setStartPoint_whenValidValue_updatesValue() throws LockedException, NotAvailableException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var startPoint = new double[nDims];
         randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
 
         final var optimizer = new ConjugateGradientMultiOptimizer();
-
-        // get start point
-        assertFalse(optimizer.isStartPointAvailable());
-        assertThrows(NotAvailableException.class, optimizer::getStartPoint);
-
-        // set start point
         optimizer.setStartPoint(startPoint);
 
-        // check correctness
         assertTrue(optimizer.isStartPointAvailable());
         assertArrayEquals(optimizer.getStartPoint(), startPoint, 0.0);
     }
 
+    /**
+     * Checks that no direction is available by default.
+     */
     @Test
-    void testGetSetStartPointAndDirectionAndAvailability() throws LockedException, NotAvailableException {
-        final var randomizer = new UniformRandomizer(new Random());
+    void getDirection_whenDefault_throwsNotAvailableException() {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+
+        assertFalse(optimizer.isDirectionAvailable());
+        assertThrows(NotAvailableException.class, optimizer::getDirection);
+    }
+
+    /**
+     * Checks that a start point and direction are stored.
+     *
+     * @throws LockedException       if the optimizer is locked.
+     * @throws NotAvailableException if the direction is unexpectedly not available.
+     */
+    @Test
+    void setStartPointAndDirection_whenValidValues_updatesDirection() throws LockedException,
+            NotAvailableException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var nDims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
 
         final var startPoint = new double[nDims];
@@ -250,74 +477,99 @@ class ConjugateGradientMultiOptimizerTest implements MultiDimensionFunctionEvalu
         randomizer.fill(direction, MIN_DIRECTION, MAX_DIRECTION);
 
         final var optimizer = new ConjugateGradientMultiOptimizer();
-        assertFalse(optimizer.isDirectionAvailable());
-        assertThrows(NotAvailableException.class, optimizer::getDirection);
-
-        // set direction
         optimizer.setStartPointAndDirection(startPoint, direction);
 
-        // check correctness
         assertTrue(optimizer.isDirectionAvailable());
         assertArrayEquals(optimizer.getDirection(), direction, 0.0);
     }
 
+    /**
+     * Checks that no listener is available by default.
+     */
     @Test
-    void testGetSetListenerAndAvailability() throws LockedException, NotAvailableException {
-
+    void getListener_whenDefault_throwsNotAvailableException() {
         final var optimizer = new ConjugateGradientMultiOptimizer();
 
-        // check initial status
         assertFalse(optimizer.isListenerAvailable());
         assertThrows(NotAvailableException.class, optimizer::getListener);
-
-        // set listener
-        optimizer.setListener(this);
-
-        // check correctness
-        assertTrue(optimizer.isListenerAvailable());
-        assertEquals(optimizer.getListener(), this);
     }
 
+    /**
+     * Checks that a listener is stored.
+     *
+     * @throws LockedException       if the optimizer is locked.
+     * @throws NotAvailableException if the listener is unexpectedly not available.
+     */
     @Test
-    void testIsLocked() {
+    void setListener_whenValidValue_updatesValue() throws LockedException, NotAvailableException {
         final var optimizer = new ConjugateGradientMultiOptimizer();
+
+        optimizer.setListener(functionEvaluator);
+
+        assertTrue(optimizer.isListenerAvailable());
+        assertEquals(optimizer.getListener(), functionEvaluator);
+    }
+
+    /**
+     * Checks that a new optimizer is not locked.
+     */
+    @Test
+    void isLocked_whenDefault_returnsFalse() {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+
         assertFalse(optimizer.isLocked());
     }
 
+    /**
+     * Checks that no iteration listener is set by default.
+     */
     @Test
-    void testGetSetOnIterationCompletedListener() throws LockedException {
+    void getOnIterationCompletedListener_whenDefault_returnsNull() {
         final var optimizer = new ConjugateGradientMultiOptimizer();
 
         assertNull(optimizer.getOnIterationCompletedListener());
-
-        // set new value
-        optimizer.setOnIterationCompletedListener(this);
-
-        // check
-        assertSame(this, optimizer.getOnIterationCompletedListener());
     }
 
+    /**
+     * Checks that the iteration listener is stored.
+     *
+     * @throws LockedException if the optimizer is locked.
+     */
     @Test
-    void testMinimize() throws Throwable {
+    void setOnIterationCompletedListener_whenValidValue_updatesValue() throws LockedException {
+        final var optimizer = new ConjugateGradientMultiOptimizer();
+
+        optimizer.setOnIterationCompletedListener(iterationListener);
+
+        assertSame(iterationListener, optimizer.getOnIterationCompletedListener());
+    }
+
+    /**
+     * Checks that minimizing finds the minimum and notifies the iteration listener.
+     *
+     * @throws Throwable if any error occurs.
+     */
+    @Test
+    void minimize_whenReady_findsMinimumAndNotifiesListener() throws Throwable {
+        doAnswer(invocation -> {
+            assertIterationCompleted(invocation.getArgument(0), invocation.getArgument(1),
+                    invocation.getArgument(2));
+            return null;
+        }).when(iterationListener).onIterationCompleted(any(), anyInt(), any());
 
         // we repeat the process because depending on the start point this
         // algorithm is not very accurate
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < TIMES; i++) {
-            final var randomizer = new UniformRandomizer(new Random());
-            ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
+            setRandomFunction(randomizer);
 
             final var startPoint = new double[ndims];
-            minimum = new double[ndims];
-            width = new double[ndims];
             randomizer.fill(startPoint, MIN_EVAL_POINT, MAX_EVAL_POINT);
-            randomizer.fill(minimum, MIN_EVAL_POINT, MAX_EVAL_POINT);
-            randomizer.fill(width, MIN_WIDTH, MAX_WIDTH);
-            offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);
 
-            final var optimizer = new ConjugateGradientMultiOptimizer(this, this, startPoint,
-                    ConjugateGradientMultiOptimizer.DEFAULT_TOLERANCE,
+            final var optimizer = new ConjugateGradientMultiOptimizer(functionEvaluator, gradientEvaluator,
+                    startPoint, ConjugateGradientMultiOptimizer.DEFAULT_TOLERANCE,
                     ConjugateGradientMultiOptimizer.DEFAULT_USE_POLAK_RIBIERE);
-            optimizer.setOnIterationCompletedListener(this);
+            optimizer.setOnIterationCompletedListener(iterationListener);
 
             assertFalse(optimizer.isLocked());
             assertTrue(optimizer.isReady());
@@ -325,10 +577,9 @@ class ConjugateGradientMultiOptimizerTest implements MultiDimensionFunctionEvalu
 
             assertThrows(NotAvailableException.class, optimizer::getResult);
 
-            reset();
-            assertEquals(0, iterations);
+            clearInvocations(iterationListener);
+            verifyNoInteractions(iterationListener);
 
-            // minimize
             optimizer.minimize();
 
             // check correctness of result
@@ -336,7 +587,7 @@ class ConjugateGradientMultiOptimizerTest implements MultiDimensionFunctionEvalu
             assertTrue(optimizer.isReady());
             assertTrue(optimizer.isResultAvailable());
             assertTrue(optimizer.getIterations() >= 0);
-            assertTrue(iterations > 0);
+            verify(iterationListener, atLeastOnce()).onIterationCompleted(any(), anyInt(), any());
 
             final var result = optimizer.getResult();
 
@@ -349,14 +600,19 @@ class ConjugateGradientMultiOptimizerTest implements MultiDimensionFunctionEvalu
         }
     }
 
-    @Override
-    public double evaluate(final double[] point) {
+    /**
+     * Evaluates the function being minimized.
+     *
+     * @param point point where the function is evaluated.
+     * @return function value at the given point.
+     */
+    private double evaluate(final double[] point) {
         final var dims = Math.min(Math.min(point.length, minimum.length), width.length);
 
         var value = 1.0;
 
         for (var i = 0; i < dims; i++) {
-            value *= Math.pow(point[i] - minimum[i], 2.0) / width[i];
+            value *= Math.pow(point[i] - minimum[i], EXPONENT) / width[i];
         }
 
         value += offset;
@@ -364,17 +620,22 @@ class ConjugateGradientMultiOptimizerTest implements MultiDimensionFunctionEvalu
         return value;
     }
 
-    @Override
-    public void evaluateGradient(final double[] params, final double[] result) {
+    /**
+     * Evaluates the gradient of the function being minimized.
+     *
+     * @param params point where the gradient is evaluated.
+     * @param result array where the gradient is stored.
+     */
+    private void evaluateGradient(final double[] params, final double[] result) {
         final var dims = Math.min(Math.min(params.length, minimum.length), width.length);
 
         for (var j = 0; j < dims; j++) {
             var value = 1.0;
             for (var i = 0; i < dims; i++) {
                 if (i != j) {
-                    value *= Math.pow(params[i] - minimum[i], 2.0) / width[i];
+                    value *= Math.pow(params[i] - minimum[i], EXPONENT) / width[i];
                 } else {
-                    value *= 2.0 * (params[i] - minimum[i]) / width[i];
+                    value *= EXPONENT * (params[i] - minimum[i]) / width[i];
                 }
             }
 
@@ -382,17 +643,33 @@ class ConjugateGradientMultiOptimizerTest implements MultiDimensionFunctionEvalu
         }
     }
 
-    @Override
-    public void onIterationCompleted(final Optimizer optimizer, final int iteration, final Integer maxIterations) {
+    /**
+     * Sets a random function to be minimized.
+     *
+     * @param randomizer randomizer used to generate values.
+     */
+    private void setRandomFunction(final UniformRandomizer randomizer) {
+        ndims = randomizer.nextInt(MIN_DIMS, MAX_DIMS);
+        minimum = new double[ndims];
+        width = new double[ndims];
+        randomizer.fill(minimum, MIN_EVAL_POINT, MAX_EVAL_POINT);
+        randomizer.fill(width, MIN_WIDTH, MAX_WIDTH);
+        offset = randomizer.nextDouble(MIN_OFFSET, MAX_OFFSET);
+    }
+
+    /**
+     * Checks the state of the optimizer when an iteration is completed.
+     *
+     * @param optimizer     optimizer notifying the iteration.
+     * @param iteration     completed iteration.
+     * @param maxIterations maximum number of iterations.
+     */
+    private static void assertIterationCompleted(final Optimizer optimizer, final int iteration,
+                                                 final Integer maxIterations) {
         assertNotNull(optimizer);
         assertTrue(optimizer.isLocked());
         assertTrue(iteration >= 0);
         assertNotNull(maxIterations);
         assertTrue(iteration <= maxIterations);
-        iterations++;
-    }
-
-    private void reset() {
-        iterations = 0;
     }
 }

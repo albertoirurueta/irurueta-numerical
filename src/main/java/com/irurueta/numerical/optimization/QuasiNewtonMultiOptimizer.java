@@ -364,23 +364,6 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
     }
 
     /**
-     * Internal method to set tolerance or accuracy to be expected on estimated
-     * local minimum.
-     * This method does not check whether this instance is locked.
-     *
-     * @param newTolerance Tolerance or accuracy to be expected on estimated local
-     *                  minimum.
-     * @throws IllegalArgumentException Raised if provided tolerance is
-     *                                  negative.
-     */
-    private void internalSetTolerance(final double newTolerance) {
-        if (newTolerance < MIN_TOLERANCE) {
-            throw new IllegalArgumentException();
-        }
-        tolerance = newTolerance;
-    }
-
-    /**
      * Sets tolerance or accuracy to be expected on estimated local minimum.
      *
      * @param tolerance Tolerance or accuracy to be expected on estimated local
@@ -481,6 +464,23 @@ public class QuasiNewtonMultiOptimizer extends MultiOptimizer {
      */
     public int getIterations() {
         return iter;
+    }
+
+    /**
+     * Internal method to set tolerance or accuracy to be expected on estimated
+     * local minimum.
+     * This method does not check whether this instance is locked.
+     *
+     * @param newTolerance Tolerance or accuracy to be expected on estimated local
+     *                  minimum.
+     * @throws IllegalArgumentException Raised if provided tolerance is
+     *                                  negative.
+     */
+    private void internalSetTolerance(final double newTolerance) {
+        if (newTolerance < MIN_TOLERANCE) {
+            throw new IllegalArgumentException();
+        }
+        tolerance = newTolerance;
     }
 
     /**

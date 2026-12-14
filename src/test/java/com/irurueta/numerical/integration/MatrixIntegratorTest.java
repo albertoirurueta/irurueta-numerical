@@ -21,32 +21,62 @@ import com.irurueta.statistics.UniformRandomizer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link MatrixIntegrator}.
+ */
 class MatrixIntegratorTest {
+
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 4_308_838_993L;
+
+    /**
+     * Min value used by the tests.
+     */
     private static final double MIN_VALUE = -10.0;
 
+    /**
+     * Max value used by the tests.
+     */
     private static final double MAX_VALUE = 10.0;
 
+    /**
+     * Min lambda used by the tests.
+     */
     private static final double MIN_LAMBDA = -1.0;
 
+    /**
+     * Max lambda used by the tests.
+     */
     private static final double MAX_LAMBDA = 1.0;
 
+    /**
+     * Eps used by the tests.
+     */
     private static final double EPS = 1e-6;
 
+    /**
+     * Checks that {@code create} returns expected integrator when accuracy integrator and quadrature types.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenAccuracyIntegratorAndQuadratureTypes_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -177,16 +207,21 @@ class MatrixIntegratorTest {
         assertEquals(QuadratureType.DOUBLE_EXPONENTIAL_RULE, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that {@code create} returns expected integrator when default accuracy integrator and quadrature types.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenDefaultAccuracyIntegratorAndQuadratureTypes_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -314,16 +349,21 @@ class MatrixIntegratorTest {
         assertEquals(QuadratureType.DOUBLE_EXPONENTIAL_RULE, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that {@code create} returns expected integrator when accuracy and integrator type.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenAccuracyAndIntegratorType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -354,16 +394,21 @@ class MatrixIntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that {@code create} returns expected integrator when default accuracy and integrator type.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenDefaultAccuracyAndIntegratorType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -394,16 +439,21 @@ class MatrixIntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that {@code create} returns expected integrator when accuracy and default integrator type.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenAccuracyAndDefaultIntegratorType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -424,16 +474,21 @@ class MatrixIntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that {@code create} returns expected integrator when default accuracy and default integrator type.
+     *
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
     void create_whenDefaultAccuracyAndDefaultIntegratorType_returnsExpectedIntegrator() throws WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
 
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 // no action needed
             }
 
@@ -454,9 +509,15 @@ class MatrixIntegratorTest {
         assertEquals(QuadratureType.TRAPEZOIDAL, integrator.getQuadratureType());
     }
 
+    /**
+     * Checks that {@code create} logs performance when comparing all combinations.
+     *
+     * @throws IntegrationException if integration fails.
+     * @throws WrongSizeException if a matrix cannot be built.
+     */
     @Test
-    void comparePerformance() throws IntegrationException, WrongSizeException {
-        final var randomizer = new UniformRandomizer();
+    void create_whenComparingAllCombinations_logsPerformance() throws IntegrationException, WrongSizeException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
         final var a = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var b = randomizer.nextDouble(a, MAX_VALUE);
         final var lambda = randomizer.nextDouble(MIN_LAMBDA, MAX_LAMBDA);
@@ -465,7 +526,7 @@ class MatrixIntegratorTest {
         final var listener = new MatrixSingleDimensionFunctionEvaluatorListener() {
 
             @Override
-            public void evaluate(double point, Matrix result) {
+            public void evaluate(final double point, final Matrix result) {
                 evaluations[0] += 1;
                 result.setElementAtIndex(0, Math.exp(lambda * point));
             }

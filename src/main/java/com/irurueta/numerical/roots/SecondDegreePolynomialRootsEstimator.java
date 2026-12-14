@@ -30,7 +30,6 @@ import com.irurueta.numerical.NotReadyException;
  */
 @SuppressWarnings("Duplicates")
 public class SecondDegreePolynomialRootsEstimator extends RealPolynomialRootsEstimator {
-
     /**
      * Constant defining machine precision.
      */
@@ -247,6 +246,18 @@ public class SecondDegreePolynomialRootsEstimator extends RealPolynomialRootsEst
     }
 
     /**
+     * Indicates whether provided array contains the parameters of a second degree
+     * polynomial.
+     *
+     * @param polyParams Array containing polynomial parameters.
+     * @return True if parameters are valid, false otherwise.
+     */
+    @Override
+    boolean isValidPolynomial(final double[] polyParams) {
+        return polyParams.length >= VALID_POLY_PARAMS_LENGTH && isSecondDegree(polyParams);
+    }
+
+    /**
      * Internal method to compute the discriminant of a 2nd degree polynomial.
      * Discriminants are helpful to determine properties of a 2nd degree
      * polynomial
@@ -287,17 +298,5 @@ public class SecondDegreePolynomialRootsEstimator extends RealPolynomialRootsEst
             x1.setRealAndImaginary(real, imag);
             x2.setRealAndImaginary(real, -imag);
         }
-    }
-
-    /**
-     * Indicates whether provided array contains the parameters of a second degree
-     * polynomial.
-     *
-     * @param polyParams Array containing polynomial parameters.
-     * @return True if parameters are valid, false otherwise.
-     */
-    @Override
-    boolean isValidPolynomial(final double[] polyParams) {
-        return polyParams.length >= VALID_POLY_PARAMS_LENGTH && isSecondDegree(polyParams);
     }
 }

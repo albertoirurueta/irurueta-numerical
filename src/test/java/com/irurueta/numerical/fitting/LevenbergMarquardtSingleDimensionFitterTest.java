@@ -30,61 +30,223 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Random;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link LevenbergMarquardtSingleDimensionFitter}.
+ */
 class LevenbergMarquardtSingleDimensionFitterTest {
 
+    /**
+     * Logger used to report test diagnostics.
+     */
     private static final Logger LOGGER = Logger.getLogger(LevenbergMarquardtSingleDimensionFitterTest.class.getName());
 
+    /**
+     * Minimum value for points.
+     */
     private static final int MIN_POINTS = 500;
+
+    /**
+     * Maximum value for points.
+     */
     private static final int MAX_POINTS = 1000;
 
+    /**
+     * Minimum value for random value.
+     */
     private static final double MIN_RANDOM_VALUE = -100.0;
+
+    /**
+     * Maximum value for random value.
+     */
     private static final double MAX_RANDOM_VALUE = 100.0;
 
+    /**
+     * Minimum value for sigma value.
+     */
     private static final double MIN_SIGMA_VALUE = 1e-4;
+
+    /**
+     * Maximum value for sigma value.
+     */
     private static final double MAX_SIGMA_VALUE = 1e-3;
 
+    /**
+     * Absolute error tolerance (absolute error).
+     */
     private static final double ABSOLUTE_ERROR = 1e-1;
+
+    /**
+     * Absolute error tolerance (small absolute error).
+     */
     private static final double SMALL_ABSOLUTE_ERROR = 1e-5;
 
+    /**
+     * Number of parameters of the constant function.
+     */
     private static final int CONSTANT_PARAMS = 1;
+
+    /**
+     * Minimum value for constant.
+     */
     private static final double MIN_CONSTANT = -100.0;
+
+    /**
+     * Maximum value for constant.
+     */
     private static final double MAX_CONSTANT = 100.0;
 
+    /**
+     * Number of parameters of the line1 function.
+     */
     private static final int LINE1_PARAMS = 1;
+
+    /**
+     * Minimum value for line1 a.
+     */
     private static final double MIN_LINE1_A = -3.0;
+
+    /**
+     * Maximum value for line1 a.
+     */
     private static final double MAX_LINE1_A = 3.0;
 
+    /**
+     * Number of parameters of the line2 function.
+     */
     private static final int LINE2_PARAMS = 2;
+
+    /**
+     * Minimum value for line2 a.
+     */
     private static final double MIN_LINE2_A = -3.0;
+
+    /**
+     * Maximum value for line2 a.
+     */
     private static final double MAX_LINE2_A = 3.0;
+
+    /**
+     * Minimum value for line2 b.
+     */
     private static final double MIN_LINE2_B = -10.0;
+
+    /**
+     * Maximum value for line2 b.
+     */
     private static final double MAX_LINE2_B = 10.0;
 
+    /**
+     * Number of parameters of the sine function.
+     */
     private static final int SINE_PARAMS = 3;
+
+    /**
+     * Minimum value for sine amplitude.
+     */
     private static final double MIN_SINE_AMPLITUDE = 0.5;
+
+    /**
+     * Maximum value for sine amplitude.
+     */
     private static final double MAX_SINE_AMPLITUDE = 10.0;
+
+    /**
+     * Minimum value for sine freq.
+     */
     private static final double MIN_SINE_FREQ = 0.5;
+
+    /**
+     * Maximum value for sine freq.
+     */
     private static final double MAX_SINE_FREQ = 100.0;
+
+    /**
+     * Minimum value for sine phase.
+     */
     private static final double MIN_SINE_PHASE = -Math.PI;
+
+    /**
+     * Maximum value for sine phase.
+     */
     private static final double MAX_SINE_PHASE = Math.PI;
 
+    /**
+     * Number of parameters of the gauss function.
+     */
     private static final int GAUSS_PARAMS = 3;
+
+    /**
+     * Minimum value for gaussians.
+     */
     private static final int MIN_GAUSSIANS = 1;
+
+    /**
+     * Maximum value for gaussians.
+     */
     private static final int MAX_GAUSSIANS = 3;
 
+    /**
+     * Number of times a test is repeated to avoid random failures.
+     */
     private static final int TIMES = 50;
+
+    /**
+     * Number of samples used to estimate covariance.
+     */
     private static final int N_SAMPLES = 1000000;
 
-    @Test
-    void testConstructor() throws FittingException {
-        var fitter = new LevenbergMarquardtSingleDimensionFitter();
+    /**
+     * Length of the arrays used to check input data.
+     */
+    private static final int DATA_LENGTH = 2;
 
-        // check default value
+    /**
+     * Constant standard deviation used for input data.
+     */
+    private static final double CONSTANT_SIGMA = 1.0;
+
+    /**
+     * New value for the number of consecutive iterations used to check the setter.
+     */
+    private static final int NEW_NDONE = 5;
+
+    /**
+     * New value for the maximum number of iterations used to check the setter.
+     */
+    private static final int NEW_ITMAX = 10;
+
+    /**
+     * New value for the tolerance used to check the setter.
+     */
+    private static final double NEW_TOL = 1e-1;
+
+    /**
+     * Invalid value (not strictly positive) used to check setters.
+     */
+    private static final int INVALID_VALUE = 0;
+
+    /**
+     * Number of parameters per Gaussian term.
+     */
+    private static final int PARAMS_PER_TERM = 3;
+    /**
+     * Seed of the random generators used by these tests, so that they are reproducible.
+     */
+    private static final long SEED = 3_804_121_213L;
+
+    /**
+     * Checks that the constructor without arguments leaves the fitter with default values.
+     */
+    @Test
+    void constructor_whenNoArguments_setsDefaultValues() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
         assertFalse(fitter.isResultAvailable());
         assertFalse(fitter.isReady());
         assertNull(fitter.getX());
@@ -92,377 +254,508 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertNull(fitter.getSig());
         assertNull(fitter.getA());
         assertNull(fitter.getCovar());
-        assertEquals(0.0, fitter.getChisq(), 0.0);
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
         assertNull(fitter.getFunctionEvaluator());
         assertNull(fitter.getAlpha());
-        assertTrue(fitter.isCovarianceAdjusted());
+        assertDefaultConfiguration(fitter);
+    }
 
-        // test constructor with input data
-        final var x = new double[2];
-        final var y = new double[2];
-        final var sig = new double[2];
+    /**
+     * Checks that the constructor with input data keeps the provided values.
+     */
+    @Test
+    void constructor_whenInputData_setsInputData() {
+        final var nPoints = DATA_LENGTH;
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var sig = new double[nPoints];
 
-        fitter = new LevenbergMarquardtSingleDimensionFitter(x, y, sig);
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(x, y, sig);
 
-        // check default value
         assertFalse(fitter.isResultAvailable());
         assertFalse(fitter.isReady());
-        assertSame(x, fitter.getX());
-        assertSame(y, fitter.getY());
-        assertSame(sig, fitter.getSig());
+        assertSame(fitter.getX(), x);
+        assertSame(fitter.getY(), y);
+        assertSame(fitter.getSig(), sig);
         assertNull(fitter.getA());
         assertNull(fitter.getCovar());
-        assertEquals(0.0, fitter.getChisq(), 0.0);
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
         assertNull(fitter.getFunctionEvaluator());
         assertNull(fitter.getAlpha());
-        assertTrue(fitter.isCovarianceAdjusted());
+        assertDefaultConfiguration(fitter);
+    }
 
-        // Force IllegalArgumentException
-        final var shortX = new double[1];
-        final var shortSig = new double[1];
+    /**
+     * Checks that the constructor with input data throws when sizes differ.
+     */
+    @Test
+    void constructor_whenInputDataWithDifferentSizes_throwsIllegalArgumentException() {
+        final var nPoints = DATA_LENGTH;
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var sig = new double[nPoints];
+        final var shortX = new double[nPoints - 1];
+        final var shortY = new double[nPoints - 1];
+        final var shortSig = new double[nPoints - 1];
 
         assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(shortX, y, sig));
-        //noinspection SuspiciousNameCombination
-        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(x, shortX, sig));
+        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(x, shortY, sig));
         assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(x, y, shortSig));
+    }
 
-        // test constructor with input data (constant sigma)
-        fitter = new LevenbergMarquardtSingleDimensionFitter(x, y, 1.0);
+    /**
+     * Checks that the constructor with input data and constant sigma fills sigmas with the constant value.
+     */
+    @Test
+    void constructor_whenConstantSigma_setsInputDataAndConstantSigmas() {
+        final var nPoints = DATA_LENGTH;
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
 
-        // check default value
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(x, y, CONSTANT_SIGMA);
+
         assertFalse(fitter.isResultAvailable());
         assertFalse(fitter.isReady());
-        assertSame(x, fitter.getX());
-        assertSame(y, fitter.getY());
-        assertNotNull(fitter.getSig());
-        for (var i = 0; i < fitter.getSig().length; i++) {
-            assertEquals(1.0, fitter.getSig()[i], 0.0);
-        }
-        assertNull(fitter.getA());
-        assertNull(fitter.getCovar());
-        assertEquals(0.0, fitter.getChisq(), 0.0);
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
-        assertNull(fitter.getFunctionEvaluator());
-        assertNull(fitter.getAlpha());
-        assertTrue(fitter.isCovarianceAdjusted());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(shortX, y,
-                1.0));
-        //noinspection SuspiciousNameCombination
-        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(x, shortX,
-                1.0));
-
-        // test constructor with evaluator
-        final var evaluator = new LevenbergMarquardtSingleDimensionFunctionEvaluator() {
-
-            @Override
-            public double[] createInitialParametersArray() {
-                return new double[GAUSS_PARAMS];
-            }
-
-            @Override
-            public double evaluate(final int i, final double point, final double[] params, final double[] derivatives) {
-                return 0.0;
-            }
-        };
-
-        fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator);
-
-        // check default value
-        assertFalse(fitter.isResultAvailable());
-        assertFalse(fitter.isReady());
-        assertNull(fitter.getX());
-        assertNull(fitter.getY());
-        assertNull(fitter.getSig());
-        assertNotNull(fitter.getA());
-        assertEquals(GAUSS_PARAMS, fitter.getA().length);
-        assertNotNull(fitter.getCovar());
-        assertEquals(GAUSS_PARAMS, fitter.getCovar().getRows());
-        assertEquals(GAUSS_PARAMS, fitter.getCovar().getColumns());
-        assertEquals(0.0, fitter.getChisq(), 0.0);
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
-        assertSame(evaluator, fitter.getFunctionEvaluator());
-        assertNotNull(fitter.getAlpha());
-        assertEquals(GAUSS_PARAMS, fitter.getAlpha().getRows());
-        assertEquals(GAUSS_PARAMS, fitter.getAlpha().getColumns());
-        assertTrue(fitter.isCovarianceAdjusted());
-
-        // test constructor with input data
-        fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, sig);
-
-        // check default value
-        assertFalse(fitter.isResultAvailable());
-        assertTrue(fitter.isReady());
-        assertSame(x, fitter.getX());
-        assertSame(y, fitter.getY());
-        assertSame(sig, fitter.getSig());
-        assertNotNull(fitter.getA());
-        assertEquals(GAUSS_PARAMS, fitter.getA().length);
-        assertNotNull(fitter.getCovar());
-        assertEquals(GAUSS_PARAMS, fitter.getCovar().getRows());
-        assertEquals(GAUSS_PARAMS, fitter.getCovar().getColumns());
-        assertEquals(0.0, fitter.getChisq(), 0.0);
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
-        assertSame(evaluator, fitter.getFunctionEvaluator());
-        assertNotNull(fitter.getAlpha());
-        assertEquals(GAUSS_PARAMS, fitter.getAlpha().getRows());
-        assertEquals(GAUSS_PARAMS, fitter.getAlpha().getColumns());
-        assertTrue(fitter.isCovarianceAdjusted());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(evaluator,
-                shortX, y, sig));
-        //noinspection SuspiciousNameCombination
-        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(evaluator, x,
-                shortX, sig));
-        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y,
-                shortSig));
-
-        // test constructor with input data (constant sigma)
-        fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
-
-        // check default value
-        assertFalse(fitter.isResultAvailable());
-        assertTrue(fitter.isReady());
-        assertSame(x, fitter.getX());
-        assertSame(y, fitter.getY());
-        assertNotNull(fitter.getSig());
-        for (var i = 0; i < fitter.getSig().length; i++) {
-            assertEquals(1.0, fitter.getSig()[i], 0.0);
-        }
-        assertNotNull(fitter.getA());
-        assertEquals(GAUSS_PARAMS, fitter.getA().length);
-        assertNotNull(fitter.getCovar());
-        assertEquals(GAUSS_PARAMS, fitter.getCovar().getRows());
-        assertEquals(GAUSS_PARAMS, fitter.getCovar().getColumns());
-        assertEquals(0.0, fitter.getChisq(), 0.0);
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
-        assertSame(evaluator, fitter.getFunctionEvaluator());
-        assertNotNull(fitter.getAlpha());
-        assertEquals(GAUSS_PARAMS, fitter.getAlpha().getRows());
-        assertEquals(GAUSS_PARAMS, fitter.getAlpha().getColumns());
-        assertTrue(fitter.isCovarianceAdjusted());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(evaluator,
-                shortX, y, 1.0));
-        //noinspection SuspiciousNameCombination
-        assertThrows(IllegalArgumentException.class, () -> new LevenbergMarquardtSingleDimensionFitter(evaluator, x,
-                shortX, 1.0));
-    }
-
-    @Test
-    void testGetSetNdone() {
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
-
-        // check default values
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
-
-        // set new value
-        fitter.setNdone(5);
-
-        // check correctness
-        assertEquals(5, fitter.getNdone());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> fitter.setNdone(0));
-    }
-
-    @Test
-    void testGetSetItmax() {
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
-
-        // check default values
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
-
-        // set new value
-        fitter.setItmax(10);
-
-        // check correctness
-        assertEquals(10, fitter.getItmax());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> fitter.setItmax(0));
-    }
-
-    @Test
-    void testGetSetTol() {
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
-
-        // check default values
-        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
-
-        // set new value
-        fitter.setTol(1e-1);
-
-        // check correctness
-        assertEquals(1e-1, fitter.getTol(), 0.0);
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> fitter.setTol(0.0));
-    }
-
-    @Test
-    void testGetSetFunctionEvaluator() throws FittingException {
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
-
-        // check default value
-        assertNull(fitter.getFunctionEvaluator());
-        assertNull(fitter.getA());
-        assertNull(fitter.getCovar());
-
-        final var evaluator = new LevenbergMarquardtSingleDimensionFunctionEvaluator() {
-
-            @Override
-            public double[] createInitialParametersArray() {
-                return new double[GAUSS_PARAMS];
-            }
-
-            @Override
-            public double evaluate(
-                    final int i, final double point, final double[] params, final double[] derivatives) {
-                return 0.0;
-            }
-        };
-
-        // set new value
-        fitter.setFunctionEvaluator(evaluator);
-
-        // check correctness
-        assertSame(evaluator, fitter.getFunctionEvaluator());
-        assertNotNull(fitter.getA());
-        assertEquals(GAUSS_PARAMS, fitter.getA().length);
-        assertNotNull(fitter.getCovar());
-        assertEquals(GAUSS_PARAMS, fitter.getCovar().getRows());
-        assertEquals(GAUSS_PARAMS, fitter.getCovar().getColumns());
-    }
-
-    @Test
-    void testGetSetInputData() {
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
-
-        // check default value
-        assertNull(fitter.getX());
-        assertNull(fitter.getY());
-        assertNull(fitter.getSig());
-
-        final var x = new double[2];
-        final var y = new double[2];
-        final var sig = new double[2];
-
-        // set input data
-        fitter.setInputData(x, y, sig);
-
-        // check correctness
-        assertSame(x, fitter.getX());
-        assertSame(y, fitter.getY());
-        assertSame(sig, fitter.getSig());
-
-        // Force IllegalArgumentException
-        final var wrong = new double[1];
-
-        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(wrong, y, sig));
-        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, wrong, sig));
-        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, y, wrong));
-    }
-
-    @Test
-    void testGetSetInputDataWithConstantSigma() {
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
-
-        // check default value
-        assertNull(fitter.getX());
-        assertNull(fitter.getY());
-        assertNull(fitter.getSig());
-
-        final var x = new double[2];
-        final var y = new double[2];
-
-        // set input data
-        fitter.setInputData(x, y, 1.0);
-
-        // check correctness
         assertSame(fitter.getX(), x);
         assertSame(fitter.getY(), y);
         assertNotNull(fitter.getSig());
         for (var i = 0; i < fitter.getSig().length; i++) {
-            assertEquals(1.0, fitter.getSig()[i], 0.0);
+            assertEquals(CONSTANT_SIGMA, fitter.getSig()[i], 0.0);
         }
-
-        // Force IllegalArgumentException
-        final var wrong = new double[1];
-
-        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(wrong, y, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, wrong, 1.0));
+        assertNull(fitter.getA());
+        assertNull(fitter.getCovar());
+        assertNull(fitter.getFunctionEvaluator());
+        assertNull(fitter.getAlpha());
+        assertDefaultConfiguration(fitter);
     }
 
+    /**
+     * Checks that the constructor with input data and constant sigma throws when sizes differ.
+     */
     @Test
-    void testIsReady() throws FittingException {
+    void constructor_whenConstantSigmaAndDifferentSizes_throwsIllegalArgumentException() {
+        final var nPoints = DATA_LENGTH;
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var shortX = new double[nPoints - 1];
+        final var shortY = new double[nPoints - 1];
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new LevenbergMarquardtSingleDimensionFitter(shortX, y, CONSTANT_SIGMA));
+        assertThrows(IllegalArgumentException.class,
+                () -> new LevenbergMarquardtSingleDimensionFitter(x, shortY, CONSTANT_SIGMA));
+    }
+
+    /**
+     * Checks that the constructor with an evaluator keeps the evaluator and initializes parameters.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void constructor_whenEvaluator_setsEvaluator() throws FittingException {
+        final var nPoints = DATA_LENGTH;
+        final var evaluator = createEvaluator(GAUSS_PARAMS);
+
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator);
+
+        assertFalse(fitter.isResultAvailable());
+        assertFalse(fitter.isReady());
+        assertNull(fitter.getX());
+        assertNull(fitter.getY());
+        assertNull(fitter.getSig());
+        assertSame(fitter.getFunctionEvaluator(), evaluator);
+        assertEvaluatorSizes(fitter, GAUSS_PARAMS);
+        assertDefaultConfiguration(fitter);
+    }
+
+    /**
+     * Checks that the constructor with an evaluator and input data leaves the fitter ready.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void constructor_whenEvaluatorAndInputData_setsValuesAndIsReady() throws FittingException {
+        final var nPoints = DATA_LENGTH;
+        final var evaluator = createEvaluator(GAUSS_PARAMS);
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var sig = new double[nPoints];
+
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, sig);
+
+        assertFalse(fitter.isResultAvailable());
+        assertTrue(fitter.isReady());
+        assertSame(fitter.getX(), x);
+        assertSame(fitter.getY(), y);
+        assertSame(fitter.getSig(), sig);
+        assertSame(fitter.getFunctionEvaluator(), evaluator);
+        assertEvaluatorSizes(fitter, GAUSS_PARAMS);
+        assertDefaultConfiguration(fitter);
+    }
+
+    /**
+     * Checks that the constructor with an evaluator and input data throws when sizes differ.
+     */
+    @Test
+    void constructor_whenEvaluatorAndInputDataWithDifferentSizes_throwsIllegalArgumentException() {
+        final var nPoints = DATA_LENGTH;
+        final var evaluator = createEvaluator(GAUSS_PARAMS);
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var sig = new double[nPoints];
+        final var shortX = new double[nPoints - 1];
+        final var shortY = new double[nPoints - 1];
+        final var shortSig = new double[nPoints - 1];
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new LevenbergMarquardtSingleDimensionFitter(evaluator, shortX, y, sig));
+        assertThrows(IllegalArgumentException.class,
+                () -> new LevenbergMarquardtSingleDimensionFitter(evaluator, x, shortY, sig));
+        assertThrows(IllegalArgumentException.class,
+                () -> new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, shortSig));
+    }
+
+    /**
+     * Checks that the constructor with an evaluator, input data and constant sigma fills sigmas with the constant.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void constructor_whenEvaluatorAndConstantSigma_setsValuesAndConstantSigmas() throws FittingException {
+        final var nPoints = DATA_LENGTH;
+        final var evaluator = createEvaluator(GAUSS_PARAMS);
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
+
+        assertFalse(fitter.isResultAvailable());
+        assertTrue(fitter.isReady());
+        assertSame(fitter.getX(), x);
+        assertSame(fitter.getY(), y);
+        assertNotNull(fitter.getSig());
+        for (var i = 0; i < fitter.getSig().length; i++) {
+            assertEquals(CONSTANT_SIGMA, fitter.getSig()[i], 0.0);
+        }
+        assertSame(fitter.getFunctionEvaluator(), evaluator);
+        assertEvaluatorSizes(fitter, GAUSS_PARAMS);
+        assertDefaultConfiguration(fitter);
+    }
+
+    /**
+     * Checks that the constructor with an evaluator, input data and constant sigma throws when sizes differ.
+     */
+    @Test
+    void constructor_whenEvaluatorAndConstantSigmaWithDifferentSizes_throwsIllegalArgumentException() {
+        final var nPoints = DATA_LENGTH;
+        final var evaluator = createEvaluator(GAUSS_PARAMS);
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var shortX = new double[nPoints - 1];
+        final var shortY = new double[nPoints - 1];
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new LevenbergMarquardtSingleDimensionFitter(evaluator, shortX, y, CONSTANT_SIGMA));
+        assertThrows(IllegalArgumentException.class,
+                () -> new LevenbergMarquardtSingleDimensionFitter(evaluator, x, shortY, CONSTANT_SIGMA));
+    }
+
+    /**
+     * Checks that a new fitter uses the default value for the number of consecutive iterations.
+     */
+    @Test
+    void getNdone_whenDefault_returnsDefaultValue() {
         final var fitter = new LevenbergMarquardtSingleDimensionFitter();
 
-        // check default value
-        assertFalse(fitter.isReady());
+        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
+    }
 
-        // set new values
-        final var x = new double[2];
-        final var y = new double[2];
-        final var sig = new double[2];
+    /**
+     * Checks that the number of consecutive iterations can be set.
+     */
+    @Test
+    void setNdone_whenValidValue_updatesValue() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        fitter.setNdone(NEW_NDONE);
+
+        assertEquals(NEW_NDONE, fitter.getNdone());
+    }
+
+    /**
+     * Checks that an invalid number of consecutive iterations is rejected.
+     */
+    @Test
+    void setNdone_whenInvalidValue_throwsIllegalArgumentException() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertThrows(IllegalArgumentException.class, () -> fitter.setNdone(INVALID_VALUE));
+    }
+
+    /**
+     * Checks that a new fitter uses the default value for the maximum number of iterations.
+     */
+    @Test
+    void getItmax_whenDefault_returnsDefaultValue() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
+    }
+
+    /**
+     * Checks that the maximum number of iterations can be set.
+     */
+    @Test
+    void setItmax_whenValidValue_updatesValue() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        fitter.setItmax(NEW_ITMAX);
+
+        assertEquals(NEW_ITMAX, fitter.getItmax());
+    }
+
+    /**
+     * Checks that an invalid maximum number of iterations is rejected.
+     */
+    @Test
+    void setItmax_whenInvalidValue_throwsIllegalArgumentException() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertThrows(IllegalArgumentException.class, () -> fitter.setItmax(INVALID_VALUE));
+    }
+
+    /**
+     * Checks that a new fitter uses the default tolerance.
+     */
+    @Test
+    void getTol_whenDefault_returnsDefaultValue() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
+    }
+
+    /**
+     * Checks that the tolerance can be set.
+     */
+    @Test
+    void setTol_whenValidValue_updatesValue() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        fitter.setTol(NEW_TOL);
+
+        assertEquals(NEW_TOL, fitter.getTol(), 0.0);
+    }
+
+    /**
+     * Checks that an invalid tolerance is rejected.
+     */
+    @Test
+    void setTol_whenInvalidValue_throwsIllegalArgumentException() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertThrows(IllegalArgumentException.class, () -> fitter.setTol(INVALID_VALUE));
+    }
+
+    /**
+     * Checks that a new fitter has no function evaluator nor parameters.
+     */
+    @Test
+    void getFunctionEvaluator_whenDefault_returnsNull() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertNull(fitter.getFunctionEvaluator());
+        assertNull(fitter.getA());
+        assertNull(fitter.getCovar());
+        assertNull(fitter.getAlpha());
+    }
+
+    /**
+     * Checks that setting a function evaluator initializes parameters, covariance and alpha matrices.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void setFunctionEvaluator_whenValidEvaluator_updatesEvaluatorAndInitializesMatrices() throws FittingException {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+        final var evaluator = createEvaluator(GAUSS_PARAMS);
+
+        fitter.setFunctionEvaluator(evaluator);
+
+        assertSame(fitter.getFunctionEvaluator(), evaluator);
+        assertEvaluatorSizes(fitter, GAUSS_PARAMS);
+    }
+
+    /**
+     * Checks that a new fitter has no input data.
+     */
+    @Test
+    void getX_whenDefault_returnsNull() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertNull(fitter.getX());
+        assertNull(fitter.getY());
+        assertNull(fitter.getSig());
+    }
+
+    /**
+     * Checks that input data can be set.
+     */
+    @Test
+    void setInputData_whenValidData_updatesInputData() {
+        final var nPoints = DATA_LENGTH;
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var sig = new double[nPoints];
 
         fitter.setInputData(x, y, sig);
 
+        assertSame(fitter.getX(), x);
+        assertSame(fitter.getY(), y);
+        assertSame(fitter.getSig(), sig);
+    }
+
+    /**
+     * Checks that setting input data with different sizes throws.
+     */
+    @Test
+    void setInputData_whenDifferentSizes_throwsIllegalArgumentException() {
+        final var nPoints = DATA_LENGTH;
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var sig = new double[nPoints];
+        final var shortX = new double[nPoints - 1];
+        final var shortY = new double[nPoints - 1];
+        final var shortSig = new double[nPoints - 1];
+
+        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(shortX, y, sig));
+        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, shortY, sig));
+        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, y, shortSig));
+    }
+
+    /**
+     * Checks that a new fitter has no sigmas.
+     */
+    @Test
+    void getSig_whenDefault_returnsNull() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertNull(fitter.getX());
+        assertNull(fitter.getY());
+        assertNull(fitter.getSig());
+    }
+
+    /**
+     * Checks that input data with a constant sigma can be set.
+     */
+    @Test
+    void setInputData_whenConstantSigma_updatesInputDataAndConstantSigmas() {
+        final var nPoints = DATA_LENGTH;
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+
+        fitter.setInputData(x, y, CONSTANT_SIGMA);
+
+        assertSame(fitter.getX(), x);
+        assertSame(fitter.getY(), y);
+        assertNotNull(fitter.getSig());
+        for (var i = 0; i < fitter.getSig().length; i++) {
+            assertEquals(CONSTANT_SIGMA, fitter.getSig()[i], 0.0);
+        }
+    }
+
+    /**
+     * Checks that setting input data with a constant sigma and different sizes throws.
+     */
+    @Test
+    void setInputData_whenConstantSigmaAndDifferentSizes_throwsIllegalArgumentException() {
+        final var nPoints = DATA_LENGTH;
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        final var x = new double[nPoints];
+        final var y = new double[nPoints];
+        final var shortX = new double[nPoints - 1];
+        final var shortY = new double[nPoints - 1];
+
+        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(shortX, y, CONSTANT_SIGMA));
+        assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, shortY, CONSTANT_SIGMA));
+    }
+
+    /**
+     * Checks that a new fitter is not ready.
+     */
+    @Test
+    void isReady_whenDefault_returnsFalse() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
         assertFalse(fitter.isReady());
+    }
 
-        final var evaluator = new LevenbergMarquardtSingleDimensionFunctionEvaluator() {
+    /**
+     * Checks that a fitter with input data and without function evaluator is not ready.
+     */
+    @Test
+    void isReady_whenOnlyInputData_returnsFalse() {
+        final var nPoints = DATA_LENGTH;
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
 
-            @Override
-            public double[] createInitialParametersArray() {
-                return new double[GAUSS_PARAMS];
-            }
+        fitter.setInputData(new double[nPoints], new double[nPoints], new double[nPoints]);
 
-            @Override
-            public double evaluate(
-                    final int i, final double point, final double[] params, final double[] derivatives) {
-                return 0.0;
-            }
-        };
+        assertFalse(fitter.isReady());
+    }
 
-        fitter.setFunctionEvaluator(evaluator);
+    /**
+     * Checks that a fitter with input data and function evaluator is ready.
+     *
+     * @throws FittingException if fitting fails.
+     */
+    @Test
+    void isReady_whenInputDataAndEvaluator_returnsTrue() throws FittingException {
+        final var nPoints = DATA_LENGTH;
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        fitter.setInputData(new double[nPoints], new double[nPoints], new double[nPoints]);
+        fitter.setFunctionEvaluator(createEvaluator(GAUSS_PARAMS));
 
         assertTrue(fitter.isReady());
     }
 
+    /**
+     * Checks that covariance adjustment is enabled by default.
+     */
     @Test
-    void testIsSetCovarianceAdjusted() {
+    void isCovarianceAdjusted_whenDefault_returnsTrue() {
         final var fitter = new LevenbergMarquardtSingleDimensionFitter();
 
-        // check default value
         assertTrue(fitter.isCovarianceAdjusted());
+    }
 
-        // set new value
+    /**
+     * Checks that covariance adjustment can be disabled.
+     */
+    @Test
+    void setCovarianceAdjusted_whenFalse_disablesCovarianceAdjustment() {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
         fitter.setCovarianceAdjusted(false);
 
-        // check
         assertFalse(fitter.isCovarianceAdjusted());
     }
 
+    /**
+     * Checks that parameters are estimated when fitting a constant function.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     * @throws MaxIterationsExceededException if it occurs.
+     */
     @Test
-    void testFitConstant() throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+    void fit_whenConstant_estimatesParameters()
+            throws FittingException, NotReadyException, MaxIterationsExceededException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var constant = randomizer.nextDouble(MIN_CONSTANT, MAX_CONSTANT);
@@ -474,7 +767,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = constant;
@@ -506,7 +799,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             }
         };
 
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
         fitter.setCovarianceAdjusted(false);
 
         // check default values
@@ -545,9 +838,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 chiSqr, p * 100.0, q * 100.0));
     }
 
+    /**
+     * Checks that parameters are estimated when fitting a line1 function.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     * @throws MaxIterationsExceededException if it occurs.
+     */
     @Test
-    void testFitLine1() throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+    void fit_whenLine1_estimatesParameters()
+            throws FittingException, NotReadyException, MaxIterationsExceededException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var a = randomizer.nextDouble(MIN_LINE1_A, MAX_LINE1_A);
@@ -559,7 +860,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = a * x[i];
@@ -586,7 +887,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             }
         };
 
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
         fitter.setCovarianceAdjusted(false);
 
         // check default values
@@ -625,9 +926,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 chiSqr, p * 100.0, q * 100.0));
     }
 
+    /**
+     * Checks that parameters are estimated when fitting a line2 function.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     * @throws MaxIterationsExceededException if it occurs.
+     */
     @Test
-    void testFitLine2() throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+    void fit_whenLine2_estimatesParameters()
+            throws FittingException, NotReadyException, MaxIterationsExceededException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var a = randomizer.nextDouble(MIN_LINE2_A, MAX_LINE2_A);
@@ -641,7 +950,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = a * x[i] + b;
@@ -675,7 +984,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             }
         };
 
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
         fitter.setCovarianceAdjusted(false);
 
         // check default values
@@ -714,9 +1023,16 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 chiSqr, p * 100.0, q * 100.0));
     }
 
+    /**
+     * Checks that parameters are estimated when fitting a sine function.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     * @throws MaxIterationsExceededException if it occurs.
+     */
     @Test
-    void testFitSine() throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+    void fit_whenSine_estimatesParameters() throws FittingException, NotReadyException, MaxIterationsExceededException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var amplitude = randomizer.nextDouble(MIN_SINE_AMPLITUDE, MAX_SINE_AMPLITUDE);
@@ -732,7 +1048,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = amplitude * Math.sin(freq * x[i] + phase);
@@ -772,7 +1088,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             }
         };
 
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
         fitter.setCovarianceAdjusted(false);
 
         // check default values
@@ -811,12 +1127,20 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 chiSqr, p * 100.0, q * 100.0));
     }
 
+    /**
+     * Checks that parameters are estimated when fitting a gaussian function.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     * @throws MaxIterationsExceededException if it occurs.
+     */
     @Test
-    void testFitGaussian() throws FittingException, NotReadyException, MaxIterationsExceededException {
+    void fit_whenGaussian_estimatesParameters()
+            throws FittingException, NotReadyException, MaxIterationsExceededException {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
             final var numgaussians = randomizer.nextInt(MIN_GAUSSIANS, MAX_GAUSSIANS);
             final var numParams = numgaussians * GAUSS_PARAMS;
@@ -830,7 +1154,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
             final var y = new double[npoints];
             final var x = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
                 y[i] = 0.0;
@@ -865,7 +1189,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                     double ex;
                     double arg;
                     var y = 0.0;
-                    for (i = 0; i < na - 1; i += 3) {
+                    for (i = 0; i < na - 1; i += PARAMS_PER_TERM) {
                         arg = (point - params[i + 1]) / params[i + 2];
                         ex = Math.exp(-Math.pow(arg, 2.0));
                         fac = params[i] * ex * 2. * arg;
@@ -879,7 +1203,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 }
             };
 
-            final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
+            final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
             fitter.setCovarianceAdjusted(false);
 
             // check default values
@@ -931,9 +1255,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertTrue(numValid > 0);
     }
 
+    /**
+     * Checks that parameters are estimated when fitting a sine with hold and free function.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     * @throws MaxIterationsExceededException if it occurs.
+     */
     @Test
-    void testFitSineWithHoldAndFree() throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+    void fit_whenSineWithHoldAndFree_estimatesParameters()
+            throws FittingException, NotReadyException, MaxIterationsExceededException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var amplitude = randomizer.nextDouble(MIN_SINE_AMPLITUDE, MAX_SINE_AMPLITUDE);
@@ -949,7 +1281,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = amplitude * Math.sin(freq * x[i] + phase);
@@ -991,7 +1323,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             }
         };
 
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
 
         // check default values
         assertNotNull(fitter.getA());
@@ -1049,10 +1381,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 chiSqr, p * 100.0, q * 100.0));
     }
 
+    /**
+     * Checks that parameters are estimated when fitting a gaussian with gradient estimator function.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     * @throws MaxIterationsExceededException if it occurs.
+     */
     @Test
-    void testFitGaussianWithGradientEstimator() throws FittingException, NotReadyException,
-            MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+    void fit_whenGaussianWithGradientEstimator_estimatesParameters()
+            throws FittingException, NotReadyException, MaxIterationsExceededException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var numgaussians = randomizer.nextInt(MIN_GAUSSIANS, MAX_GAUSSIANS);
@@ -1067,7 +1406,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = 0.0;
@@ -1086,13 +1425,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             private double point;
 
             private final GradientEstimator gradientEstimator =
-                    new GradientEstimator(new MultiDimensionFunctionEvaluatorListener() {
-
-                        @Override
-                        public double evaluate(final double[] params) {
-                            return evaluateParams(point, params);
-                        }
-                    });
+                    new GradientEstimator((final double[] currentParams) -> evaluateParams(point, currentParams));
 
             @Override
             public double[] createInitialParametersArray() {
@@ -1121,7 +1454,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 double ex;
                 double arg;
                 var y = 0.0;
-                for (i = 0; i < na - 1; i += 3) {
+                for (i = 0; i < na - 1; i += PARAMS_PER_TERM) {
                     arg = (point - params[i + 1]) / params[i + 2];
                     ex = Math.exp(-Math.pow(arg, 2.0));
                     y += params[i] * ex;
@@ -1131,7 +1464,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             }
         };
 
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
 
         // check default values
         assertNotNull(fitter.getA());
@@ -1169,9 +1502,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 chiSqr, p * 100.0, q * 100.0));
     }
 
+    /**
+     * Checks that parameters are estimated when fitting a sine with gradient estimator function.
+     *
+     * @throws FittingException if it occurs.
+     * @throws NotReadyException if it occurs.
+     * @throws MaxIterationsExceededException if it occurs.
+     */
     @Test
-    void testFitSineWithGradientEstimator() throws FittingException, NotReadyException, MaxIterationsExceededException {
-        final var randomizer = new UniformRandomizer();
+    void fit_whenSineWithGradientEstimator_estimatesParameters()
+            throws FittingException, NotReadyException, MaxIterationsExceededException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
 
         final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
         final var amplitude = randomizer.nextDouble(MIN_SINE_AMPLITUDE, MAX_SINE_AMPLITUDE);
@@ -1187,7 +1528,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
 
         final var y = new double[npoints];
         final var x = new double[npoints];
-        final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, sigma);
         for (var i = 0; i < npoints; i++) {
             x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
             y[i] = amplitude * Math.sin(freq * x[i] + phase);
@@ -1200,13 +1541,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             private double point;
 
             private final GradientEstimator gradientEstimator =
-                    new GradientEstimator(new MultiDimensionFunctionEvaluatorListener() {
-
-                        @Override
-                        public double evaluate(final double[] params) {
-                            return evaluateParams(point, params);
-                        }
-                    });
+                    new GradientEstimator((final double[] currentParams) -> evaluateParams(point, currentParams));
 
             @Override
             public double[] createInitialParametersArray() {
@@ -1237,7 +1572,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             }
         };
 
-        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, 1.0);
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter(evaluator, x, y, CONSTANT_SIGMA);
 
         // check default values
         assertNotNull(fitter.getA());
@@ -1275,12 +1610,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                 chiSqr, p * 100.0, q * 100.0));
     }
 
+    /**
+     * Checks that parameters and their covariance are estimated when fitting a constant function.
+     *
+     * @throws Throwable if any error occurs.
+     */
     @Test
-    void testFitConstantCovariance() throws Throwable {
+    void fit_whenConstant_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = N_SAMPLES;
             final var constant = randomizer.nextDouble(MIN_CONSTANT, MAX_CONSTANT);
 
@@ -1292,7 +1632,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             final var dist = new NormalDist();
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -1447,12 +1787,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertTrue(numValid > 0);
     }
 
+    /**
+     * Checks that parameters and their covariance are estimated when fitting a line1 function.
+     *
+     * @throws Throwable if any error occurs.
+     */
     @Test
-    void testFitLine1Covariance() throws Throwable {
+    void fit_whenLine1_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = N_SAMPLES;
             final var a = randomizer.nextDouble(MIN_LINE1_A, MAX_LINE1_A);
 
@@ -1465,7 +1810,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, sigma);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, sigma);
             final var dist = new NormalDist();
             for (var i = 0; i < npoints; i++) {
                 x[i] = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
@@ -1622,12 +1967,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertTrue(numValid > 0);
     }
 
+    /**
+     * Checks that parameters and their covariance are estimated when fitting a line2 function.
+     *
+     * @throws Throwable if any error occurs.
+     */
     @Test
-    void testFitLine2Covariance() throws Throwable {
+    void fit_whenLine2_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = N_SAMPLES;
             final var a = randomizer.nextDouble(MIN_LINE2_A, MAX_LINE2_A);
             final var b = randomizer.nextDouble(MIN_LINE2_B, MAX_LINE2_B);
@@ -1644,7 +1994,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, 1.0);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, 1.0);
             final var dist = new MultivariateNormalDist();
             final var covariance = Matrix.diagonal(new double[]{varianceA, varianceB});
             for (var i = 0; i < npoints; i++) {
@@ -1817,12 +2167,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertTrue(numValid > 0);
     }
 
+    /**
+     * Checks that parameters and their covariance are estimated when fitting a sine function.
+     *
+     * @throws Throwable if any error occurs.
+     */
     @Test
-    void testFitSineCovariance() throws Throwable {
+    void fit_whenSine_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = N_SAMPLES;
             final var amplitude = randomizer.nextDouble(MIN_SINE_AMPLITUDE, MAX_SINE_AMPLITUDE);
             final var freq = randomizer.nextDouble(MIN_SINE_FREQ, MAX_SINE_FREQ);
@@ -1844,7 +2199,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, 1.0);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, 1.0);
             final var dist = new MultivariateNormalDist();
             final var covariance = Matrix.diagonal(new double[]{varianceAmplitude, varianceFreq, variancePhase});
             for (var i = 0; i < npoints; i++) {
@@ -2036,12 +2391,17 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertTrue(numValid > 0);
     }
 
+    /**
+     * Checks that parameters and their covariance are estimated when fitting a gaussian function.
+     *
+     * @throws Throwable if any error occurs.
+     */
     @Test
-    void testFitGaussianCovariance() throws Throwable {
+    void fit_whenGaussian_estimatesParametersAndCovariance() throws Throwable {
         var numValid = 0;
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandom = new Random(SEED + 1);
         for (var t = 0; t < TIMES; t++) {
-            final var randomizer = new UniformRandomizer();
-
             final var npoints = randomizer.nextInt(MIN_POINTS, MAX_POINTS);
             final var numgaussians = randomizer.nextInt(MIN_GAUSSIANS, MAX_GAUSSIANS);
             final var numParams = numgaussians * GAUSS_PARAMS;
@@ -2058,7 +2418,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             final var y = new double[npoints];
             final var x = new double[npoints];
             final var sigmas = new double[npoints];
-            final var errorRandomizer = new GaussianRandomizer(0.0, 1.0);
+            final var errorRandomizer = new GaussianRandomizer(errorRandom, 0.0, 1.0);
             final var dist = new MultivariateNormalDist();
             final var covariance = Matrix.diagonal(varianceParams);
             for (var i = 0; i < npoints; i++) {
@@ -2082,7 +2442,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                         double fac;
                         double ex;
                         double arg;
-                        for (i = 0; i < na - 1; i += 3) {
+                        for (i = 0; i < na - 1; i += PARAMS_PER_TERM) {
                             arg = (xi - params[i + 1]) / params[i + 2];
                             ex = Math.exp(-Math.pow(arg, 2.0));
                             fac = params[i] * ex * 2. * arg;
@@ -2142,7 +2502,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
                     double ex;
                     double arg;
                     var y = 0.0;
-                    for (i = 0; i < na - 1; i += 3) {
+                    for (i = 0; i < na - 1; i += PARAMS_PER_TERM) {
                         arg = (point - params[i + 1]) / params[i + 2];
                         ex = Math.exp(-Math.pow(arg, 2.0));
                         fac = params[i] * ex * 2. * arg;
@@ -2259,5 +2619,57 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         }
 
         assertTrue(numValid > 0);
+    }
+
+    /**
+     * Asserts that a fitter has the default configuration.
+     *
+     * @param fitter fitter to be checked.
+     */
+    private static void assertDefaultConfiguration(final LevenbergMarquardtSingleDimensionFitter fitter) {
+        assertEquals(0.0, fitter.getChisq(), 0.0);
+        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_NDONE, fitter.getNdone());
+        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_ITMAX, fitter.getItmax());
+        assertEquals(LevenbergMarquardtSingleDimensionFitter.DEFAULT_TOL, fitter.getTol(), 0.0);
+        assertTrue(fitter.isCovarianceAdjusted());
+    }
+
+    /**
+     * Asserts that parameters, covariance and alpha matrices of a fitter have the expected size.
+     *
+     * @param fitter    fitter to be checked.
+     * @param numParams expected number of parameters.
+     */
+    private static void assertEvaluatorSizes(
+            final LevenbergMarquardtSingleDimensionFitter fitter, final int numParams) {
+        assertNotNull(fitter.getA());
+        assertEquals(fitter.getA().length, numParams);
+        assertNotNull(fitter.getCovar());
+        assertEquals(fitter.getCovar().getRows(), numParams);
+        assertEquals(fitter.getCovar().getColumns(), numParams);
+        assertNotNull(fitter.getAlpha());
+        assertEquals(fitter.getAlpha().getRows(), numParams);
+        assertEquals(fitter.getAlpha().getColumns(), numParams);
+    }
+
+    /**
+     * Creates a function evaluator that does not evaluate anything.
+     *
+     * @param numParams number of parameters of the evaluator.
+     * @return created evaluator.
+     */
+    private static LevenbergMarquardtSingleDimensionFunctionEvaluator createEvaluator(final int numParams) {
+        return new LevenbergMarquardtSingleDimensionFunctionEvaluator() {
+            @Override
+            public double[] createInitialParametersArray() {
+                return new double[numParams];
+            }
+
+            @Override
+            public double evaluate(
+                    final int i, final double point, final double[] params, final double[] derivatives) {
+                return 0.0;
+            }
+        };
     }
 }

@@ -353,21 +353,18 @@ public class WeightedPolynomialEstimator extends PolynomialEstimator {
                     weight = weights[index];
 
                     switch (evaluation.getType()) {
-                        case DIRECT_EVALUATION:
-                            fillDirectEvaluation((DirectPolynomialEvaluation) evaluation, a, b, counter);
-                            break;
-                        case DERIVATIVE_EVALUATION:
-                            fillDerivativeEvaluation((DerivativePolynomialEvaluation) evaluation, a, b, counter);
-                            break;
-                        case INTEGRAL_EVALUATION:
-                            fillIntegralEvaluation((IntegralPolynomialEvaluation) evaluation, a, b, counter);
-                            break;
-                        case INTEGRAL_INTERVAL:
-                            fillIntegralIntervalEvaluation((IntegralIntervalPolynomialEvaluation) evaluation, a, b,
-                                    counter);
-                            break;
-                        default:
+                        case DIRECT_EVALUATION ->
+                                fillDirectEvaluation((DirectPolynomialEvaluation) evaluation, a, b, counter);
+                        case DERIVATIVE_EVALUATION ->
+                                fillDerivativeEvaluation((DerivativePolynomialEvaluation) evaluation, a, b, counter);
+                        case INTEGRAL_EVALUATION ->
+                                fillIntegralEvaluation((IntegralPolynomialEvaluation) evaluation, a, b, counter);
+                        case INTEGRAL_INTERVAL ->
+                                fillIntegralIntervalEvaluation((IntegralIntervalPolynomialEvaluation) evaluation, a, b,
+                                        counter);
+                        default -> {
                             continue;
+                        }
                     }
 
                     normalize(a, b, counter, weight);
