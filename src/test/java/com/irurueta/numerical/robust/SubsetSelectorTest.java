@@ -20,7 +20,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -55,6 +57,21 @@ class SubsetSelectorTest {
     private static final int MAX_SUBSET_SIZE = 10;
 
     /**
+     * Seed used to build seeded selectors.
+     */
+    private static final long SELECTOR_SEED = 12_345L;
+
+    /**
+     * Number of samples used in the reproducibility test.
+     */
+    private static final int REPRODUCIBILITY_SAMPLES = 1000;
+
+    /**
+     * Subset size used in the reproducibility test.
+     */
+    private static final int REPRODUCIBILITY_SUBSET_SIZE = 7;
+
+    /**
      * Checks that a selector is created with the default type and the provided number of samples.
      */
     @Test
@@ -73,6 +90,40 @@ class SubsetSelectorTest {
     @Test
     void create_whenZeroSamples_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> SubsetSelector.create(0));
+    }
+
+    /**
+     * Checks that a seeded selector is a fast random selector with the provided number of samples.
+     */
+    @Test
+    void create_whenNumSamplesAndSeed_returnsFastRandomSelector() {
+        final var numSamples = randomNumSamples();
+
+        final var selector = SubsetSelector.create(numSamples, SELECTOR_SEED);
+
+        assertInstanceOf(FastRandomSubsetSelector.class, selector);
+        assertEquals(selector.getNumSamples(), numSamples);
+    }
+
+    /**
+     * Checks that an invalid number of samples is rejected when creating a seeded selector.
+     */
+    @Test
+    void create_whenZeroSamplesAndSeed_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> SubsetSelector.create(0, SELECTOR_SEED));
+    }
+
+    /**
+     * Checks that seeded selectors created with the same seed return equal subsets.
+     */
+    @Test
+    void computeRandomSubsets_whenSameSeed_returnsEqualSubsets() throws NotEnoughSamplesException,
+            InvalidSubsetSizeException {
+        final var selector1 = SubsetSelector.create(REPRODUCIBILITY_SAMPLES, SELECTOR_SEED);
+        final var selector2 = SubsetSelector.create(REPRODUCIBILITY_SAMPLES, SELECTOR_SEED);
+
+        assertArrayEquals(selector1.computeRandomSubsets(REPRODUCIBILITY_SUBSET_SIZE),
+                selector2.computeRandomSubsets(REPRODUCIBILITY_SUBSET_SIZE));
     }
 
     /**

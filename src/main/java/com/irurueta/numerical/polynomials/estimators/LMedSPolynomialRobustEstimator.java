@@ -240,6 +240,7 @@ public class LMedSPolynomialRobustEstimator extends PolynomialRobustEstimator {
             innerEstimator.setConfidence(confidence);
             innerEstimator.setMaxIterations(maxIterations);
             innerEstimator.setProgressDelta(progressDelta);
+            innerEstimator.setSeed(seed);
             innerEstimator.setStopThreshold(stopThreshold);
             return innerEstimator.estimate();
         } finally {

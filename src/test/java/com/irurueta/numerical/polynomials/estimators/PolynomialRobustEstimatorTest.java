@@ -15,6 +15,7 @@
  */
 package com.irurueta.numerical.polynomials.estimators;
 
+import com.irurueta.numerical.LockedException;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +43,11 @@ class PolynomialRobustEstimatorTest {
      * Expected minimum number of evaluations required to estimate a polynomial of degree 2.
      */
     private static final int EXPECTED_MIN_EVALUATIONS = 3;
+
+    /**
+     * Seed used for reproducible estimations.
+     */
+    private static final long SEED = 8_697_176_655L;
 
     /**
      * Field listener.
@@ -1142,5 +1148,35 @@ class PolynomialRobustEstimatorTest {
                 listener, RobustEstimatorMethod.PROMEDS));
         assertThrows(IllegalArgumentException.class, () -> PolynomialRobustEstimator.create(2, wrongEvaluations,
                 listener, RobustEstimatorMethod.PROMEDS));
+    }
+
+    /**
+     * Checks the behaviour of getSeed and setSeed: the seed is null by default and can be stored and cleared.
+     *
+     * @throws LockedException if an error occurs.
+     */
+    @Test
+    void setSeed_whenNotLocked_updatesValue() throws LockedException {
+        final var estimator = new RANSACPolynomialRobustEstimator();
+
+        assertNull(estimator.getSeed());
+
+        estimator.setSeed(SEED);
+        assertEquals(SEED, estimator.getSeed());
+
+        estimator.setSeed(null);
+        assertNull(estimator.getSeed());
+    }
+
+    /**
+     * Checks the behaviour of setSeed when locked: throws LockedException.
+     */
+    @Test
+    void setSeed_whenLocked_throwsLockedException() {
+        final var estimator = new RANSACPolynomialRobustEstimator();
+        estimator.locked = true;
+
+        assertThrows(LockedException.class, () -> estimator.setSeed(SEED));
+        assertNull(estimator.getSeed());
     }
 }
