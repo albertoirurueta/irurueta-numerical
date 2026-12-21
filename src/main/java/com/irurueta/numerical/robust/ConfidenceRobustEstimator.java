@@ -75,6 +75,11 @@ abstract class ConfidenceRobustEstimator<T> extends RobustEstimator<T> {
     private SubsetSelector subsetSelector;
 
     /**
+     * Indicates whether the current subset selector was created from a seed.
+     */
+    private boolean subsetSelectorSeeded;
+
+    /**
      * Number of iterations to be done to obtain required confidence.
      */
     private int nIters;
@@ -219,15 +224,23 @@ abstract class ConfidenceRobustEstimator<T> extends RobustEstimator<T> {
     }
 
     /**
-     * Creates the subset selector the first time that it is needed, or updates
-     * its number of samples otherwise.
+     * Prepares the subset selector. When a seed is set, a new seeded selector is always created so
+     * the random sequence restarts on every estimation. Otherwise, an unseeded selector is created the
+     * first time that it is needed, or when the previous one was seeded, and its number of samples is
+     * updated afterwards.
      *
      * @param totalSamples total number of samples.
      */
     void prepareSubsetSelector(final int totalSamples) {
-        if (subsetSelector == null) {
-            // create new subset selector
+        final var currentSeed = getSeed();
+        if (currentSeed != null) {
+            // seeded: restart the random sequence on every estimation so runs are reproducible
+            subsetSelector = SubsetSelector.create(totalSamples, currentSeed);
+            subsetSelectorSeeded = true;
+        } else if (subsetSelector == null || subsetSelectorSeeded) {
+            // create new unseeded subset selector (a seeded one is discarded once the seed is cleared)
             subsetSelector = SubsetSelector.create(totalSamples);
+            subsetSelectorSeeded = false;
         } else {
             // set number of samples to current subset selector
             subsetSelector.setNumSamples(totalSamples);

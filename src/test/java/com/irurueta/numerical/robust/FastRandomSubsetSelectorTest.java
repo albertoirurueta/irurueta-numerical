@@ -18,8 +18,10 @@ package com.irurueta.numerical.robust;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,6 +56,31 @@ class FastRandomSubsetSelectorTest {
      * Maximum subset size.
      */
     private static final int MAX_SUBSET_SIZE = 10;
+
+    /**
+     * Seed used to build seeded selectors.
+     */
+    private static final long SELECTOR_SEED = 12_345L;
+
+    /**
+     * Another seed, different from {@link #SELECTOR_SEED}.
+     */
+    private static final long OTHER_SELECTOR_SEED = 98_765L;
+
+    /**
+     * Number of consecutive draws compared in the reproducibility tests.
+     */
+    private static final int NUM_DRAWS = 20;
+
+    /**
+     * Number of samples used in the reproducibility tests.
+     */
+    private static final int REPRODUCIBILITY_SAMPLES = 1000;
+
+    /**
+     * Subset size used in the reproducibility tests.
+     */
+    private static final int REPRODUCIBILITY_SUBSET_SIZE = 7;
 
     /**
      * Checks that a selector is created with a randomizer and the provided number of samples.
@@ -98,6 +125,81 @@ class FastRandomSubsetSelectorTest {
     @Test
     void constructor_whenZeroSamplesAndNoSystemTimer_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new FastRandomSubsetSelector(0, false));
+    }
+
+    /**
+     * Checks that a seeded selector is created with a randomizer and the provided number of samples.
+     */
+    @Test
+    void constructor_whenNumSamplesAndSeed_createsSelector() {
+        final var numSamples = randomNumSamples();
+
+        final var selector = new FastRandomSubsetSelector(numSamples, SELECTOR_SEED);
+
+        assertNotNull(selector.getRandomizer());
+        assertEquals(SubsetSelectorType.FAST_RANDOM_SUBSET_SELECTOR, selector.getType());
+        assertEquals(selector.getNumSamples(), numSamples);
+    }
+
+    /**
+     * Checks that an invalid number of samples is rejected by the seeded constructor.
+     */
+    @Test
+    void constructor_whenZeroSamplesAndSeed_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> new FastRandomSubsetSelector(0, SELECTOR_SEED));
+    }
+
+    /**
+     * Checks that selectors with the same seed produce identical sequences of subsets.
+     */
+    @Test
+    void computeRandomSubsets_whenSameSeed_returnsSameSequence() throws NotEnoughSamplesException,
+            InvalidSubsetSizeException {
+        final var selector1 = new FastRandomSubsetSelector(REPRODUCIBILITY_SAMPLES, SELECTOR_SEED);
+        final var selector2 = new FastRandomSubsetSelector(REPRODUCIBILITY_SAMPLES, SELECTOR_SEED);
+
+        for (var i = 0; i < NUM_DRAWS; i++) {
+            assertArrayEquals(selector1.computeRandomSubsets(REPRODUCIBILITY_SUBSET_SIZE),
+                    selector2.computeRandomSubsets(REPRODUCIBILITY_SUBSET_SIZE));
+        }
+    }
+
+    /**
+     * Checks that selectors with the same seed produce identical sequences of subsets within a range.
+     */
+    @Test
+    void computeRandomSubsetsInRange_whenSameSeed_returnsSameSequence() throws NotEnoughSamplesException,
+            InvalidSubsetSizeException, InvalidSubsetRangeException {
+        final var selector1 = new FastRandomSubsetSelector(REPRODUCIBILITY_SAMPLES, SELECTOR_SEED);
+        final var selector2 = new FastRandomSubsetSelector(REPRODUCIBILITY_SAMPLES, SELECTOR_SEED);
+
+        for (var i = 0; i < NUM_DRAWS; i++) {
+            assertArrayEquals(
+                    selector1.computeRandomSubsetsInRange(0, REPRODUCIBILITY_SAMPLES,
+                            REPRODUCIBILITY_SUBSET_SIZE, true),
+                    selector2.computeRandomSubsetsInRange(0, REPRODUCIBILITY_SAMPLES,
+                            REPRODUCIBILITY_SUBSET_SIZE, true));
+        }
+    }
+
+    /**
+     * Checks that selectors with different seeds produce different sequences of subsets.
+     */
+    @Test
+    void computeRandomSubsets_whenDifferentSeeds_returnsDifferentSequence() throws NotEnoughSamplesException,
+            InvalidSubsetSizeException {
+        final var selector1 = new FastRandomSubsetSelector(REPRODUCIBILITY_SAMPLES, SELECTOR_SEED);
+        final var selector2 = new FastRandomSubsetSelector(REPRODUCIBILITY_SAMPLES, OTHER_SELECTOR_SEED);
+
+        var different = false;
+        for (var i = 0; i < NUM_DRAWS; i++) {
+            if (!Arrays.equals(selector1.computeRandomSubsets(REPRODUCIBILITY_SUBSET_SIZE),
+                    selector2.computeRandomSubsets(REPRODUCIBILITY_SUBSET_SIZE))) {
+                different = true;
+            }
+        }
+
+        assertTrue(different);
     }
 
     /**

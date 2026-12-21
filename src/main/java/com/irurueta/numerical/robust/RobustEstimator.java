@@ -66,6 +66,12 @@ public abstract class RobustEstimator<T> {
     protected float progressDelta;
 
     /**
+     * Seed used to initialize the random sampling of subsets of samples.
+     * A null value means that sampling is not seeded and is not reproducible.
+     */
+    protected Long seed;
+
+    /**
      * Constructor.
      */
     protected RobustEstimator() {
@@ -159,6 +165,30 @@ public abstract class RobustEstimator<T> {
             throw new IllegalArgumentException();
         }
         this.progressDelta = progressDelta;
+    }
+
+    /**
+     * Gets the seed used for random sampling of subsets of samples.
+     *
+     * @return seed, or null if sampling is not seeded.
+     */
+    public Long getSeed() {
+        return seed;
+    }
+
+    /**
+     * Sets the seed used for random sampling of subsets of samples.
+     * A non-null seed is applied again at the start of each estimation, so the same seed and the same
+     * data always give the same result. A null value restores unseeded, non-reproducible sampling.
+     *
+     * @param seed seed to be set, or null to disable seeding.
+     * @throws LockedException if this estimator is locked because an estimation is being computed.
+     */
+    public void setSeed(final Long seed) throws LockedException {
+        if (isLocked()) {
+            throw new LockedException();
+        }
+        this.seed = seed;
     }
 
     /**

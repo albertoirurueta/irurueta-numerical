@@ -40,6 +40,11 @@ import static org.mockito.Mockito.when;
 class RANSACRobustEstimatorTest {
 
     /**
+     * Seed given to the estimators under test.
+     */
+    private static final long ESTIMATOR_SEED = 4_321L;
+
+    /**
      * Seed of the random generators used by these tests, so that they are reproducible.
      */
     private static final long SEED = 1_083_032_412L;
@@ -492,6 +497,99 @@ class RANSACRobustEstimatorTest {
         }
 
         assertTrue(numValid > 0);
+    }
+
+    /**
+     * Checks that two estimators with the same seed return the same result.
+     */
+    @Test
+    void estimate_whenSameSeed_returnsSameResult()
+            throws LockedException, NotReadyException, RobustEstimatorException {
+        final var samples = createSamples(randomNumSamples(), PERCENTAGE_OUTLIER);
+
+        final var estimator1 = createSeededEstimator(samples);
+        final var estimator2 = createSeededEstimator(samples);
+
+        final var params1 = estimator1.estimate();
+        final var params2 = estimator2.estimate();
+
+        assertArrayEquals(params1, params2, 0.0);
+        assertSameInliersData(estimator1, estimator2);
+        assertEquals(estimator1.getNIters(), estimator2.getNIters());
+    }
+
+    /**
+     * Checks that a seeded estimator returns the same result when it is used twice.
+     */
+    @Test
+    void estimate_whenCalledTwiceWithSeed_returnsSameResult()
+            throws LockedException, NotReadyException, RobustEstimatorException {
+        final var samples = createSamples(randomNumSamples(), PERCENTAGE_OUTLIER);
+        final var estimator = createSeededEstimator(samples);
+
+        final var params1 = estimator.estimate();
+        final var inliers1 = estimator.getInliersData();
+        final var nIters1 = estimator.getNIters();
+        // the listener checks that progress never decreases, so a fresh one is used for the second run
+        estimator.setListener(createListener(samples, THRESHOLD));
+        final var params2 = estimator.estimate();
+
+        assertArrayEquals(params1, params2, 0.0);
+        assertEquals(inliers1.getInliers(), estimator.getInliersData().getInliers());
+        assertArrayEquals(inliers1.getResiduals(), estimator.getInliersData().getResiduals(), 0.0);
+        assertEquals(nIters1, estimator.getNIters());
+    }
+
+    /**
+     * Checks that clearing the seed discards the seeded subset selector, so sampling is unseeded again.
+     */
+    @Test
+    void estimate_whenSeedClearedAfterSeededRun_usesNewSubsetSelector()
+            throws LockedException, NotReadyException, RobustEstimatorException {
+        final var samples = createSamples(randomNumSamples(), PERCENTAGE_OUTLIER);
+        final var estimator = createSeededEstimator(samples);
+        estimator.estimate();
+        final var seededSelector = estimator.getSubsetSelector();
+        estimator.setListener(createListener(samples, THRESHOLD));
+        estimator.setSeed(null);
+
+        estimator.estimate();
+        final var unseededSelector = estimator.getSubsetSelector();
+        estimator.setListener(createListener(samples, THRESHOLD));
+        estimator.estimate();
+
+        assertNotSame(seededSelector, unseededSelector);
+        assertSame(unseededSelector, estimator.getSubsetSelector());
+    }
+
+    /**
+     * Creates an estimator with a seed that keeps inliers and residuals.
+     *
+     * @param samples synthetic samples used by the listener.
+     * @return seeded estimator.
+     * @throws LockedException if the estimator is locked.
+     */
+    private static RANSACRobustEstimator<double[]> createSeededEstimator(final Samples samples)
+            throws LockedException {
+        final var estimator = new RANSACRobustEstimator<double[]>(createListener(samples, THRESHOLD));
+        estimator.setComputeAndKeepInliersEnabled(true);
+        estimator.setComputeAndKeepResidualsEnabled(true);
+        estimator.setSeed(ESTIMATOR_SEED);
+        return estimator;
+    }
+
+    /**
+     * Asserts that two estimators have equal inliers data.
+     *
+     * @param estimator1 first estimator.
+     * @param estimator2 second estimator.
+     */
+    private static void assertSameInliersData(final RANSACRobustEstimator<double[]> estimator1,
+            final RANSACRobustEstimator<double[]> estimator2) {
+        final var inliers1 = estimator1.getInliersData();
+        final var inliers2 = estimator2.getInliersData();
+        assertEquals(inliers1.getInliers(), inliers2.getInliers());
+        assertArrayEquals(inliers1.getResiduals(), inliers2.getResiduals(), 0.0);
     }
 
     /**

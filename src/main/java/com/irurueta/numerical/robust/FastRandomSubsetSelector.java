@@ -17,6 +17,7 @@ package com.irurueta.numerical.robust;
 
 import com.irurueta.statistics.UniformRandomizer;
 import java.util.HashSet;
+import java.util.Random;
 import java.util.Set;
 
 /**
@@ -28,8 +29,10 @@ public class FastRandomSubsetSelector extends SubsetSelector {
 
     /**
      * Constant defining whether randomizer needs to be initialized with system
-     * timer. By disabling this option it is ensured that the same result is
-     * obtained on each execution.
+     * timer. When disabled, the randomizer relies on a default-seeded
+     * {@link java.util.Random}, which is seeded by the JVM, so results are
+     * <b>not</b> reproducible. Use {@link #FastRandomSubsetSelector(int, long)}
+     * when reproducible results are needed.
      */
     public static final boolean DEFAULT_SEED_RANDOMIZER_WITH_TIME = false;
 
@@ -65,13 +68,31 @@ public class FastRandomSubsetSelector extends SubsetSelector {
      *
      * @param numSamples             number of samples to select subsets from.
      * @param seedRandomizerWithTime true if randomizer seed must be initialized
-     *                               to system timer to obtain more random results.
+     *                               to system timer. If false, a default-seeded
+     *                               random generator is used, so results are not
+     *                               reproducible (use the seeded constructor instead).
      * @throws IllegalArgumentException if provided number of samples is zero
      *                                  or negative.
      */
     public FastRandomSubsetSelector(final int numSamples, final boolean seedRandomizerWithTime) {
         super(numSamples);
         createRandomizer(seedRandomizerWithTime);
+        selectedIndices = new HashSet<>();
+    }
+
+    /**
+     * Constructor with a fixed seed.
+     * Two selectors built with the same seed and number of samples produce the
+     * same sequence of subsets.
+     *
+     * @param numSamples number of samples to select subsets from.
+     * @param seed       seed used to initialize the random generator.
+     * @throws IllegalArgumentException if provided number of samples is zero
+     *                                  or negative.
+     */
+    public FastRandomSubsetSelector(final int numSamples, final long seed) {
+        super(numSamples);
+        randomizer = new UniformRandomizer(new Random(seed));
         selectedIndices = new HashSet<>();
     }
 
@@ -234,8 +255,8 @@ public class FastRandomSubsetSelector extends SubsetSelector {
      * Initializes randomizer for an instance of this class.
      *
      * @param seedWithTime if true randomizer will be initialized using current
-     *                     time as seed. If false, randomizer will always generate the same
-     *                     pseudo-random sequence on each JVM execution.
+     *                     time as seed. If false, randomizer relies on a default-seeded
+     *                     random generator, so the generated sequence is not reproducible.
      */
     private void createRandomizer(final boolean seedWithTime) {
         randomizer = new UniformRandomizer();

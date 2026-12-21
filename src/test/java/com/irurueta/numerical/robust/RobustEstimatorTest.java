@@ -50,6 +50,11 @@ class RobustEstimatorTest {
     private static final float ABOVE_MAX_PROGRESS_DELTA = 1.1f;
 
     /**
+     * Seed used in tests.
+     */
+    private static final Long TEST_SEED = 1234L;
+
+    /**
      * Checks that the default constructor sets default values.
      */
     @Test
@@ -156,6 +161,57 @@ class RobustEstimatorTest {
 
         assertThrows(LockedException.class, () -> estimator.setProgressDelta(PROGRESS_DELTA));
         assertEquals(RobustEstimator.DEFAULT_PROGRESS_DELTA, estimator.getProgressDelta(), 0.0f);
+    }
+
+    /**
+     * Checks that the seed is null by default.
+     */
+    @Test
+    void getSeed_whenDefault_returnsNull() {
+        final var estimator = createEstimator();
+
+        assertNull(estimator.getSeed());
+    }
+
+    /**
+     * Checks that the seed is stored.
+     *
+     * @throws LockedException if the estimator is locked.
+     */
+    @Test
+    void setSeed_whenNotLocked_storesSeed() throws LockedException {
+        final var estimator = createEstimator();
+
+        estimator.setSeed(TEST_SEED);
+
+        assertEquals(TEST_SEED, estimator.getSeed());
+    }
+
+    /**
+     * Checks that a null seed clears the seed.
+     *
+     * @throws LockedException if the estimator is locked.
+     */
+    @Test
+    void setSeed_whenNull_clearsSeed() throws LockedException {
+        final var estimator = createEstimator();
+        estimator.setSeed(TEST_SEED);
+
+        estimator.setSeed(null);
+
+        assertNull(estimator.getSeed());
+    }
+
+    /**
+     * Checks that the seed cannot be replaced when the estimator is locked.
+     */
+    @Test
+    void setSeed_whenLocked_throwsLockedException() {
+        final var estimator = createEstimator();
+        estimator.locked = true;
+
+        assertThrows(LockedException.class, () -> estimator.setSeed(TEST_SEED));
+        assertNull(estimator.getSeed());
     }
 
     /**
