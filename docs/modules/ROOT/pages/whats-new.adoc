@@ -5,7 +5,7 @@ behavior changes for each version.
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
-== 1.8.0 (unreleased)
+== 1.9.0 (unreleased)
 
 * ✨ Added optional seeding to robust estimators (RANSAC, LMedS, MSAC, PROSAC, PROMedS) and their polynomial
   counterparts through `setSeed(Long)`, so estimations are reproducible. Also added `SubsetSelector.create(int, long)`

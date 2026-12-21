@@ -541,6 +541,28 @@ class RANSACRobustEstimatorTest {
     }
 
     /**
+     * Checks that clearing the seed discards the seeded subset selector, so sampling is unseeded again.
+     */
+    @Test
+    void estimate_whenSeedClearedAfterSeededRun_usesNewSubsetSelector()
+            throws LockedException, NotReadyException, RobustEstimatorException {
+        final var samples = createSamples(randomNumSamples(), PERCENTAGE_OUTLIER);
+        final var estimator = createSeededEstimator(samples);
+        estimator.estimate();
+        final var seededSelector = estimator.getSubsetSelector();
+        estimator.setListener(createListener(samples, THRESHOLD));
+        estimator.setSeed(null);
+
+        estimator.estimate();
+        final var unseededSelector = estimator.getSubsetSelector();
+        estimator.setListener(createListener(samples, THRESHOLD));
+        estimator.estimate();
+
+        assertNotSame(seededSelector, unseededSelector);
+        assertSame(unseededSelector, estimator.getSubsetSelector());
+    }
+
+    /**
      * Creates an estimator with a seed that keeps inliers and residuals.
      *
      * @param samples synthetic samples used by the listener.
