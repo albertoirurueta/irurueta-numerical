@@ -21,7 +21,6 @@ import com.irurueta.algebra.Matrix;
 import com.irurueta.numerical.EvaluationException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -40,7 +39,8 @@ import java.util.List;
  * factorised. No matrix of the size of all parameters is ever allocated.
  * <p>
  * Held parameters are kept in place as zero rows and columns with a unit diagonal and a zero right-hand side.
- * The iteration loop is inherited from {@link BaseLevenbergMarquardtSolver}.
+ * The iteration loop is inherited from {@link BaseLevenbergMarquardtSolver}, and the data and the function being fitted
+ * are accessed through a {@link Model}, so that the solver does not depend on their types.
  */
 final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
 
@@ -53,19 +53,9 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
     private static final double PIVOT_TOLERANCE = 1e-13;
 
     /**
-     * Evaluator of the function being fitted.
+     * Data dependent part of the problem being fitted.
      */
-    private BlockLevenbergMarquardtMultiVariateFunctionEvaluator evaluator;
-
-    /**
-     * Input points, one per row.
-     */
-    private Matrix x;
-
-    /**
-     * Measured values, one sample per row.
-     */
-    private Matrix y;
+    private Model model;
 
     /**
      * Standard deviations of each sample.
@@ -86,36 +76,6 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
      * Trial normal equations.
      */
     private NormalEquations trial;
-
-    /**
-     * Point of the sample being evaluated.
-     */
-    private double[] point;
-
-    /**
-     * Function evaluation of the sample being evaluated.
-     */
-    private double[] result;
-
-    /**
-     * Common parameters provided to the evaluator.
-     */
-    private double[] commonParams;
-
-    /**
-     * Jacobian respect to the common parameters.
-     */
-    private Matrix commonJacobian;
-
-    /**
-     * Block parameters provided to the evaluator, for each block. Blocks of equal size share the same array.
-     */
-    private double[][] blockParams;
-
-    /**
-     * Jacobian respect to the block parameters, for each block. Blocks of equal size share the same matrix.
-     */
-    private Matrix[] blockJacobians;
 
     /**
      * Damped system of each block, along with its factorisation and solution.
@@ -150,22 +110,17 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
     /**
      * Fits the function to the data.
      *
-     * @param newEvaluator evaluator of the function.
-     * @param newX         input points, one per row.
-     * @param newY         measured values, one sample per row.
+     * @param newModel     data and function being fitted.
      * @param newSig       standard deviations of each sample.
      * @param newStructure block structure, matching the number of samples and parameters.
      * @param a            initial parameters. On success they contain the estimated parameters.
      * @return covariance blocks of the estimated parameters.
      * @throws FittingException if fitting fails or function evaluation fails.
      */
-    Covariance fit(final BlockLevenbergMarquardtMultiVariateFunctionEvaluator newEvaluator, final Matrix newX,
-                   final Matrix newY, final double[] newSig, final BlockStructure newStructure, final double[] a)
+    Covariance fit(final Model newModel, final double[] newSig, final BlockStructure newStructure, final double[] a)
             throws FittingException {
         try {
-            evaluator = newEvaluator;
-            x = newX;
-            y = newY;
+            model = newModel;
             sig = newSig;
             structure = newStructure;
             prepare();
@@ -193,20 +148,14 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
         resetStatistics();
 
         final var degreesOfFreedom = sig.length - getMa();
+        final var numOutputs = model.getNumberOfOutputs();
         for (var i = 0; i < sig.length; i++) {
             final var block = structure.sampleBlocks[i];
-            final var currentBlockParams = blockParams[block];
-            final var blockJacobian = blockJacobians[block];
-
-            x.getSubmatrixAsArray(i, 0, i, x.getColumns() - 1, point);
-            System.arraycopy(params, 0, commonParams, 0, commonParams.length);
-            System.arraycopy(params, structure.offsets[block], currentBlockParams, 0, currentBlockParams.length);
-            evaluator.evaluate(i, block, point, result, commonParams, currentBlockParams, commonJacobian,
-                    blockJacobian);
+            model.evaluate(i, block, params);
 
             final var sig2i = 1.0 / (sig[i] * sig[i]);
-            for (var n = 0; n < result.length; n++) {
-                final var dy = y.getElementAt(i, n) - result[n];
+            for (var n = 0; n < numOutputs; n++) {
+                final var dy = model.getResidual(i, n);
                 accumulateCommon(n, dy, sig2i);
                 accumulateBlock(block, n, dy, sig2i);
                 addResidual(dy, sig2i, degreesOfFreedom);
@@ -274,31 +223,14 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
     private void prepare() throws AlgebraException {
         final var numCommon = structure.numCommon;
         final var numBlocks = structure.sizes.length;
-        final var numVariables = evaluator.getNumberOfVariables();
 
         current = new NormalEquations(numCommon, structure.sizes);
         trial = new NormalEquations(numCommon, structure.sizes);
+        model.initialize(structure);
 
-        point = new double[x.getColumns()];
-        result = new double[numVariables];
-        commonParams = new double[numCommon];
-        commonJacobian = new Matrix(numVariables, numCommon);
-
-        blockParams = new double[numBlocks][];
-        blockJacobians = new Matrix[numBlocks];
         blockSystems = new BlockSystem[numBlocks];
-        final var firstBlockOfSize = new HashMap<Integer, Integer>();
         for (var b = 0; b < numBlocks; b++) {
-            final var size = structure.sizes[b];
-            final var first = firstBlockOfSize.putIfAbsent(size, b);
-            if (first == null) {
-                blockParams[b] = new double[size];
-                blockJacobians[b] = new Matrix(numVariables, size);
-            } else {
-                blockParams[b] = blockParams[first];
-                blockJacobians[b] = blockJacobians[first];
-            }
-            blockSystems[b] = new BlockSystem(size, numCommon);
+            blockSystems[b] = new BlockSystem(structure.sizes[b], numCommon);
         }
 
         reduced = new Matrix(numCommon, numCommon);
@@ -312,19 +244,11 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
      * Releases the data and buffers of the last fit.
      */
     private void release() {
-        evaluator = null;
-        x = null;
-        y = null;
+        model = null;
         sig = null;
         structure = null;
         current = null;
         trial = null;
-        point = null;
-        result = null;
-        commonParams = null;
-        commonJacobian = null;
-        blockParams = null;
-        blockJacobians = null;
         blockSystems = null;
         reduced = null;
         reducedDecomposer = null;
@@ -344,10 +268,10 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
         final var numCommon = structure.numCommon;
         for (var j = 0; j < numCommon; j++) {
             if (isFree(j)) {
-                final var wt = commonJacobian.getElementAt(n, j) * sig2i;
+                final var wt = model.getCommonDerivative(n, j) * sig2i;
                 for (var k = 0; k <= j; k++) {
                     if (isFree(k)) {
-                        trial.u[j * numCommon + k] += wt * commonJacobian.getElementAt(n, k);
+                        trial.u[j * numCommon + k] += wt * model.getCommonDerivative(n, k);
                     }
                 }
                 trial.bc[j] += dy * wt;
@@ -367,20 +291,19 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
         final var numCommon = structure.numCommon;
         final var size = structure.sizes[block];
         final var offset = structure.offsets[block];
-        final var jacobian = blockJacobians[block];
         final var v = trial.v[block];
         final var w = trial.w[block];
         for (var j = 0; j < size; j++) {
             if (isFree(offset + j)) {
-                final var wt = jacobian.getElementAt(n, j) * sig2i;
+                final var wt = model.getBlockDerivative(n, j) * sig2i;
                 for (var k = 0; k <= j; k++) {
                     if (isFree(offset + k)) {
-                        v[j * size + k] += wt * jacobian.getElementAt(n, k);
+                        v[j * size + k] += wt * model.getBlockDerivative(n, k);
                     }
                 }
                 for (var k = 0; k < numCommon; k++) {
                     if (isFree(k)) {
-                        w[k * size + j] += wt * commonJacobian.getElementAt(n, k);
+                        w[k * size + j] += wt * model.getCommonDerivative(n, k);
                     }
                 }
                 trial.bb[block][j] += dy * wt;
@@ -573,6 +496,67 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
             }
         }
         return false;
+    }
+
+    /**
+     * Data dependent part of a block problem: it evaluates the function at each sample and provides its residuals and
+     * derivatives. Implementations keep the buffers where the last evaluated sample is stored, so that they can only be
+     * used by one fit at a time.
+     */
+    interface Model {
+
+        /**
+         * Allocates the buffers for a block structure. Called once at the start of each fit.
+         *
+         * @param structure block structure of the problem.
+         * @throws AlgebraException if matrices cannot be created.
+         */
+        void initialize(BlockStructure structure) throws AlgebraException;
+
+        /**
+         * Gets number of output values of the function.
+         *
+         * @return number of outputs.
+         */
+        int getNumberOfOutputs();
+
+        /**
+         * Evaluates sample i, taking its common and block parameters from the array of all parameters.
+         *
+         * @param i      sample position.
+         * @param block  position of the block of the sample.
+         * @param params all parameters of the function. Implementations must not keep a reference to this array.
+         * @throws AlgebraException    if there are numerical instabilities.
+         * @throws EvaluationException if function evaluation fails.
+         */
+        void evaluate(int i, int block, double[] params) throws AlgebraException, EvaluationException;
+
+        /**
+         * Gets residual (measured value minus modelled value) of the last evaluated sample.
+         *
+         * @param i      sample position.
+         * @param output output position.
+         * @return residual.
+         */
+        double getResidual(int i, int output);
+
+        /**
+         * Gets derivative of the last evaluated sample respect to a common parameter.
+         *
+         * @param output    output position.
+         * @param parameter position of the parameter among the common ones.
+         * @return derivative.
+         */
+        double getCommonDerivative(int output, int parameter);
+
+        /**
+         * Gets derivative respect to a parameter of the block of the last evaluated sample.
+         *
+         * @param output    output position.
+         * @param parameter position of the parameter within its block.
+         * @return derivative.
+         */
+        double getBlockDerivative(int output, int parameter);
     }
 
     /**

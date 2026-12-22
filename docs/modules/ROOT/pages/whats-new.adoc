@@ -12,6 +12,9 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
   independent blocks (camera calibration, bundle adjustment). It eliminates the blocks with the Schur complement, so
   time per iteration and memory grow linearly with the number of blocks. See
   xref:algorithms/block-levenberg-marquardt.adoc[].
+* ✨ Added `BlockLevenbergMarquardtSingleDimensionFitter` and `BlockLevenbergMarquardtMultiDimensionFitter`, with their
+  evaluators, for the same kind of problems with one measured value per sample, such as several curves sharing a
+  parameter. See xref:algorithms/block-levenberg-marquardt.adoc[].
 * ✨ Added optional seeding to robust estimators (RANSAC, LMedS, MSAC, PROSAC, PROMedS) and their polynomial
   counterparts through `setSeed(Long)`, so estimations are reproducible. Also added `SubsetSelector.create(int, long)`
   and `FastRandomSubsetSelector(int, long)`.

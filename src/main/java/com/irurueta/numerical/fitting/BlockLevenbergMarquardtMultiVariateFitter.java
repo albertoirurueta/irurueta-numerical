@@ -61,24 +61,19 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
     public static final boolean DEFAULT_ADJUST_COVARIANCE = BaseLevenbergMarquardtSolver.DEFAULT_ADJUST_COVARIANCE;
 
     /**
+     * State and operations shared with the other block fitters.
+     */
+    private final BlockLevenbergMarquardtSupport support = new BlockLevenbergMarquardtSupport();
+
+    /**
      * Levenberg-Marquardt iteration exploiting the block structure.
      */
-    private final BlockLevenbergMarquardtSolver solver = new BlockLevenbergMarquardtSolver();
+    private final BlockLevenbergMarquardtSolver solver = support.getSolver();
 
     /**
      * Evaluator of functions.
      */
     private BlockLevenbergMarquardtMultiVariateFunctionEvaluator evaluator;
-
-    /**
-     * Block structure of the parameters and samples.
-     */
-    private BlockLevenbergMarquardtSolver.BlockStructure structure;
-
-    /**
-     * Covariance blocks of the last successful fit.
-     */
-    private BlockLevenbergMarquardtSolver.Covariance covariance;
 
     /**
      * Constructor.
@@ -149,7 +144,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      */
     public final void setFunctionEvaluator(final BlockLevenbergMarquardtMultiVariateFunctionEvaluator newEvaluator) {
         evaluator = newEvaluator;
-        covariance = null;
+        support.discardCovariance();
         resultAvailable = false;
 
         if (newEvaluator != null) {
@@ -169,8 +164,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      *                                  size is less than 1, a sample block is out of range or an array is null.
      */
     public final void setBlocks(final int numCommon, final int[] blockSizes, final int[] sampleBlocks) {
-        structure = new BlockLevenbergMarquardtSolver.BlockStructure(numCommon, blockSizes, sampleBlocks);
-        covariance = null;
+        support.setBlocks(numCommon, blockSizes, sampleBlocks);
         resultAvailable = false;
     }
 
@@ -180,7 +174,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * @return number of common parameters, or zero if the block structure has not been set.
      */
     public int getNumberOfCommonParameters() {
-        return structure != null ? structure.getNumberOfCommonParameters() : 0;
+        return support.getNumberOfCommonParameters();
     }
 
     /**
@@ -189,7 +183,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * @return number of blocks, or zero if the block structure has not been set.
      */
     public int getNumberOfBlocks() {
-        return structure != null ? structure.getNumberOfBlocks() : 0;
+        return support.getNumberOfBlocks();
     }
 
     /**
@@ -200,7 +194,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * @throws IllegalArgumentException if the block is out of range.
      */
     public int getBlockSize(final int block) {
-        return requireStructure(block).getBlockSize(block);
+        return support.getBlockSize(block);
     }
 
     /**
@@ -211,7 +205,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * @throws IllegalArgumentException if the block is out of range.
      */
     public int getBlockOffset(final int block) {
-        return requireStructure(block).getBlockOffset(block);
+        return support.getBlockOffset(block);
     }
 
     /**
@@ -220,7 +214,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * @return covariance of the common parameters, or null if no result is available.
      */
     public Matrix getCommonCovar() {
-        return covariance != null ? covariance.common() : null;
+        return support.getCommonCovar();
     }
 
     /**
@@ -231,8 +225,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * @throws IllegalArgumentException if the block is out of range.
      */
     public Matrix getBlockCovar(final int block) {
-        requireStructure(block).checkBlock(block);
-        return covariance != null ? covariance.blocks().get(block) : null;
+        return support.getBlockCovar(block);
     }
 
     /**
@@ -244,8 +237,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * @throws IllegalArgumentException if the block is out of range.
      */
     public Matrix getBlockCommonCovar(final int block) {
-        requireStructure(block).checkBlock(block);
-        return covariance != null ? covariance.blockCommons().get(block) : null;
+        return support.getBlockCommonCovar(block);
     }
 
     /**
@@ -389,7 +381,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      */
     @Override
     public boolean isReady() {
-        return evaluator != null && structure != null
+        return evaluator != null && support.hasStructure()
                 && hasInputData(evaluator.getNumberOfDimensions(), evaluator.getNumberOfVariables());
     }
 
@@ -408,21 +400,11 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
     @Override
     public void fit() throws FittingException, NotReadyException {
         prepareFit();
-        covariance = null;
+        final var model = new BlockLevenbergMarquardtMultiVariateModel(evaluator, x, y);
 
-        if (structure.getNumberOfSamples() != ndat) {
-            throw new IllegalArgumentException("a block is required for each sample");
-        }
-        if (structure.getNumberOfParameters() != a.length) {
-            throw new IllegalArgumentException("number of parameters does not match the block structure");
-        }
-        if (ndat <= a.length) {
-            throw new FittingException("too few samples: " + ndat + " samples for " + a.length
-                    + " parameters leave no degrees of freedom");
-        }
-
+        // the statistics of the solver only change when it runs, so they are also valid if the checks fail
         try {
-            covariance = solver.fit(evaluator, x, y, sig, structure, a);
+            support.fit(model, sig, a);
             resultAvailable = true;
         } finally {
             chisq = solver.getChisq();
@@ -469,19 +451,5 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      */
     public void free(final int i) {
         solver.free(i);
-    }
-
-    /**
-     * Gets the block structure, which must contain the requested block.
-     *
-     * @param block position of the block.
-     * @return block structure.
-     * @throws IllegalArgumentException if the block structure has not been set, so that any block is out of range.
-     */
-    private BlockLevenbergMarquardtSolver.BlockStructure requireStructure(final int block) {
-        if (structure == null) {
-            throw new IllegalArgumentException("block out of range: " + block);
-        }
-        return structure;
     }
 }

@@ -1,19 +1,59 @@
 = Block-Sparse Levenberg-Marquardt Fitting Algorithm
 :description: Block-sparse Levenberg-Marquardt fitting with the Schur complement, for problems having common \
-parameters and independent parameter blocks, implemented as BlockLevenbergMarquardtMultiVariateFitter.
+parameters and independent parameter blocks, with scalar or vector inputs and outputs.
 :keywords: Levenberg-Marquardt, Schur complement, block-sparse, arrow matrix, bundle adjustment, camera calibration, \
-nonlinear least squares, BlockLevenbergMarquardtMultiVariateFitter
+nonlinear least squares, curve fitting, shared parameter, BlockLevenbergMarquardtSingleDimensionFitter, \
+BlockLevenbergMarquardtMultiDimensionFitter, BlockLevenbergMarquardtMultiVariateFitter
 :stem: latexmath
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
-`BlockLevenbergMarquardtMultiVariateFitter`, in the `com.irurueta.numerical.fitting` package, fits a model whose
-parameters split into a set of _common_ parameters, shared by all samples, and a number of independent _blocks_,
-where each sample depends on the common parameters and on the parameters of a single block. It runs the same
-iteration as xref:algorithms/levenberg-marquardt.adoc[`LevenbergMarquardtMultiVariateFitter`] (damping, acceptance
-and convergence), but eliminates the blocks with the _Schur complement_, the standard technique of bundle adjustment
+Three fitters of the `com.irurueta.numerical.fitting` package fit a model whose parameters split into a set of
+_common_ parameters, shared by all samples, and a number of independent _blocks_, where each sample depends on the
+common parameters and on the parameters of a single block. They run the same iteration as the dense
+xref:algorithms/levenberg-marquardt.adoc[Levenberg-Marquardt fitters] (damping, acceptance and convergence), but
+eliminate the blocks with the _Schur complement_, the standard technique of bundle adjustment
 (xref:reference.adoc#triggs2000[Triggs et al., 2000]; xref:reference.adoc#hartley2004[Hartley and Zisserman, 2004],
 Appendix 6).
+
+== Which fitter to use
+
+All three solve the problem in the same way. They differ in the types of the data, and each one is the counterpart of
+a dense fitter:
+
+[cols="3,2,3,3", options="header"]
+|===
+|Block fitter
+|Data types
+|Evaluator
+|Dense counterpart
+
+|`BlockLevenbergMarquardtSingleDimensionFitter`
+|`x`: `double[]`, `y`: `double[]`
+|`BlockLevenbergMarquardtSingleDimensionFunctionEvaluator`
+|`LevenbergMarquardtSingleDimensionFitter`
+
+|`BlockLevenbergMarquardtMultiDimensionFitter`
+|`x`: `Matrix`, `y`: `double[]`
+|`BlockLevenbergMarquardtMultiDimensionFunctionEvaluator`
+|`LevenbergMarquardtMultiDimensionFitter`
+
+|`BlockLevenbergMarquardtMultiVariateFitter`
+|`x`: `Matrix`, `y`: `Matrix`
+|`BlockLevenbergMarquardtMultiVariateFunctionEvaluator`
+|`LevenbergMarquardtMultiVariateFitter`
+|===
+
+* Use the *single dimension* fitter when each sample is one input value and one measured value, such as a set of
+  curves over time.
+* Use the *multi dimension* fitter when the input of a sample has several values and the measured value is a single
+  one, such as a set of surfaces. `x` has one row per sample, and as many columns as `getNumberOfDimensions()` of the
+  evaluator.
+* Use the *multi-variate* fitter when a sample has several measured values, such as the two coordinates of a projected
+  point.
+
+The single and multi dimension fitters work with plain arrays of derivatives, so scalar data needs no one-column
+matrices and one-row Jacobians.
 
 == When to use it
 
@@ -23,7 +63,7 @@ Use it when the problem has this structure and more than a few blocks, for insta
 * *Bundle adjustment*: camera parameters are common, and each 3D point is a block.
 * *Repeated experiments*: a physical constant is common, and the nuisance parameters of each experiment are a block.
 
-Use xref:algorithms/levenberg-marquardt.adoc[`LevenbergMarquardtMultiVariateFitter`] instead when samples depend on
+Use the dense xref:algorithms/levenberg-marquardt.adoc[Levenberg-Marquardt fitter] instead when samples depend on
 parameters of several blocks at once, when the covariance between different blocks is needed, or when the problem is
 so small that the structure makes no practical difference.
 
@@ -38,7 +78,7 @@ followed by the parameters of each block stem:[\mathbf{p}_b] in order:
 ++++
 
 The structure is described by the number of common parameters, the size of each block (blocks can have different
-sizes) and the block of each sample, one element per row of stem:[x] and stem:[y]. `getBlockOffset(b)` returns the
+sizes) and the block of each sample, one element per sample. `getBlockOffset(b)` returns the
 position of the first parameter of block stem:[b] in `getA()`.
 
 Because a sample of block stem:[b] has zero derivatives with respect to the parameters of every other block, the
@@ -137,37 +177,37 @@ C_{cc} = S^{-1}, \qquad C_{bc} = -Y_b\,C_{cc}, \qquad C_{bb} = V_b^{-1} + Y_b\,C
 They return `null` until a fit succeeds. With covariance adjustment enabled, which is the default, every block is
 scaled by the degrees of freedom plus one, as the dense fitter does when no parameter is held.
 
-== Using the fitter
+== Using the fitters
 
-The model is provided through a `BlockLevenbergMarquardtMultiVariateFunctionEvaluator`, whose `evaluate(...)` method
-receives the common parameters and the parameters of the block of the sample, and writes two small Jacobians:
-`commonJacobian` (variables x common) and `blockJacobian` (variables x size of the block). The arrays and matrices are
-reused between calls, so every element must be written on each call (including zeros), and no reference must be kept.
+The model is provided through the evaluator of the fitter. Its `evaluate(...)` method receives the sample number, the
+block of the sample, the input point, the common parameters and the parameters of that block.
 
-The rest of the configuration is the same as the one of the dense fitter: `setNdone(int)`, `setItmax(int)`,
+In the single and multi dimension fitters, `evaluate(...)` returns the value of the function and writes the
+derivatives in two arrays: `commonDerivatives` (one element per common parameter) and `blockDerivatives` (one element
+per parameter of the block). The point is a `double` in the single dimension evaluator and a `double[]` in the multi
+dimension one.
+
+In the multi-variate evaluator, `evaluate(...)` writes the values in `result` and two small Jacobians:
+`commonJacobian` (variables x common) and `blockJacobian` (variables x size of the block).
+
+The arrays and matrices are reused between calls, so every element of the derivatives and Jacobians must be written on
+each call (including zeros), and no reference must be kept.
+
+The rest of the configuration is the same as the one of the dense fitters: `setNdone(int)`, `setItmax(int)`,
 `setTol(double)`, `setCovarianceAdjusted(boolean)`, and `hold(i, val)` / `free(i)`, where `i` is a position in
 `getA()`. `getChisq()`, `getReducedChisq()`, `getMse()`, `getP()` and `getQ()` give the same values as in the dense
-fitter; in both of them `getChisq()` is already divided by the degrees of freedom. There is no `getAlpha()`.
+counterpart; in both of them `getChisq()` is already divided by the degrees of freedom. There is no `getAlpha()`.
 
 == Example
 
 Several decay curves stem:[y = A_b\,e^{-k t} + O_b] share their rate stem:[k], which is the only common parameter,
-while the amplitude stem:[A_b] and offset stem:[O_b] of each curve are a block of two parameters. `x` holds the time
-of each sample (one column), `y` the measured value (one column), and `sampleBlocks` the curve each sample belongs to:
+while the amplitude stem:[A_b] and offset stem:[O_b] of each curve are a block of two parameters. Each sample has one
+input and one measured value, so the single dimension fitter is used. `time` holds the time of each sample, `values`
+the measured values, and `sampleBlocks` the curve each sample belongs to:
 
 [source,java]
 ----
-final var evaluator = new BlockLevenbergMarquardtMultiVariateFunctionEvaluator() {
-    @Override
-    public int getNumberOfDimensions() {
-        return 1;
-    }
-
-    @Override
-    public int getNumberOfVariables() {
-        return 1;
-    }
-
+final var evaluator = new BlockLevenbergMarquardtSingleDimensionFunctionEvaluator() {
     @Override
     public double[] createInitialParametersArray() {
         // initial guess: rate first, then amplitude and offset of each curve
@@ -180,17 +220,16 @@ final var evaluator = new BlockLevenbergMarquardtMultiVariateFunctionEvaluator()
     }
 
     @Override
-    public void evaluate(final int i, final int block, final double[] point, final double[] result,
-                         final double[] commonParams, final double[] blockParams,
-                         final Matrix commonJacobian, final Matrix blockJacobian) {
-        final var t = point[0];
+    public double evaluate(final int i, final int block, final double point, final double[] commonParams,
+                           final double[] blockParams, final double[] commonDerivatives,
+                           final double[] blockDerivatives) {
         final var amplitude = blockParams[0];
-        final var exponential = Math.exp(-commonParams[0] * t);
+        final var exponential = Math.exp(-commonParams[0] * point);
 
-        result[0] = amplitude * exponential + blockParams[1];
-        commonJacobian.setElementAt(0, 0, -t * amplitude * exponential);
-        blockJacobian.setElementAt(0, 0, exponential);
-        blockJacobian.setElementAt(0, 1, 1.0);
+        commonDerivatives[0] = -point * amplitude * exponential;
+        blockDerivatives[0] = exponential;
+        blockDerivatives[1] = 1.0;
+        return amplitude * exponential + blockParams[1];
     }
 };
 
@@ -198,8 +237,8 @@ final var blockSizes = new int[numBlocks];
 Arrays.fill(blockSizes, 2);
 
 // 0.01 is the standard deviation of every sample, and 1 the number of common parameters
-final var fitter = new BlockLevenbergMarquardtMultiVariateFitter(evaluator, x, y, 0.01, 1, blockSizes,
-        sampleBlocks);
+final var fitter = new BlockLevenbergMarquardtSingleDimensionFitter(evaluator, time, values, 0.01, 1,
+        blockSizes, sampleBlocks);
 fitter.fit();
 
 final var params = fitter.getA();
@@ -211,10 +250,26 @@ final var firstCovariance = fitter.getBlockCovar(0);                 // 2 x 2
 final var firstRateCovariance = fitter.getBlockCommonCovar(0);       // 2 x 1
 ----
 
-.Classes used in this example
+.Block fitter classes
 [cols="2,1,1",options="header"]
 |===
 |Class |Javadoc |Source
+
+|`BlockLevenbergMarquardtSingleDimensionFunctionEvaluator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtSingleDimensionFunctionEvaluator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtSingleDimensionFunctionEvaluator.java[Source]
+
+|`BlockLevenbergMarquardtSingleDimensionFitter`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtSingleDimensionFitter.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtSingleDimensionFitter.java[Source]
+
+|`BlockLevenbergMarquardtMultiDimensionFunctionEvaluator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiDimensionFunctionEvaluator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiDimensionFunctionEvaluator.java[Source]
+
+|`BlockLevenbergMarquardtMultiDimensionFitter`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiDimensionFitter.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiDimensionFitter.java[Source]
 
 |`BlockLevenbergMarquardtMultiVariateFunctionEvaluator`
 |https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiVariateFunctionEvaluator.html[Javadoc]
@@ -225,10 +280,11 @@ final var firstRateCovariance = fitter.getBlockCommonCovar(0);       // 2 x 1
 |https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiVariateFitter.java[Source]
 |===
 
-== Cost compared with the dense fitter
+== Cost compared with the dense fitters
 
 With stem:[C] common parameters, stem:[B] blocks of stem:[P] parameters (stem:[M = C + BP] parameters in total) and
-stem:[R] output values (samples times variables):
+stem:[R] output values (samples times variables, which is the number of samples in the single and multi dimension
+fitters):
 
 [cols="1,2,2", options="header"]
 |===
@@ -253,7 +309,7 @@ So, for a fixed block size and number of samples per block, time and memory grow
 
 === Benchmark
 
-Median time per pass of `fit()` with 7 common parameters, blocks of 6 parameters and 44 samples per block, measured
+Median time per pass of `fit()` of `BlockLevenbergMarquardtMultiVariateFitter` with 7 common parameters, blocks of 6 parameters and 44 samples per block, measured
 on an Apple M5 (10 cores, 32 GB) with JDK 21.0.10 and the JaCoCo agent of the test build attached:
 
 [cols="1,1,1,1,1", options="header"]
@@ -277,11 +333,12 @@ mvn test -Dtest=BlockLevenbergMarquardtMultiVariateFitterBenchmarkTest -Diruruet
   large only when the common parameters are few compared with the block parameters.
 * *No covariance between two different blocks* is computed.
 * *Held parameters have zero covariance*, also with covariance adjustment enabled. This is the only case where the
-  covariances differ from the ones of the dense fitter: with held parameters and adjustment enabled, `LevenbergMarquardtMultiVariateFitter`
+  covariances differ from the ones of the dense fitters: with held parameters and adjustment enabled, the dense fitter
   inverts the curvature of all parameters and gives held ones a non-zero covariance.
-* *The degrees of freedom must be positive*. They are the number of samples (rows of stem:[x] and stem:[y]) minus the
+* *The degrees of freedom must be positive*. They are the number of samples (elements or rows of stem:[x]) minus the
   number of parameters, held ones included, and `fit()` throws a `FittingException` when they are zero or negative.
-  Note that a sample with several output values counts only once. When there are not enough samples, as in bundle
-  adjustment with few views per point, provide one row per output value instead: add a column to stem:[x] telling the
-  evaluator which output the row refers to, keep a single column in stem:[y], and repeat the block in `sampleBlocks`.
+  Note that in the multi-variate fitter a sample with several output values counts only once. When there are not enough samples, as in bundle
+  adjustment with few views per point, provide one sample per output value instead: add a column to stem:[x] telling the
+  evaluator which output the row refers to, keep a single column in stem:[y], and repeat the block in `sampleBlocks`. The
+  multi dimension fitter takes data in that form.
 * As any Levenberg-Marquardt fitter, it needs a plausible initial guess and finds a local minimum only.

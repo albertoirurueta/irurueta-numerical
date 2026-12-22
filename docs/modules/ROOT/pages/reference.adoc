@@ -64,7 +64,7 @@ xref:algorithms/levenberg-marquardt.adoc[]) that several estimators and fitters 
 [[triggs2000]]Triggs, B., McLauchlan, P.F., Hartley, R.I., and Fitzgibbon, A.W. (2000)::
 "https://doi.org/10.1007/3-540-44480-7_21[Bundle Adjustment — A Modern Synthesis]." In _Vision Algorithms: Theory
 and Practice_, Lecture Notes in Computer Science, 1883, 298–372. Berlin: Springer. Describes the sparse Schur
-complement solution used by `BlockLevenbergMarquardtMultiVariateFitter`, described in
+complement solution used by the block Levenberg-Marquardt fitters, described in
 xref:algorithms/block-levenberg-marquardt.adoc[].
 
 [[hartley2004]]Hartley, R., and Zisserman, A. (2004)::

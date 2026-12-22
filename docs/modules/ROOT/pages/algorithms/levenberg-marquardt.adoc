@@ -187,7 +187,8 @@ default 4), `setItmax(int)` (maximum iterations, default 5000), and `setTol(doub
 on stem:[\chi^2], default 1e-3).
 
 When the parameters split into common ones and independent blocks, each sample depending on a single block, the
-linear system of each pass is mostly zeros. `BlockLevenbergMarquardtMultiVariateFitter` exploits this structure, as
+linear system of each pass is mostly zeros. `BlockLevenbergMarquardtSingleDimensionFitter`,
+`BlockLevenbergMarquardtMultiDimensionFitter` and `BlockLevenbergMarquardtMultiVariateFitter` exploit this structure, as
 described in xref:algorithms/block-levenberg-marquardt.adoc[].
 
 TIP: By default (`setCovarianceAdjusted(true)`) the fitters additionally rescale the raw stem:[\boldsymbol{\alpha}^{-1}]

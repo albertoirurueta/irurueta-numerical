@@ -16,6 +16,8 @@
 package com.irurueta.numerical.fitting;
 
 import com.irurueta.numerical.NotReadyException;
+import com.irurueta.statistics.ChiSqDist;
+import com.irurueta.statistics.MaxIterationsExceededException;
 
 /**
  * Base class for function fitters used to estimate function parameters along
@@ -68,5 +70,21 @@ public abstract class Fitter {
             throw new NotReadyException();
         }
         resultAvailable = false;
+    }
+
+    /**
+     * Gets the probability of finding a smaller chi square value.
+     *
+     * @param chisqValue       chi square value.
+     * @param degreesOfFreedom degrees of freedom of the chi square value.
+     * @return probability as a value between 0.0 and 1.0. It is 1.0 if there are no degrees of freedom.
+     * @throws MaxIterationsExceededException if convergence of incomplete gamma function cannot be reached.
+     */
+    static double chisqProbability(final double chisqValue, final int degreesOfFreedom)
+            throws MaxIterationsExceededException {
+        if (degreesOfFreedom <= 0) {
+            return 1.0;
+        }
+        return ChiSqDist.cdf(chisqValue, degreesOfFreedom);
     }
 }
