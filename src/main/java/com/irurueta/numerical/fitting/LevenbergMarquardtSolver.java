@@ -20,63 +20,15 @@ import com.irurueta.algebra.GaussJordanElimination;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.Utils;
 import com.irurueta.numerical.EvaluationException;
-import java.util.Arrays;
 
 /**
- * Levenberg-Marquardt iteration shared by the Levenberg-Marquardt fitters of this package.
- * This class contains the dimension independent part of the algorithm (Gauss-Jordan solution of the linearized
- * system, covariance sorting, chi square, mean square error and covariance bookkeeping), whereas the evaluation
- * of the model function is provided by a {@link Model}.
+ * Dense Levenberg-Marquardt solver used by the Levenberg-Marquardt fitters of this package.
+ * This class contains the dense linear algebra of the algorithm (accumulation and Gauss-Jordan solution of the
+ * linearized system, covariance sorting and covariance adjustment), the iteration loop is inherited from
+ * {@link BaseLevenbergMarquardtSolver}, and the evaluation of the model function is provided by a {@link Model}.
  * This class is based on the implementation available at Numerical Recipes 3rd Ed, page 801.
  */
-final class LevenbergMarquardtSolver {
-
-    /**
-     * Default convergence parameter. Number of times that tolerance is assumed
-     * to be reached to consider that algorithm has finished iterating.
-     */
-    static final int DEFAULT_NDONE = 4;
-
-    /**
-     * Default maximum number of iterations.
-     */
-    static final int DEFAULT_ITMAX = 5000;
-
-    /**
-     * Default tolerance to reach convergence.
-     */
-    static final double DEFAULT_TOL = 1e-3;
-
-    /**
-     * Indicates whether covariance must be adjusted or not after fitting is finished.
-     */
-    static final boolean DEFAULT_ADJUST_COVARIANCE = true;
-
-    /**
-     * Convergence parameter.
-     */
-    private int ndone = DEFAULT_NDONE;
-
-    /**
-     * Maximum number of iterations.
-     */
-    private int itmax = DEFAULT_ITMAX;
-
-    /**
-     * Tolerance to reach convergence.
-     */
-    private double tol = DEFAULT_TOL;
-
-    /**
-     * Number of function parameters to be estimated.
-     */
-    private int ma;
-
-    /**
-     * Determines which parameters can be modified during estimation (if true)
-     * and which ones are locked (if false).
-     */
-    private boolean[] ia;
+final class LevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
 
     /**
      * Curvature matrix.
@@ -89,85 +41,54 @@ final class LevenbergMarquardtSolver {
     private int mfit;
 
     /**
-     * Mean square error.
+     * Model function being fitted.
      */
-    private double mse;
+    private Model fitModel;
 
     /**
-     * Chi square value.
+     * Standard deviations of each sample.
      */
-    private double chisq;
+    private double[] sampleSigmas;
 
     /**
-     * Indicates whether covariance must be adjusted or not after fitting finishes.
+     * Number of samples.
      */
-    private boolean adjustCovariance = DEFAULT_ADJUST_COVARIANCE;
+    private int sampleCount;
 
     /**
-     * Gets convergence parameter.
-     *
-     * @return convergence parameter.
+     * Covariance matrix provided to the fit, used as working buffer for the damped and trial equations.
      */
-    int getNdone() {
-        return ndone;
-    }
+    private Matrix workCovar;
 
     /**
-     * Sets convergence parameter.
-     *
-     * @param ndone convergence parameter.
-     * @throws IllegalArgumentException if provided value is less than 1.
+     * Damped matrix being inverted.
      */
-    void setNdone(final int ndone) {
-        if (ndone < 1) {
-            throw new IllegalArgumentException();
-        }
-        this.ndone = ndone;
-    }
+    private Matrix temp;
 
     /**
-     * Gets maximum number of iterations.
-     *
-     * @return maximum number of iterations.
+     * Damped right-hand side being solved.
      */
-    int getItmax() {
-        return itmax;
-    }
+    private Matrix oneda;
 
     /**
-     * Sets maximum number of iterations.
-     *
-     * @param itmax maximum number of iterations.
-     * @throws IllegalArgumentException if provided value is zero or negative.
+     * Right-hand side of the current equations.
      */
-    void setItmax(final int itmax) {
-        if (itmax <= 0) {
-            throw new IllegalArgumentException();
-        }
-        this.itmax = itmax;
-    }
+    private double[] beta;
 
     /**
-     * Gets tolerance to reach convergence.
-     *
-     * @return tolerance to reach convergence.
+     * Solution of the damped equations, also used as right-hand side of the trial equations.
      */
-    double getTol() {
-        return tol;
-    }
+    private double[] da;
 
     /**
-     * Sets tolerance to reach convergence.
-     *
-     * @param tol tolerance to reach convergence.
-     * @throws IllegalArgumentException if provided value is zero or negative.
+     * Matrix where the trial equations are accumulated.
      */
-    void setTol(final double tol) {
-        if (tol <= 0.0) {
-            throw new IllegalArgumentException();
-        }
-        this.tol = tol;
-    }
+    private Matrix trialAlpha;
+
+    /**
+     * Array where the right-hand side of the trial equations is accumulated.
+     */
+    private double[] trialBeta;
 
     /**
      * Gets curvature matrix.
@@ -179,51 +100,6 @@ final class LevenbergMarquardtSolver {
     }
 
     /**
-     * Gets number of function parameters to be estimated.
-     *
-     * @return number of function parameters.
-     */
-    int getMa() {
-        return ma;
-    }
-
-    /**
-     * Gets mean square error.
-     *
-     * @return mean square error.
-     */
-    double getMse() {
-        return mse;
-    }
-
-    /**
-     * Gets chi square value computed during last fit.
-     *
-     * @return chi square value.
-     */
-    double getChisq() {
-        return chisq;
-    }
-
-    /**
-     * Indicates whether covariance must be adjusted or not after fitting finishes.
-     *
-     * @return true if covariance must be adjusted, false otherwise.
-     */
-    boolean isCovarianceAdjusted() {
-        return adjustCovariance;
-    }
-
-    /**
-     * Specifies whether covariance must be adjusted or not after fitting finishes.
-     *
-     * @param newAdjustCovariance true if covariance must be adjusted, false otherwise.
-     */
-    void setCovarianceAdjusted(final boolean newAdjustCovariance) {
-        adjustCovariance = newAdjustCovariance;
-    }
-
-    /**
      * Prepares internal buffers for the provided number of parameters. All parameters are free.
      *
      * @param numParams number of parameters to be estimated.
@@ -232,45 +108,12 @@ final class LevenbergMarquardtSolver {
      */
     Matrix setNumberOfParameters(final int numParams) throws FittingException {
         try {
-            ma = numParams;
+            initializeParameters(numParams);
             alpha = new Matrix(numParams, numParams);
-            ia = new boolean[numParams];
-            Arrays.fill(ia, true);
             return new Matrix(numParams, numParams);
         } catch (final AlgebraException e) {
             throw new FittingException(e);
         }
-    }
-
-    /**
-     * Prevents parameter at position i to be modified during fitting.
-     *
-     * @param i position of parameter to be retained.
-     */
-    void hold(final int i) {
-        ia[i] = false;
-    }
-
-    /**
-     * Prevents parameter at position i to be modified during fitting and sets
-     * its value.
-     *
-     * @param i      position of parameter to be retained.
-     * @param params array of parameters where the value is set.
-     * @param val    value to be set for parameter at position i.
-     */
-    void hold(final int i, final double[] params, final double val) {
-        hold(i);
-        params[i] = val;
-    }
-
-    /**
-     * Releases parameter at position i, so it can be modified again if needed.
-     *
-     * @param i position of parameter to be released.
-     */
-    void free(final int i) {
-        ia[i] = true;
     }
 
     /**
@@ -288,128 +131,126 @@ final class LevenbergMarquardtSolver {
     Matrix fit(final Model model, final double[] a, final Matrix covar, final double[] sig, final int ndat)
             throws FittingException {
         try {
-            return iterate(model, a, covar, sig, ndat);
+            prepare(model, covar, sig, ndat);
+            iterate(a);
+
+            // converged. Clean up and return
+            covsrt(covar);
+            covsrt(alpha);
+
+            if (isCovarianceAdjusted()) {
+                return adjustCovariance(model, a, sig, ndat);
+            }
+            return covar;
         } catch (final AlgebraException | EvaluationException e) {
             throw new FittingException(e);
+        } finally {
+            fitModel = null;
+            sampleSigmas = null;
         }
     }
 
     /**
-     * Runs the Levenberg-Marquardt iterations.
+     * Accumulates the trial normal equations at provided parameters.
      *
-     * @param model model function evaluator.
-     * @param a     initial parameters. On success they contain the estimated parameters.
-     * @param covar covariance matrix (ma x ma) used as working buffer.
-     * @param sig   standard deviations of each sample.
-     * @param ndat  number of samples.
-     * @return covariance matrix of estimated parameters.
+     * @param params parameters of the model function.
      * @throws AlgebraException    if there are numerical instabilities.
      * @throws EvaluationException if function evaluation fails.
-     * @throws FittingException    if fitting fails.
      */
-    private Matrix iterate(
-            final Model model, final double[] a, final Matrix covar, final double[] sig, final int ndat)
-            throws AlgebraException, EvaluationException, FittingException {
-        int j;
-        int k;
-        int l;
-        int iter;
-        var done = 0;
-        var alamda = FittingConstants.INITIAL_LAMDA;
-        double ochisq;
-        final var atry = new double[ma];
-        final var beta = new double[ma];
-        final var da = new double[ma];
+    @Override
+    void accumulate(final double[] params) throws AlgebraException, EvaluationException {
+        mrqcof(params, trialAlpha, trialBeta);
+    }
+
+    /**
+     * Makes the trial normal equations the current ones.
+     */
+    @Override
+    void accept() {
+        for (var j = 0; j < mfit; j++) {
+            for (var k = 0; k < mfit; k++) {
+                alpha.setElementAt(j, k, trialAlpha.getElementAt(j, k));
+            }
+            beta[j] = trialBeta[j];
+        }
+
+        // following trials must not overwrite the current equations
+        trialAlpha = workCovar;
+        trialBeta = da;
+    }
+
+    /**
+     * Solves the current normal equations using Gauss-Jordan elimination. The inverse of the damped matrix is left in
+     * the covariance buffer.
+     *
+     * @param lamda damping factor.
+     * @param step  array where the increments of free parameters are stored.
+     * @throws AlgebraException if there are numerical instabilities.
+     */
+    @Override
+    void solve(final double lamda, final double[] step) throws AlgebraException {
+        for (var j = 0; j < mfit; j++) {
+            // alter linearized fitting matrix, by augmenting diagonal
+            // elements
+            for (var k = 0; k < mfit; k++) {
+                workCovar.setElementAt(j, k, alpha.getElementAt(j, k));
+            }
+            workCovar.setElementAt(j, j, alpha.getElementAt(j, j) * (1.0 + lamda));
+            for (var k = 0; k < mfit; k++) {
+                temp.setElementAt(j, k, workCovar.getElementAt(j, k));
+            }
+            oneda.setElementAt(j, 0, beta[j]);
+        }
+
+        // matrix solution
+        GaussJordanElimination.process(temp, oneda);
+
+        for (var j = 0; j < mfit; j++) {
+            for (var k = 0; k < mfit; k++) {
+                workCovar.setElementAt(j, k, temp.getElementAt(j, k));
+            }
+            da[j] = oneda.getElementAt(j, 0);
+        }
+
+        for (int j = 0, l = 0; l < getMa(); l++) {
+            if (isFree(l)) {
+                step[l] = da[j++];
+            }
+        }
+    }
+
+    /**
+     * Allocates the buffers needed to run the iterations.
+     *
+     * @param newModel model function evaluator.
+     * @param newCovar covariance matrix used as working buffer.
+     * @param newSig   standard deviations of each sample.
+     * @param newNdat  number of samples.
+     * @throws AlgebraException if matrices cannot be created, for instance because all parameters are held.
+     */
+    private void prepare(final Model newModel, final Matrix newCovar, final double[] newSig, final int newNdat)
+            throws AlgebraException {
+        fitModel = newModel;
+        workCovar = newCovar;
+        sampleSigmas = newSig;
+        sampleCount = newNdat;
 
         // number of parameters to be fitted
         mfit = 0;
-        for (j = 0; j < ma; j++) {
-            if (ia[j]) {
+        for (var j = 0; j < getMa(); j++) {
+            if (isFree(j)) {
                 mfit++;
             }
         }
 
-        final var oneda = new Matrix(mfit, 1);
-        final var temp = new Matrix(mfit, mfit);
+        oneda = new Matrix(mfit, 1);
+        temp = new Matrix(mfit, mfit);
+        beta = new double[getMa()];
+        da = new double[getMa()];
 
-        // initialization
-        mrqcof(model, a, alpha, beta, sig, ndat);
-        System.arraycopy(a, 0, atry, 0, ma);
-
-        ochisq = chisq;
-        for (iter = 0; iter < itmax; iter++) {
-
-            if (done == ndone) {
-                // last pass. Use zero alamda
-                alamda = 0.0;
-            }
-
-            for (j = 0; j < mfit; j++) {
-                // alter linearized fitting matrix, by augmenting diagonal
-                // elements
-                for (k = 0; k < mfit; k++) {
-                    covar.setElementAt(j, k, alpha.getElementAt(j, k));
-                }
-                covar.setElementAt(j, j, alpha.getElementAt(j, j) * (1.0 + alamda));
-                for (k = 0; k < mfit; k++) {
-                    temp.setElementAt(j, k, covar.getElementAt(j, k));
-                }
-                oneda.setElementAt(j, 0, beta[j]);
-            }
-
-            // matrix solution
-            GaussJordanElimination.process(temp, oneda);
-
-            for (j = 0; j < mfit; j++) {
-                for (k = 0; k < mfit; k++) {
-                    covar.setElementAt(j, k, temp.getElementAt(j, k));
-                }
-                da[j] = oneda.getElementAt(j, 0);
-            }
-
-            if (done == ndone) {
-                // Converged. Clean up and return
-                covsrt(covar);
-                covsrt(alpha);
-
-                if (adjustCovariance) {
-                    return adjustCovariance(model, a, sig, ndat);
-                }
-                return covar;
-            }
-
-            // did the trial succeed?
-            for (j = 0, l = 0; l < ma; l++) {
-                if (ia[l]) {
-                    atry[l] = a[l] + da[j++];
-                }
-            }
-
-            mrqcof(model, atry, covar, da, sig, ndat);
-            if (Math.abs(chisq - ochisq) < Math.max(tol, tol * chisq)) {
-                done++;
-            }
-
-            if (chisq < ochisq) {
-                // success, accept the new solution
-                alamda *= FittingConstants.LAMDA_DECREASE_FACTOR;
-                ochisq = chisq;
-                for (j = 0; j < mfit; j++) {
-                    for (k = 0; k < mfit; k++) {
-                        alpha.setElementAt(j, k, covar.getElementAt(j, k));
-                    }
-                    beta[j] = da[j];
-                }
-                System.arraycopy(atry, 0, a, 0, ma);
-            } else {
-                // failure, increase alamda
-                alamda *= FittingConstants.LAMDA_INCREASE_FACTOR;
-                chisq = ochisq;
-            }
-        }
-
-        // too many iterations
-        throw new FittingException("too many iterations");
+        // there are no current equations yet, so the first evaluation is accumulated straight into them
+        trialAlpha = alpha;
+        trialBeta = beta;
     }
 
     /**
@@ -440,7 +281,7 @@ final class LevenbergMarquardtSolver {
 
         final var invCov = new Matrix(a.length, a.length);
         final var tmpInvCov = new Matrix(a.length, a.length);
-        final var chiSqrDegreesOfFreedom = ndat - ma;
+        final var chiSqrDegreesOfFreedom = ndat - getMa();
         for (var i = 0; i < ndat; i++) {
             model.computeInformation(i, a, tmpInvCov);
 
@@ -453,22 +294,17 @@ final class LevenbergMarquardtSolver {
     }
 
     /**
-     * Used by {@link #fit} to evaluate the linearized fitting matrix alpha, and
-     * vector beta to calculate chi square.
+     * Evaluates the linearized fitting matrix alpha, and vector beta to calculate chi square.
      *
-     * @param model    model function evaluator.
      * @param a        estimated parameters so far.
      * @param newAlpha curvature (i.e. fitting) matrix.
-     * @param beta     array where derivative increments for each parameter are
+     * @param newBeta  array where derivative increments for each parameter are
      *                 stored.
-     * @param sig      standard deviations of each sample.
-     * @param ndat     number of samples.
      * @throws AlgebraException    if there are numerical instabilities.
      * @throws EvaluationException if function evaluation fails.
      */
-    private void mrqcof(
-            final Model model, final double[] a, final Matrix newAlpha, final double[] beta, final double[] sig,
-            final int ndat) throws AlgebraException, EvaluationException {
+    private void mrqcof(final double[] a, final Matrix newAlpha, final double[] newBeta)
+            throws AlgebraException, EvaluationException {
 
         int j;
         int k;
@@ -477,45 +313,40 @@ final class LevenbergMarquardtSolver {
         double wt;
         double sig2i;
         double dy;
-        final var nOutputs = model.getNumberOfOutputs();
+        final var nOutputs = fitModel.getNumberOfOutputs();
 
         // initialize (symmetric) newAlpha, beta
         for (j = 0; j < mfit; j++) {
             for (k = 0; k <= j; k++) {
                 newAlpha.setElementAt(j, k, 0.0);
             }
-            beta[j] = 0.0;
+            newBeta[j] = 0.0;
         }
 
-        chisq = 0.0;
-        mse = 0.0;
-        final var degreesOfFreedom = ndat - ma;
-        for (var i = 0; i < ndat; i++) {
+        resetStatistics();
+        final var degreesOfFreedom = sampleCount - getMa();
+        for (var i = 0; i < sampleCount; i++) {
             // summation loop over all data
-            model.evaluate(i, a);
+            fitModel.evaluate(i, a);
 
-            sig2i = 1.0 / (sig[i] * sig[i]);
+            sig2i = 1.0 / (sampleSigmas[i] * sampleSigmas[i]);
             for (var n = 0; n < nOutputs; n++) {
-                dy = model.getResidual(i, n);
-                for (j = 0, l = 0; l < ma; l++) {
-                    if (ia[l]) {
-                        wt = model.getDerivative(n, l) * sig2i;
+                dy = fitModel.getResidual(i, n);
+                for (j = 0, l = 0; l < getMa(); l++) {
+                    if (isFree(l)) {
+                        wt = fitModel.getDerivative(n, l) * sig2i;
                         final var alphaBuffer = newAlpha.getBuffer();
                         for (k = 0, m = 0; m < l + 1; m++) {
-                            if (ia[m]) {
+                            if (isFree(m)) {
                                 final var index = newAlpha.getIndex(j, k++);
-                                alphaBuffer[index] += wt * model.getDerivative(n, m);
+                                alphaBuffer[index] += wt * fitModel.getDerivative(n, m);
                             }
                         }
-                        beta[j++] += dy * wt;
+                        newBeta[j++] += dy * wt;
                     }
                 }
 
-                // add to mse
-                mse += dy * dy / Math.abs(degreesOfFreedom);
-
-                // and find chi square
-                chisq += dy * dy * sig2i / degreesOfFreedom;
+                addResidual(dy, sig2i, degreesOfFreedom);
             }
         }
 
@@ -538,7 +369,7 @@ final class LevenbergMarquardtSolver {
         int i;
         int j;
         int k;
-        for (i = mfit; i < ma; i++) {
+        for (i = mfit; i < getMa(); i++) {
             for (j = 0; j < i + 1; j++) {
                 covar.setElementAt(i, j, 0.0);
                 covar.setElementAt(j, i, 0.0);
@@ -546,16 +377,16 @@ final class LevenbergMarquardtSolver {
         }
 
         k = mfit - 1;
-        for (j = ma - 1; j >= 0; j--) {
-            if (ia[j]) {
+        for (j = getMa() - 1; j >= 0; j--) {
+            if (isFree(j)) {
                 final var buffer = covar.getBuffer();
-                for (i = 0; i < ma; i++) {
+                for (i = 0; i < getMa(); i++) {
                     final var pos1 = covar.getIndex(i, k);
                     final var pos2 = covar.getIndex(i, j);
                     swap(buffer, pos1, pos2);
                 }
 
-                for (i = 0; i < ma; i++) {
+                for (i = 0; i < getMa(); i++) {
                     final var pos1 = covar.getIndex(k, i);
                     final var pos2 = covar.getIndex(j, i);
                     swap(buffer, pos1, pos2);

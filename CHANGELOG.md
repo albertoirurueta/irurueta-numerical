@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `BlockLevenbergMarquardtMultiVariateFitter` and `BlockLevenbergMarquardtMultiVariateFunctionEvaluator`: a
+  Levenberg-Marquardt fitter for problems whose parameters are split into common parameters and independent blocks
+  (camera calibration, bundle adjustment). It eliminates the blocks with the Schur complement, so time per iteration
+  and memory grow linearly with the number of blocks and samples, and it returns the covariance by blocks (#68).
 - Robust estimators (RANSAC, LMedS, MSAC, PROSAC, PROMedS) and their polynomial robust estimator counterparts accept an
   optional seed (`setSeed(Long)` / `getSeed()`), re-applied on each `estimate()` so the same seed and data always give
   the same result. Also added `SubsetSelector.create(int, long)` and `FastRandomSubsetSelector(int, long)` (#66).

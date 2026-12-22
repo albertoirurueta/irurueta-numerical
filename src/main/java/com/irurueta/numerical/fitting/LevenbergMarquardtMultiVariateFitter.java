@@ -19,7 +19,6 @@ import com.irurueta.algebra.AlgebraException;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.numerical.EvaluationException;
 import com.irurueta.numerical.NotReadyException;
-import com.irurueta.statistics.ChiSqDist;
 import com.irurueta.statistics.MaxIterationsExceededException;
 
 /**
@@ -267,9 +266,8 @@ public class LevenbergMarquardtMultiVariateFitter extends MultiVariateFitter {
      */
     @Override
     public boolean isReady() {
-        return evaluator != null && x != null && y != null && x.getRows() == y.getRows()
-                && x.getColumns() == evaluator.getNumberOfDimensions()
-                && y.getColumns() == evaluator.getNumberOfVariables();
+        return evaluator != null
+                && hasInputData(evaluator.getNumberOfDimensions(), evaluator.getNumberOfVariables());
     }
 
     /**
@@ -332,11 +330,7 @@ public class LevenbergMarquardtMultiVariateFitter extends MultiVariateFitter {
      *                                        usually for numerically unstable input values.
      */
     public double getP() throws MaxIterationsExceededException {
-        final var chisqDegreesOfFreedom = getChisqDegreesOfFreedom();
-        if (chisqDegreesOfFreedom <= 0) {
-            return 1.0;
-        }
-        return ChiSqDist.cdf(getChisq(), chisqDegreesOfFreedom);
+        return chisqProbability(getChisq(), getChisqDegreesOfFreedom());
     }
 
     /**

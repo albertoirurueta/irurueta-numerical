@@ -29,6 +29,9 @@ detailed page — linked where available.
 ** `LevenbergMarquardtSingleDimensionFitter` — model `y = f(x | a)`.
 ** `LevenbergMarquardtMultiDimensionFitter` — model `y = f(x | a)` with vector-valued `x`.
 ** `LevenbergMarquardtMultiVariateFitter` — model `y = f(x | a)` with vector-valued `x` and `y`.
+** `BlockLevenbergMarquardtMultiVariateFitter` — the same model, for parameters split into common ones and
+   independent blocks (camera calibration, bundle adjustment). See
+   xref:algorithms/block-levenberg-marquardt.adoc[] for a detailed description.
 
 == Numerical derivatives (`numerical`)
 

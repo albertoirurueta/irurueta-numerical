@@ -186,6 +186,10 @@ Convergence is tuned via `setNdone(int)` (consecutive negligible-improvement ite
 default 4), `setItmax(int)` (maximum iterations, default 5000), and `setTol(double)` (the "negligible" threshold
 on stem:[\chi^2], default 1e-3).
 
+When the parameters split into common ones and independent blocks, each sample depending on a single block, the
+linear system of each pass is mostly zeros. `BlockLevenbergMarquardtMultiVariateFitter` exploits this structure, as
+described in xref:algorithms/block-levenberg-marquardt.adoc[].
+
 TIP: By default (`setCovarianceAdjusted(true)`) the fitters additionally rescale the raw stem:[\boldsymbol{\alpha}^{-1}]
 covariance using the input samples' Jacobians and standard deviations
 (stem:[\mathrm{Cov} = (\mathbf{J}^\top \mathbf{W} \mathbf{J})^{-1}]) to produce a covariance on the true scale of the problem, as discussed
