@@ -248,6 +248,7 @@ public class PROSACPolynomialRobustEstimator extends PolynomialRobustEstimator {
             innerEstimator.setConfidence(confidence);
             innerEstimator.setMaxIterations(maxIterations);
             innerEstimator.setProgressDelta(progressDelta);
+            innerEstimator.setSeed(seed);
             return innerEstimator.estimate();
         } finally {
             locked = false;

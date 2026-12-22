@@ -196,4 +196,20 @@ public abstract class SubsetSelector {
     public static SubsetSelector create(final int numSamples) {
         return new FastRandomSubsetSelector(numSamples);
     }
+
+    /**
+     * Creates a new seeded subset selector instance using provided total number
+     * of samples and default subset selector type.
+     * Selectors created with the same number of samples and seed produce the
+     * same sequence of subsets.
+     *
+     * @param numSamples number of samples to select subsets from.
+     * @param seed       seed used to initialize the random generator.
+     * @return a subset selector.
+     * @throws IllegalArgumentException if provided number of samples is zero or
+     *                                  negative.
+     */
+    public static SubsetSelector create(final int numSamples, final long seed) {
+        return new FastRandomSubsetSelector(numSamples, seed);
+    }
 }

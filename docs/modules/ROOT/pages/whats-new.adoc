@@ -5,6 +5,12 @@ behavior changes for each version.
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
+== 1.9.0 (unreleased)
+
+* ✨ Added optional seeding to robust estimators (RANSAC, LMedS, MSAC, PROSAC, PROMedS) and their polynomial
+  counterparts through `setSeed(Long)`, so estimations are reproducible. Also added `SubsetSelector.create(int, long)`
+  and `FastRandomSubsetSelector(int, long)`.
+
 == 1.8.0
 
 * ⬆️ Updated `irurueta-algebra` to 1.7.0, `irurueta-statistics` to 1.4.2 and `irurueta-sorting` to 1.4.2.

@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Robust estimators (RANSAC, LMedS, MSAC, PROSAC, PROMedS) and their polynomial robust estimator counterparts accept an
+  optional seed (`setSeed(Long)` / `getSeed()`), re-applied on each `estimate()` so the same seed and data always give
+  the same result. Also added `SubsetSelector.create(int, long)` and `FastRandomSubsetSelector(int, long)` (#66).
+
+### Fixed
+
+- Corrected the Javadoc of `FastRandomSubsetSelector.DEFAULT_SEED_RANDOMIZER_WITH_TIME` (#66).
+
 ## [1.8.0] - 2026-12-14
 
 ### Changed

@@ -1280,4 +1280,50 @@ class LMedSPolynomialRobustEstimatorTest {
 
         assertTrue(numValid > 0);
     }
+
+    /**
+     * Checks the behaviour of estimate when the same seed is used: returns the same result.
+     *
+     * @throws LockedException if an error occurs.
+     * @throws NotReadyException if an error occurs.
+     * @throws RobustEstimatorException if an error occurs.
+     */
+    @Test
+    void estimate_whenSameSeed_returnsSameResult() throws LockedException, NotReadyException,
+            RobustEstimatorException {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var errorRandomizer = new GaussianRandomizer(new Random(SEED + 1), 0.0, STD_ERROR);
+
+        final var polyParams = new double[2];
+        randomizer.fill(polyParams, MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+        final var polynomial = new Polynomial(polyParams);
+
+        final var numEvaluations = randomizer.nextInt(MIN_EVALUATIONS, MAX_EVALUATIONS);
+        final var evaluations = new ArrayList<PolynomialEvaluation>();
+        for (var i = 0; i < numEvaluations; i++) {
+            final var x = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+            final var value = polynomial.evaluate(x);
+
+            final double valueWithError;
+            if (randomizer.nextInt(0, MAX_PERCENTAGE) < PERCENTAGE_OUTLIER) {
+                valueWithError = value + errorRandomizer.nextDouble();
+            } else {
+                valueWithError = value;
+            }
+            evaluations.add(new DirectPolynomialEvaluation(x, valueWithError));
+        }
+        final var estimator1 = new LMedSPolynomialRobustEstimator();
+        final var estimator2 = new LMedSPolynomialRobustEstimator();
+        estimator1.setListener(listener);
+        estimator2.setListener(listener);
+        estimator1.setEvaluations(evaluations);
+        estimator2.setEvaluations(evaluations);
+        estimator1.setSeed(SEED);
+        estimator2.setSeed(SEED);
+
+        final var result1 = estimator1.estimate();
+        final var result2 = estimator2.estimate();
+
+        assertArrayEquals(result1.getPolyParams(), result2.getPolyParams(), 0.0);
+    }
 }

@@ -118,6 +118,27 @@ is implemented once, in `SubsetSelector` / `FastRandomSubsetSelector`, using sim
 random index, and if it has already been picked, draw again, until the requested number of distinct indices
 has been collected. `SubsetSelector.create(numSamples)` is the standard way to obtain one.
 
+== Reproducible estimations
+
+Sampling is random, so two runs on the same data can differ. To make results reproducible, call
+`setSeed(Long)` on any robust estimator (`getSeed()` reads it back). The seed is applied again at the start of
+every `estimate()` call, so repeated calls on the same estimator, or on identically configured ones, with the same
+data give the same result. A `null` seed (the default) keeps the unseeded, non-reproducible behaviour. Like other
+setters, `setSeed` throws `LockedException` while an estimation is running.
+
+The polynomial robust estimators in `polynomials.estimators` (RANSAC, LMedS, MSAC, PROSAC and PROMedS variants) expose
+the same `setSeed(Long)` / `getSeed()` and pass the seed on to the robust estimator they build internally.
+
+[source,java]
+----
+estimator.setSeed(1234L);
+final var first = estimator.estimate();
+final var second = estimator.estimate(); // same result as first
+estimator.setSeed(null); // back to unseeded sampling
+----
+
+Subset selectors can also be seeded directly with `SubsetSelector.create(numSamples, seed)`.
+
 == Library implementation
 
 `RobustEstimator<T>` is the abstract base every concrete algorithm extends, providing:
