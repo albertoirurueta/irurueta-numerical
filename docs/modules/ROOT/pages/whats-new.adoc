@@ -11,6 +11,13 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
   counterparts through `setSeed(Long)`, so estimations are reproducible. Also added `SubsetSelector.create(int, long)`
   and `FastRandomSubsetSelector(int, long)`.
 
+== 1.8.0
+
+* ⬆️ Updated `irurueta-algebra` to 1.7.0, `irurueta-statistics` to 1.4.2 and `irurueta-sorting` to 1.4.2.
+* ♻️ Refactored shared code in fitting, optimization, robust estimation, roots, polynomials, integration and signal
+  processing, with no public API or behavior change.
+* ✅ Made all randomized tests deterministic (seeded) and moved collaborator and listener tests to Mockito.
+
 == 1.7.2
 
 * 🐛 Fixed the Polak-Ribiere coefficient in `DerivativeConjugateGradientMultiOptimizer`: it stopped early, far from
