@@ -145,8 +145,7 @@ final class LevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
         } catch (final AlgebraException | EvaluationException e) {
             throw new FittingException(e);
         } finally {
-            fitModel = null;
-            sampleSigmas = null;
+            release();
         }
     }
 
@@ -251,6 +250,21 @@ final class LevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
         // there are no current equations yet, so the first evaluation is accumulated straight into them
         trialAlpha = alpha;
         trialBeta = beta;
+    }
+
+    /**
+     * Discards the data and the buffers of the last fit, so that they are not kept in memory along with its results.
+     */
+    private void release() {
+        fitModel = null;
+        sampleSigmas = null;
+        workCovar = null;
+        temp = null;
+        oneda = null;
+        beta = null;
+        da = null;
+        trialAlpha = null;
+        trialBeta = null;
     }
 
     /**

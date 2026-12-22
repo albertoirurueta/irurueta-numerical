@@ -142,14 +142,15 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
     /**
      * Sets function evaluator to evaluate function at a given point and obtain
      * function jacobians. The parameters are initialized with the ones created
-     * by the evaluator, all of them are released, and previous covariance
-     * blocks are discarded.
+     * by the evaluator, all of them are released, and any previous result
+     * is discarded.
      *
      * @param newEvaluator function evaluator.
      */
     public final void setFunctionEvaluator(final BlockLevenbergMarquardtMultiVariateFunctionEvaluator newEvaluator) {
         evaluator = newEvaluator;
         covariance = null;
+        resultAvailable = false;
 
         if (newEvaluator != null) {
             a = newEvaluator.createInitialParametersArray();
@@ -158,7 +159,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
     }
 
     /**
-     * Sets the block structure of the problem, and discards previous covariance blocks. The arrays are copied.
+     * Sets the block structure of the problem, and discards any previous result. The arrays are copied.
      * The consistency with the number of samples and parameters is checked by {@link #fit()}.
      *
      * @param numCommon    number of common parameters.
@@ -170,6 +171,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
     public final void setBlocks(final int numCommon, final int[] blockSizes, final int[] sampleBlocks) {
         structure = new BlockLevenbergMarquardtSolver.BlockStructure(numCommon, blockSizes, sampleBlocks);
         covariance = null;
+        resultAvailable = false;
     }
 
     /**

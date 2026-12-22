@@ -585,6 +585,50 @@ class BlockLevenbergMarquardtMultiVariateFitterTest {
     }
 
     /**
+     * Checks that setting the evaluator after a fit discards the result.
+     *
+     * @throws WrongSizeException  if matrices cannot be created.
+     * @throws EvaluationException if evaluation fails.
+     * @throws FittingException    if fitting fails.
+     * @throws NotReadyException   if data is missing.
+     */
+    @Test
+    void setFunctionEvaluator_whenResultIsAvailable_discardsResult()
+            throws WrongSizeException, EvaluationException, FittingException, NotReadyException {
+        final var problem = createProblem();
+        final var fitter = problem.blockFitter();
+        fitter.fit();
+        assertTrue(fitter.isResultAvailable());
+
+        fitter.setFunctionEvaluator(problem.blockEvaluator());
+
+        assertFalse(fitter.isResultAvailable());
+        assertNull(fitter.getCommonCovar());
+    }
+
+    /**
+     * Checks that setting the block structure after a fit discards the result.
+     *
+     * @throws WrongSizeException  if matrices cannot be created.
+     * @throws EvaluationException if evaluation fails.
+     * @throws FittingException    if fitting fails.
+     * @throws NotReadyException   if data is missing.
+     */
+    @Test
+    void setBlocks_whenResultIsAvailable_discardsResult()
+            throws WrongSizeException, EvaluationException, FittingException, NotReadyException {
+        final var problem = createProblem();
+        final var fitter = problem.blockFitter();
+        fitter.fit();
+        assertTrue(fitter.isResultAvailable());
+
+        fitter.setBlocks(BlockFittingProblem.NUM_COMMON, problem.blockSizes(), problem.sampleBlocks());
+
+        assertFalse(fitter.isResultAvailable());
+        assertNull(fitter.getCommonCovar());
+    }
+
+    /**
      * Verifies a second fit on the same instance with different data.
      *
      * @throws WrongSizeException  if the problem cannot be created.
