@@ -31,6 +31,9 @@ mvn test -Dtest=BrentSingleRootEstimatorTest
 # Run a single test method
 mvn test -Dtest=BrentSingleRootEstimatorTest#testEstimate
 
+# Run the opt-in benchmark of the block Levenberg-Marquardt fitter (skipped otherwise)
+mvn test -Dtest=BlockLevenbergMarquardtMultiVariateFitterBenchmarkTest -Dirurueta.benchmark=true
+
 # Generate JaCoCo coverage report (target/site/jacoco/jacoco.csv, index.html)
 mvn clean jacoco:prepare-agent test jacoco:report
 
@@ -186,6 +189,8 @@ Full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`mandator
   selection utilities (`SubsetSelector`, `FastRandomSubsetSelector`) shared by all these estimators.
 - **`fitting`** — non-linear/linear curve/surface fitting: Levenberg-Marquardt fitters (single-dimension,
   multi-dimension, multi-variate) and linear fitters (plain and SVD-based), plus a simple straight-line fitter.
+  `BlockLevenbergMarquardtMultiVariateFitter` is the block-sparse (Schur complement) multi-variate variant for
+  parameters split into common ones and independent blocks.
 - **`signal/processing`** — `KalmanFilter`, 1D convolution (`Convolver1D`), and measurement noise covariance
   estimation.
 

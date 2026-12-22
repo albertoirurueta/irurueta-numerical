@@ -1,0 +1,287 @@
+= Block-Sparse Levenberg-Marquardt Fitting Algorithm
+:description: Block-sparse Levenberg-Marquardt fitting with the Schur complement, for problems having common \
+parameters and independent parameter blocks, implemented as BlockLevenbergMarquardtMultiVariateFitter.
+:keywords: Levenberg-Marquardt, Schur complement, block-sparse, arrow matrix, bundle adjustment, camera calibration, \
+nonlinear least squares, BlockLevenbergMarquardtMultiVariateFitter
+:stem: latexmath
+
+NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
+
+`BlockLevenbergMarquardtMultiVariateFitter`, in the `com.irurueta.numerical.fitting` package, fits a model whose
+parameters split into a set of _common_ parameters, shared by all samples, and a number of independent _blocks_,
+where each sample depends on the common parameters and on the parameters of a single block. It runs the same
+iteration as xref:algorithms/levenberg-marquardt.adoc[`LevenbergMarquardtMultiVariateFitter`] (damping, acceptance
+and convergence), but eliminates the blocks with the _Schur complement_, the standard technique of bundle adjustment
+(xref:reference.adoc#triggs2000[Triggs et al., 2000]; xref:reference.adoc#hartley2004[Hartley and Zisserman, 2004],
+Appendix 6).
+
+== When to use it
+
+Use it when the problem has this structure and more than a few blocks, for instance:
+
+* *Camera calibration*: intrinsic parameters are common, and the pose of the camera on each view is a block.
+* *Bundle adjustment*: camera parameters are common, and each 3D point is a block.
+* *Repeated experiments*: a physical constant is common, and the nuisance parameters of each experiment are a block.
+
+Use xref:algorithms/levenberg-marquardt.adoc[`LevenbergMarquardtMultiVariateFitter`] instead when samples depend on
+parameters of several blocks at once, when the covariance between different blocks is needed, or when the problem is
+so small that the structure makes no practical difference.
+
+== Parameter structure
+
+Parameters are kept in a single array, returned by `getA()`, with the common parameters stem:[\mathbf{c}] first,
+followed by the parameters of each block stem:[\mathbf{p}_b] in order:
+
+[stem]
+++++
+\mathbf{a} = (\mathbf{c}, \mathbf{p}_0, \mathbf{p}_1, \ldots, \mathbf{p}_{B-1})
+++++
+
+The structure is described by the number of common parameters, the size of each block (blocks can have different
+sizes) and the block of each sample, one element per row of stem:[x] and stem:[y]. `getBlockOffset(b)` returns the
+position of the first parameter of block stem:[b] in `getA()`.
+
+Because a sample of block stem:[b] has zero derivatives with respect to the parameters of every other block, the
+normal equations have an _arrow_ structure:
+
+[stem]
+++++
+\begin{bmatrix}
+U & W_0 & W_1 & \cdots & W_{B-1} \\
+W_0^\top & V_0 & & & \\
+W_1^\top & & V_1 & & \\
+\vdots & & & \ddots & \\
+W_{B-1}^\top & & & & V_{B-1}
+\end{bmatrix}
+\begin{bmatrix}
+\delta \mathbf{c} \\ \delta \mathbf{p}_0 \\ \delta \mathbf{p}_1 \\ \vdots \\ \delta \mathbf{p}_{B-1}
+\end{bmatrix}
+=
+\begin{bmatrix}
+\boldsymbol{\beta}_c \\ \boldsymbol{\beta}_0 \\ \boldsymbol{\beta}_1 \\ \vdots \\ \boldsymbol{\beta}_{B-1}
+\end{bmatrix}
+++++
+
+stem:[U] is the curvature of the common parameters, stem:[V_b] the one of block stem:[b], and stem:[W_b] the one
+crossing both. Only these small matrices are stored: the full stem:[M \times M] matrix is never allocated.
+
+== Solving with the Schur complement
+
+As in the dense algorithm, each pass damps the diagonal with the factor stem:[\lambda]:
+
+[stem]
+++++
+U' = U + \lambda\,\mathrm{diag}(U), \qquad V'_b = V_b + \lambda\,\mathrm{diag}(V_b)
+++++
+
+Each block row gives stem:[\delta \mathbf{p}_b] as a function of stem:[\delta \mathbf{c}]. Substituting it in the
+first row leaves a _reduced system_ of the size of the common parameters only:
+
+[stem]
+++++
+S = U' - \sum_{b=0}^{B-1} W_b V_b'^{-1} W_b^\top, \qquad
+\mathbf{g} = \boldsymbol{\beta}_c - \sum_{b=0}^{B-1} W_b V_b'^{-1} \boldsymbol{\beta}_b
+++++
+
+[stem]
+++++
+S\,\delta \mathbf{c} = \mathbf{g}, \qquad
+\delta \mathbf{p}_b = V_b'^{-1} \left( \boldsymbol{\beta}_b - W_b^\top \delta \mathbf{c} \right)
+++++
+
+[mermaid]
+....
+flowchart TD
+    A["Accumulate U, V_b, W_b over the samples"] --> B["For each block: factorize damped V_b"]
+    B --> C["Subtract the contribution of the block from the reduced system"]
+    C --> D["Factorize S and solve for the common increments"]
+    D --> E["Back-substitute the increments of each block"]
+....
+
+stem:[S] and every stem:[V'_b] are factorized with the Cholesky decomposition of `irurueta-algebra`. A system that is
+singular, or so close to it that only rounding errors are left in a pivot, makes `fit()` throw a `FittingException`
+naming the block or the reduced system. This happens, for instance, when a block with free parameters has no samples,
+or when a parameter cannot be told apart from the others. Problems with such an ambiguity, like the free choice of
+reference frame and scale in bundle adjustment, need enough parameters to be held to remove it.
+
+== Covariance blocks
+
+The covariance of all parameters grows with the square of the number of blocks, so it is not computed, and
+`getCovar()` always returns `null`. Instead, the blocks of the inverse curvature matrix are obtained from the
+factorizations of the last pass (stem:[\lambda = 0]), with stem:[Y_b = V_b^{-1} W_b^\top]:
+
+[stem]
+++++
+C_{cc} = S^{-1}, \qquad C_{bc} = -Y_b\,C_{cc}, \qquad C_{bb} = V_b^{-1} + Y_b\,C_{cc}\,Y_b^\top
+++++
+
+[cols="1,1,3", options="header"]
+|===
+|Getter
+|Size
+|Contents
+
+|`getCommonCovar()`
+|common x common
+|Covariance of the common parameters.
+
+|`getBlockCovar(b)`
+|size of stem:[b] x size of stem:[b]
+|Covariance of the parameters of block stem:[b].
+
+|`getBlockCommonCovar(b)`
+|size of stem:[b] x common
+|Covariance between the parameters of block stem:[b] and the common ones.
+|===
+
+They return `null` until a fit succeeds. With covariance adjustment enabled, which is the default, every block is
+scaled by the degrees of freedom plus one, as the dense fitter does when no parameter is held.
+
+== Using the fitter
+
+The model is provided through a `BlockLevenbergMarquardtMultiVariateFunctionEvaluator`, whose `evaluate(...)` method
+receives the common parameters and the parameters of the block of the sample, and writes two small Jacobians:
+`commonJacobian` (variables x common) and `blockJacobian` (variables x size of the block). The arrays and matrices are
+reused between calls, so every element must be written on each call (including zeros), and no reference must be kept.
+
+The rest of the configuration is the same as the one of the dense fitter: `setNdone(int)`, `setItmax(int)`,
+`setTol(double)`, `setCovarianceAdjusted(boolean)`, and `hold(i, val)` / `free(i)`, where `i` is a position in
+`getA()`. `getChisq()`, `getReducedChisq()`, `getMse()`, `getP()` and `getQ()` give the same values as in the dense
+fitter; in both of them `getChisq()` is already divided by the degrees of freedom. There is no `getAlpha()`.
+
+== Example
+
+Several decay curves stem:[y = A_b\,e^{-k t} + O_b] share their rate stem:[k], which is the only common parameter,
+while the amplitude stem:[A_b] and offset stem:[O_b] of each curve are a block of two parameters. `x` holds the time
+of each sample (one column), `y` the measured value (one column), and `sampleBlocks` the curve each sample belongs to:
+
+[source,java]
+----
+final var evaluator = new BlockLevenbergMarquardtMultiVariateFunctionEvaluator() {
+    @Override
+    public int getNumberOfDimensions() {
+        return 1;
+    }
+
+    @Override
+    public int getNumberOfVariables() {
+        return 1;
+    }
+
+    @Override
+    public double[] createInitialParametersArray() {
+        // initial guess: rate first, then amplitude and offset of each curve
+        final var params = new double[1 + 2 * numBlocks];
+        params[0] = 1.0;
+        for (var b = 0; b < numBlocks; b++) {
+            params[1 + 2 * b] = 1.0;
+        }
+        return params;
+    }
+
+    @Override
+    public void evaluate(final int i, final int block, final double[] point, final double[] result,
+                         final double[] commonParams, final double[] blockParams,
+                         final Matrix commonJacobian, final Matrix blockJacobian) {
+        final var t = point[0];
+        final var amplitude = blockParams[0];
+        final var exponential = Math.exp(-commonParams[0] * t);
+
+        result[0] = amplitude * exponential + blockParams[1];
+        commonJacobian.setElementAt(0, 0, -t * amplitude * exponential);
+        blockJacobian.setElementAt(0, 0, exponential);
+        blockJacobian.setElementAt(0, 1, 1.0);
+    }
+};
+
+final var blockSizes = new int[numBlocks];
+Arrays.fill(blockSizes, 2);
+
+// 0.01 is the standard deviation of every sample, and 1 the number of common parameters
+final var fitter = new BlockLevenbergMarquardtMultiVariateFitter(evaluator, x, y, 0.01, 1, blockSizes,
+        sampleBlocks);
+fitter.fit();
+
+final var params = fitter.getA();
+final var rate = params[0];
+final var rateCovariance = fitter.getCommonCovar();                  // 1 x 1
+final var position = fitter.getBlockOffset(0);
+final var firstAmplitude = params[position];
+final var firstCovariance = fitter.getBlockCovar(0);                 // 2 x 2
+final var firstRateCovariance = fitter.getBlockCommonCovar(0);       // 2 x 1
+----
+
+.Classes used in this example
+[cols="2,1,1",options="header"]
+|===
+|Class |Javadoc |Source
+
+|`BlockLevenbergMarquardtMultiVariateFunctionEvaluator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiVariateFunctionEvaluator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiVariateFunctionEvaluator.java[Source]
+
+|`BlockLevenbergMarquardtMultiVariateFitter`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiVariateFitter.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiVariateFitter.java[Source]
+|===
+
+== Cost compared with the dense fitter
+
+With stem:[C] common parameters, stem:[B] blocks of stem:[P] parameters (stem:[M = C + BP] parameters in total) and
+stem:[R] output values (samples times variables):
+
+[cols="1,2,2", options="header"]
+|===
+|Per pass
+|Dense fitter
+|Block fitter
+
+|Accumulating the equations
+|stem:[O(R\,M^2)]
+|stem:[O(R\,(C+P)^2)]
+
+|Solving them
+|stem:[O(M^3)]
+|stem:[O(B\,(P^3 + P^2 C + P C^2) + C^3)]
+
+|Memory of the equations
+|stem:[O(M^2)]
+|stem:[O(B\,(P^2 + P C) + C^2)]
+|===
+
+So, for a fixed block size and number of samples per block, time and memory grow linearly with the number of blocks.
+
+=== Benchmark
+
+Median time per pass of `fit()` with 7 common parameters, blocks of 6 parameters and 44 samples per block, measured
+on an Apple M5 (10 cores, 32 GB) with JDK 21.0.10 and the JaCoCo agent of the test build attached:
+
+[cols="1,1,1,1,1", options="header"]
+|===
+|Run |20 blocks |100 blocks |500 blocks |500 / 100
+
+|1 |0.153 ms |0.763 ms |3.825 ms |5.0
+|2 |0.165 ms |0.821 ms |4.581 ms |5.6
+|===
+
+Absolute times depend on the machine. The benchmark is skipped by default and can be run with:
+
+[source,bash]
+----
+mvn test -Dtest=BlockLevenbergMarquardtMultiVariateFitterBenchmarkTest -Dirurueta.benchmark=true
+----
+
+== Limits
+
+* *The reduced system is dense*: its cost grows with the cube of the number of common parameters, so the gain is
+  large only when the common parameters are few compared with the block parameters.
+* *No covariance between two different blocks* is computed.
+* *Held parameters have zero covariance*, also with covariance adjustment enabled. This is the only case where the
+  covariances differ from the ones of the dense fitter: with held parameters and adjustment enabled, `LevenbergMarquardtMultiVariateFitter`
+  inverts the curvature of all parameters and gives held ones a non-zero covariance.
+* *The degrees of freedom must be positive*. They are the number of samples (rows of stem:[x] and stem:[y]) minus the
+  number of parameters, held ones included, and `fit()` throws a `FittingException` when they are zero or negative.
+  Note that a sample with several output values counts only once. When there are not enough samples, as in bundle
+  adjustment with few views per point, provide one row per output value instead: add a column to stem:[x] telling the
+  evaluator which output the row refers to, keep a single column in stem:[y], and repeat the block in `sampleBlocks`.
+* As any Levenberg-Marquardt fitter, it needs a plausible initial guess and finds a local minimum only.
