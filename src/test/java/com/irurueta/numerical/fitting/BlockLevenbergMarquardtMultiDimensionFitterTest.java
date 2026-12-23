@@ -281,32 +281,80 @@ class BlockLevenbergMarquardtMultiDimensionFitterTest {
     }
 
     /**
-     * Verifies that the configuration can be changed.
+     * Verifies that the convergence parameter can be changed.
      */
     @Test
-    void setNdone_whenValid_updatesConfiguration() {
+    void setNdone_whenPositive_updatesValue() {
         final var fitter = new BlockLevenbergMarquardtMultiDimensionFitter();
 
         fitter.setNdone(OTHER_NDONE);
-        fitter.setItmax(OTHER_ITMAX);
-        fitter.setTol(OTHER_TOL);
-        fitter.setCovarianceAdjusted(false);
 
         assertEquals(OTHER_NDONE, fitter.getNdone());
+    }
+
+    /**
+     * Verifies that the maximum number of iterations can be changed.
+     */
+    @Test
+    void setItmax_whenPositive_updatesValue() {
+        final var fitter = new BlockLevenbergMarquardtMultiDimensionFitter();
+
+        fitter.setItmax(OTHER_ITMAX);
+
         assertEquals(OTHER_ITMAX, fitter.getItmax());
+    }
+
+    /**
+     * Verifies that the tolerance can be changed.
+     */
+    @Test
+    void setTol_whenPositive_updatesValue() {
+        final var fitter = new BlockLevenbergMarquardtMultiDimensionFitter();
+
+        fitter.setTol(OTHER_TOL);
+
         assertEquals(OTHER_TOL, fitter.getTol());
+    }
+
+    /**
+     * Verifies that covariance adjustment can be disabled.
+     */
+    @Test
+    void setCovarianceAdjusted_whenFalse_disablesAdjustment() {
+        final var fitter = new BlockLevenbergMarquardtMultiDimensionFitter();
+
+        fitter.setCovarianceAdjusted(false);
+
         assertFalse(fitter.isCovarianceAdjusted());
     }
 
     /**
-     * Verifies that invalid configuration values are rejected.
+     * Verifies that a convergence parameter that is not positive is rejected.
      */
     @Test
     void setNdone_whenNotPositive_throwsIllegalArgumentException() {
         final var fitter = new BlockLevenbergMarquardtMultiDimensionFitter();
 
         assertThrows(IllegalArgumentException.class, () -> fitter.setNdone(0));
+    }
+
+    /**
+     * Verifies that a maximum number of iterations that is not positive is rejected.
+     */
+    @Test
+    void setItmax_whenNotPositive_throwsIllegalArgumentException() {
+        final var fitter = new BlockLevenbergMarquardtMultiDimensionFitter();
+
         assertThrows(IllegalArgumentException.class, () -> fitter.setItmax(0));
+    }
+
+    /**
+     * Verifies that a tolerance that is not positive is rejected.
+     */
+    @Test
+    void setTol_whenNotPositive_throwsIllegalArgumentException() {
+        final var fitter = new BlockLevenbergMarquardtMultiDimensionFitter();
+
         assertThrows(IllegalArgumentException.class, () -> fitter.setTol(0.0));
     }
 
@@ -346,6 +394,29 @@ class BlockLevenbergMarquardtMultiDimensionFitterTest {
     }
 
     /**
+     * Verifies that setting input data after a fit discards the result and its covariance blocks.
+     *
+     * @throws WrongSizeException if matrices cannot be created.
+     * @throws FittingException   if fitting fails.
+     * @throws NotReadyException  never.
+     */
+    @Test
+    void setInputData_whenResultIsAvailable_discardsResult()
+            throws WrongSizeException, FittingException, NotReadyException {
+        final var problem = createProblem(SEED);
+        final var fitter = createFitter(problem);
+        fitter.fit();
+        assertNotNull(fitter.getCommonCovar());
+
+        fitter.setInputData(problem.pointMatrix(), problem.y(), problem.sig());
+
+        assertFalse(fitter.isResultAvailable());
+        assertNull(fitter.getCommonCovar());
+        assertNull(fitter.getBlockCovar(0));
+        assertNull(fitter.getBlockCommonCovar(0));
+    }
+
+    /**
      * AC5: invalid block structures, including sample blocks out of range, are rejected.
      */
     @Test
@@ -365,10 +436,10 @@ class BlockLevenbergMarquardtMultiDimensionFitterTest {
     }
 
     /**
-     * Verifies that block arrays are copied.
+     * Verifies that the array of block sizes is copied.
      */
     @Test
-    void setBlocks_whenArraysAreModifiedAfterwards_keepsOriginalValues() {
+    void setBlocks_whenBlockSizesAreModifiedAfterwards_keepsOriginalValues() {
         final var fitter = new BlockLevenbergMarquardtMultiDimensionFitter();
         final var sizes = new int[]{1, 2};
         final var blocks = new int[]{0, 1};
@@ -378,6 +449,30 @@ class BlockLevenbergMarquardtMultiDimensionFitterTest {
 
         assertEquals(1, fitter.getBlockSize(0));
         assertEquals(2, fitter.getBlockOffset(1));
+    }
+
+    /**
+     * Verifies that the array of sample blocks is copied, so that modifying it does not change the fit.
+     *
+     * @throws WrongSizeException if matrices cannot be created.
+     * @throws FittingException   if fitting fails.
+     * @throws NotReadyException  never.
+     */
+    @Test
+    void setBlocks_whenSampleBlocksAreModifiedAfterwards_fitsWithOriginalValues()
+            throws WrongSizeException, FittingException, NotReadyException {
+        final var problem = createProblem(SEED);
+        final var expected = createFitter(problem);
+        expected.fit();
+        final var fitter = createFitter(problem);
+        final var blocks = problem.sampleBlocks().clone();
+        fitter.setBlocks(problem.numCommon(), problem.blockSizes(), blocks);
+
+        Arrays.fill(blocks, 0);
+        fitter.fit();
+
+        assertArrayEquals(expected.getA(), fitter.getA());
+        assertEquals(expected.getChisq(), fitter.getChisq());
     }
 
     /**

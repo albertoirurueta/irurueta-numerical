@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Corrected the Javadoc of `FastRandomSubsetSelector.DEFAULT_SEED_RANDOMIZER_WITH_TIME` (#66).
+- `setInputData` of the single dimension, multi dimension and multi variate fitters discards the previous result, so
+  `isResultAvailable()` returns false until `fit()` is called again (#70).
 
 ## [1.8.0] - 2026-12-14
 

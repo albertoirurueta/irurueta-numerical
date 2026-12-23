@@ -18,6 +18,8 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 * ✨ Added optional seeding to robust estimators (RANSAC, LMedS, MSAC, PROSAC, PROMedS) and their polynomial
   counterparts through `setSeed(Long)`, so estimations are reproducible. Also added `SubsetSelector.create(int, long)`
   and `FastRandomSubsetSelector(int, long)`.
+* 🐛 `setInputData` of the single dimension, multi dimension and multi variate fitters now discards the previous result,
+  so `isResultAvailable()` returns false until `fit()` is called again.
 
 == 1.8.0
 

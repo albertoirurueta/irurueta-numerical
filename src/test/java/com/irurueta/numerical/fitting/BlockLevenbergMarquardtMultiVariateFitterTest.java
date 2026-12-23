@@ -607,6 +607,30 @@ class BlockLevenbergMarquardtMultiVariateFitterTest {
     }
 
     /**
+     * Checks that setting input data after a fit discards the result and its covariance blocks.
+     *
+     * @throws WrongSizeException  if matrices cannot be created.
+     * @throws EvaluationException if evaluation fails.
+     * @throws FittingException    if fitting fails.
+     * @throws NotReadyException   if data is missing.
+     */
+    @Test
+    void setInputData_whenResultIsAvailable_discardsResult()
+            throws WrongSizeException, EvaluationException, FittingException, NotReadyException {
+        final var problem = createProblem();
+        final var fitter = problem.blockFitter();
+        fitter.fit();
+        assertNotNull(fitter.getCommonCovar());
+
+        fitter.setInputData(problem.x(), problem.y(), problem.sig());
+
+        assertFalse(fitter.isResultAvailable());
+        assertNull(fitter.getCommonCovar());
+        assertNull(fitter.getBlockCovar(0));
+        assertNull(fitter.getBlockCommonCovar(0));
+    }
+
+    /**
      * Checks that setting the block structure after a fit discards the result.
      *
      * @throws WrongSizeException  if matrices cannot be created.

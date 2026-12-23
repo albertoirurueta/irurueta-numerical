@@ -134,6 +134,7 @@ public abstract class MultiVariateFitter extends Fitter {
 
     /**
      * Sets required input data to start function fitting.
+     * If a result was available, it is discarded.
      *
      * @param newX   input points x where a multi variate function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
@@ -156,11 +157,13 @@ public abstract class MultiVariateFitter extends Fitter {
         sig = newSig;
 
         ndat = newSig.length;
+        resultAvailable = false;
     }
 
     /**
      * Sets required input data to start function fitting and assuming constant
      * standard deviation errors in input data.
+     * If a result was available, it is discarded.
      *
      * @param newX   input points x where a multi variate function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
@@ -184,6 +187,7 @@ public abstract class MultiVariateFitter extends Fitter {
         ndat = newY.getRows();
         sig = new double[ndat];
         Arrays.fill(sig, newSig);
+        resultAvailable = false;
     }
 
     /**

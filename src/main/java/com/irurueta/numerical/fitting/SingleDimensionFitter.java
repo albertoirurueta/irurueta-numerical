@@ -124,6 +124,7 @@ public abstract class SingleDimensionFitter extends Fitter {
 
     /**
      * Sets required input data to start function fitting.
+     * If a result was available, it is discarded.
      *
      * @param newX   input points x where a linear single dimensional function f(x) =
      *            a * f0(x) + b * f1(x) + ...
@@ -143,11 +144,13 @@ public abstract class SingleDimensionFitter extends Fitter {
         sig = newSig;
 
         ndat = newX.length;
+        resultAvailable = false;
     }
 
     /**
      * Sets required input data to start function fitting and assuming constant
      * standard deviation errors in input data.
+     * If a result was available, it is discarded.
      *
      * @param newX   input points x where a linear single dimensional function f(x) =
      *            a * f0(x) + b * f1(x) + ...
@@ -170,6 +173,7 @@ public abstract class SingleDimensionFitter extends Fitter {
         Arrays.fill(sig, newSig);
 
         ndat = newX.length;
+        resultAvailable = false;
     }
 
     /**

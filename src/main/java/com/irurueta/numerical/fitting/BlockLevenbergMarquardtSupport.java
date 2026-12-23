@@ -120,34 +120,37 @@ final class BlockLevenbergMarquardtSupport {
     /**
      * Gets covariance of the common parameters.
      *
+     * @param resultAvailable true if the result of the last fit is still valid for the data of the fitter.
      * @return covariance of the common parameters, or null if no result is available.
      */
-    Matrix getCommonCovar() {
-        return covariance != null ? covariance.common() : null;
+    Matrix getCommonCovar(final boolean resultAvailable) {
+        return resultAvailable && covariance != null ? covariance.common() : null;
     }
 
     /**
      * Gets covariance of the parameters of a block.
      *
-     * @param block position of the block.
+     * @param block           position of the block.
+     * @param resultAvailable true if the result of the last fit is still valid for the data of the fitter.
      * @return covariance of the parameters of the block, or null if no result is available.
      * @throws IllegalArgumentException if the block is out of range.
      */
-    Matrix getBlockCovar(final int block) {
+    Matrix getBlockCovar(final int block, final boolean resultAvailable) {
         requireStructure(block).checkBlock(block);
-        return covariance != null ? covariance.blocks().get(block) : null;
+        return resultAvailable && covariance != null ? covariance.blocks().get(block) : null;
     }
 
     /**
      * Gets covariance between the parameters of a block and the common parameters.
      *
-     * @param block position of the block.
+     * @param block           position of the block.
+     * @param resultAvailable true if the result of the last fit is still valid for the data of the fitter.
      * @return covariance between the block and common parameters, or null if no result is available.
      * @throws IllegalArgumentException if the block is out of range.
      */
-    Matrix getBlockCommonCovar(final int block) {
+    Matrix getBlockCommonCovar(final int block, final boolean resultAvailable) {
         requireStructure(block).checkBlock(block);
-        return covariance != null ? covariance.blockCommons().get(block) : null;
+        return resultAvailable && covariance != null ? covariance.blockCommons().get(block) : null;
     }
 
     /**

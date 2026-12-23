@@ -23,6 +23,7 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -181,6 +182,32 @@ class SingleDimensionFitterTest {
         final var y = new double[NUM_SAMPLES];
 
         assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, y, SIGMA));
+    }
+
+    /**
+     * Verifies that setting input data with an array of standard deviations discards an available result.
+     */
+    @Test
+    void setInputData_whenSigmaArrayAndResultIsAvailable_discardsResult() {
+        final var fitter = createFitter();
+        fitter.resultAvailable = true;
+
+        fitter.setInputData(new double[NUM_SAMPLES], new double[NUM_SAMPLES], new double[NUM_SAMPLES]);
+
+        assertFalse(fitter.isResultAvailable());
+    }
+
+    /**
+     * Verifies that setting input data with a single standard deviation discards an available result.
+     */
+    @Test
+    void setInputData_whenSingleSigmaAndResultIsAvailable_discardsResult() {
+        final var fitter = createFitter();
+        fitter.resultAvailable = true;
+
+        fitter.setInputData(new double[NUM_SAMPLES], new double[NUM_SAMPLES], SIGMA);
+
+        assertFalse(fitter.isResultAvailable());
     }
 
     /**

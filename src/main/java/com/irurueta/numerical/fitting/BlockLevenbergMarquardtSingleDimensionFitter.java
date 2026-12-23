@@ -375,7 +375,7 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
      * @return covariance of the common parameters, or null if no result is available.
      */
     public Matrix getCommonCovar() {
-        return support.getCommonCovar();
+        return support.getCommonCovar(resultAvailable);
     }
 
     /**
@@ -386,7 +386,7 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
      * @throws IllegalArgumentException if the block is out of range.
      */
     public Matrix getBlockCovar(final int block) {
-        return support.getBlockCovar(block);
+        return support.getBlockCovar(block, resultAvailable);
     }
 
     /**
@@ -398,7 +398,7 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
      * @throws IllegalArgumentException if the block is out of range.
      */
     public Matrix getBlockCommonCovar(final int block) {
-        return support.getBlockCommonCovar(block);
+        return support.getBlockCommonCovar(block, resultAvailable);
     }
 
     /**

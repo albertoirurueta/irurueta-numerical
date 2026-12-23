@@ -23,7 +23,7 @@ import com.irurueta.statistics.MaxIterationsExceededException;
  * Fits provided data (x, y) to a non-linear function y = f(x) of several variables using the
  * Levenberg-Marquardt iterative algorithm, for problems whose parameters are split into a set of common parameters,
  * shared by all samples, and a number of independent blocks, where each sample depends on the common parameters and
- * on the parameters of a single block (for instance several curves sharing some of their parameters).
+ * on the parameters of a single block (for instance several surfaces sharing some of their parameters).
  * <p>
  * The blocks are eliminated with the Schur complement, so that the time per iteration and the memory grow linearly
  * with the number of blocks and samples. The solution is the same as the one of
@@ -158,7 +158,7 @@ public class BlockLevenbergMarquardtMultiDimensionFitter extends MultiDimensionF
      * @return covariance of the common parameters, or null if no result is available.
      */
     public Matrix getCommonCovar() {
-        return support.getCommonCovar();
+        return support.getCommonCovar(resultAvailable);
     }
 
     /**
@@ -169,7 +169,7 @@ public class BlockLevenbergMarquardtMultiDimensionFitter extends MultiDimensionF
      * @throws IllegalArgumentException if the block is out of range.
      */
     public Matrix getBlockCovar(final int block) {
-        return support.getBlockCovar(block);
+        return support.getBlockCovar(block, resultAvailable);
     }
 
     /**
@@ -181,7 +181,7 @@ public class BlockLevenbergMarquardtMultiDimensionFitter extends MultiDimensionF
      * @throws IllegalArgumentException if the block is out of range.
      */
     public Matrix getBlockCommonCovar(final int block) {
-        return support.getBlockCommonCovar(block);
+        return support.getBlockCommonCovar(block, resultAvailable);
     }
 
     /**
