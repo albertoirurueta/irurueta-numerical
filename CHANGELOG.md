@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Updated `irurueta-algebra` to 1.8.0-SNAPSHOT and `irurueta-statistics` to 1.5.0-SNAPSHOT, which it requires (#72).
+- The build of a release version now fails if it depends on SNAPSHOT versions (`maven-enforcer-plugin`) (#72).
 
 ### Fixed
 

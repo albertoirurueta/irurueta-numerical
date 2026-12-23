@@ -54,6 +54,8 @@ Notes:
   `src/main/resources/com/irurueta/numerical/build-info.properties` on every build (build timestamp, group/artifact/
   version, and CI commit/branch info pulled from Jenkins/Travis/GitLab env vars). This is expected, generated output —
   don't hand-edit it, and don't be surprised if it shows as a diff after a local build.
+- `maven-enforcer-plugin` (`requireReleaseDeps`, `onlyWhenRelease`) fails the build when the project version is a release
+  and any dependency is a SNAPSHOT; development (`-SNAPSHOT`) builds are not affected.
 - CI (`.github/workflows/develop.yml`, `master.yml`) runs on `develop` (deploys SNAPSHOT) and `master` (release),
   reporting to SonarCloud and publishing the Maven site to GitHub Pages plus artifacts to Maven Central.
 
