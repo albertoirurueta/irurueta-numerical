@@ -992,6 +992,35 @@ class BlockLevenbergMarquardtMultiVariateFitterTest {
     }
 
     /**
+     * Checks that held parameters are not subtracted from the degrees of freedom, so that chi square and the probability
+     * Q have their expected distribution when all block parameters are held at their true values.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenParametersAreHeld_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockFittingProblem(SEED + 2L * t, STATISTICS_BLOCK_SIZES,
+                    STATISTICS_SAMPLES_PER_BLOCK);
+            final var fitter = problem.blockFitter();
+            final var trueParams = problem.trueParams();
+            for (var j = problem.offset(0); j < trueParams.length; j++) {
+                fitter.hold(j, trueParams[j]);
+            }
+
+            fitter.fit();
+
+            assertEquals(problem.y().getRows() * STATISTICS_OUTPUTS - problem.offset(0),
+                    fitter.getChisqDegreesOfFreedom());
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
      * Checks that the probability Q is close to zero when the data has a term that the model cannot represent.
      *
      * @throws Exception if the problem cannot be fitted.

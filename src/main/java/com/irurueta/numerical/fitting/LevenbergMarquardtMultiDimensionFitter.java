@@ -259,12 +259,13 @@ public class LevenbergMarquardtMultiDimensionFitter extends MultiDimensionFitter
     /**
      * Returns degrees of freedom of computed chi square value.
      * Degrees of freedom is equal to the number of sampled data minus the
-     * number of estimated parameters.
+     * number of parameters estimated by the last fit. Parameters that were being held are not counted as estimated.
+     * Until a fit is run, all parameters are counted.
      *
      * @return degrees of freedom of computed chi square value.
      */
     public int getChisqDegreesOfFreedom() {
-        return ndat - solver.getMa();
+        return ndat - solver.getFittedParameters();
     }
 
     /**

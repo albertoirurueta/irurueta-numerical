@@ -79,6 +79,12 @@ abstract class BaseLevenbergMarquardtSolver {
     private boolean[] ia;
 
     /**
+     * Number of parameters estimated by the last fit, which are the ones that were not being held. Until a fit is
+     * run, it is the number of all parameters.
+     */
+    private int fittedParameters;
+
+    /**
      * Mean square error.
      */
     private double mse;
@@ -175,6 +181,17 @@ abstract class BaseLevenbergMarquardtSolver {
     }
 
     /**
+     * Gets number of parameters estimated by the last fit. Held parameters are not counted, and holding or releasing
+     * parameters has no effect until another fit is run, so this always matches the current chi square value.
+     *
+     * @return number of parameters that were not being held during the last fit, or number of all parameters if no fit
+     *     has been run since they were initialized.
+     */
+    int getFittedParameters() {
+        return fittedParameters;
+    }
+
+    /**
      * Gets mean square error.
      *
      * @return mean square error.
@@ -217,6 +234,7 @@ abstract class BaseLevenbergMarquardtSolver {
      */
     final void initializeParameters(final int numParams) {
         ma = numParams;
+        fittedParameters = numParams;
         ia = new boolean[numParams];
         Arrays.fill(ia, true);
     }
@@ -277,6 +295,13 @@ abstract class BaseLevenbergMarquardtSolver {
         final var atry = new double[ma];
         final var step = new double[ma];
 
+        fittedParameters = 0;
+        for (final var free : ia) {
+            if (free) {
+                fittedParameters++;
+            }
+        }
+
         // initialization
         accumulate(a);
         accept();
@@ -284,6 +309,7 @@ abstract class BaseLevenbergMarquardtSolver {
 
         var ochisq = chisq;
         var oNormalizedChisq = normalizedChisq;
+        var omse = mse;
         for (var iter = 0; iter < itmax; iter++) {
 
             if (done == ndone) {
@@ -315,6 +341,7 @@ abstract class BaseLevenbergMarquardtSolver {
                 alamda *= FittingConstants.LAMDA_DECREASE_FACTOR;
                 ochisq = chisq;
                 oNormalizedChisq = normalizedChisq;
+                omse = mse;
                 accept();
                 System.arraycopy(atry, 0, a, 0, ma);
             } else {
@@ -322,6 +349,7 @@ abstract class BaseLevenbergMarquardtSolver {
                 alamda *= FittingConstants.LAMDA_INCREASE_FACTOR;
                 chisq = ochisq;
                 normalizedChisq = oNormalizedChisq;
+                mse = omse;
             }
         }
 

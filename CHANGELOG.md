@@ -40,6 +40,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `getChisqDegreesOfFreedom()` of the two multi variate Levenberg-Marquardt fitters counts every output: it is
   samples x outputs - parameters instead of samples - parameters. With more than one output, it therefore differs from
   the divisor that gives the old `getChisq()` value (#73).
+- `getChisqDegreesOfFreedom()` of the six Levenberg-Marquardt fitters no longer subtracts the parameters that were held
+  during the last fit, so `getP()`, `getQ()` and `getReducedChisq()` are also correct when `hold` is used (#73).
+- `getMse()` of the six Levenberg-Marquardt fitters returned the mean square error of the last evaluated solution, even
+  if it had been rejected. It now belongs to the estimated parameters (#73).
+- `getP()` and `getQ()` of `LevenbergMarquardtSingleDimensionFitter` return 1 and 0 when there are no degrees of
+  freedom, as the other fitters do, instead of throwing `IllegalArgumentException` (#73).
 
 ## [1.8.0] - 2026-12-14
 

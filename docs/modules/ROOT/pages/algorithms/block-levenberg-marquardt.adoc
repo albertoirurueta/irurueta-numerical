@@ -343,7 +343,7 @@ mvn test -Dtest=BlockLevenbergMarquardtMultiVariateFitterBenchmarkTest -Diruruet
 * *There must be more samples than parameters*. The number of samples (elements or rows of stem:[x]) minus the number
   of parameters, held ones included, must be positive, and `fit()` throws a `FittingException` when it is zero or
   negative. Note that in the multi-variate fitter a sample with several output values counts only once here, although
-  `getChisqDegreesOfFreedom()` counts every output. When there are not enough samples, as in bundle
+  `getChisqDegreesOfFreedom()` counts every output, and held parameters are not subtracted there. When there are not enough samples, as in bundle
   adjustment with few views per point, provide one sample per output value instead: add a column to stem:[x] telling the
   evaluator which output the row refers to, keep a single column in stem:[y], and repeat the block in `sampleBlocks`. The
   multi dimension fitter takes data in that form.

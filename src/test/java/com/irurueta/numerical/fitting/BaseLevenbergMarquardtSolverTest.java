@@ -118,6 +118,45 @@ class BaseLevenbergMarquardtSolverTest {
     }
 
     /**
+     * Checks that the mean square error of the accepted solution is restored when a trial is rejected.
+     *
+     * @throws Exception if the loop fails.
+     */
+    @Test
+    void iterate_whenTrialIsRejected_restoresMseOfAcceptedSolution() throws Exception {
+        final var solver = new ScriptedSolver(DEGREES_OF_FREEDOM, 1.0, new double[][]{{2.0}, {2.0001}});
+
+        solver.iterate(new double[1]);
+
+        assertEquals(1, solver.accepted);
+        assertEquals(ACCEPTED_CHISQ / DEGREES_OF_FREEDOM, solver.getMse());
+    }
+
+    /**
+     * Checks that the number of fitted parameters does not count held ones, and that it belongs to the last fit.
+     *
+     * @throws Exception if the loop fails.
+     */
+    @Test
+    void getFittedParameters_whenParameterIsHeld_isUpdatedByNextFit() throws Exception {
+        final var solver = new ScriptedSolver(DEGREES_OF_FREEDOM, 1.0, new double[][]{{2.0}});
+        solver.initializeParameters(2);
+        assertEquals(2, solver.getFittedParameters());
+
+        solver.hold(0);
+        assertEquals(2, solver.getFittedParameters());
+
+        solver.iterate(new double[2]);
+        assertEquals(1, solver.getFittedParameters());
+
+        solver.free(0);
+        assertEquals(1, solver.getFittedParameters());
+
+        solver.iterate(new double[2]);
+        assertEquals(2, solver.getFittedParameters());
+    }
+
+    /**
      * Checks that trials following a rejected one are compared with the accepted solution.
      *
      * @throws Exception if the loop fails.

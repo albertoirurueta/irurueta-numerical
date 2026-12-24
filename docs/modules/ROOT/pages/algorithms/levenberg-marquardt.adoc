@@ -177,9 +177,10 @@ After `fit()` completes, each fitter exposes:
 * `getCovar()` — the covariance matrix stem:[C] of the fitted parameters.
 * `getAlpha()` — the curvature matrix stem:[\alpha] at the solution.
 * `getChisq()` — the final stem:[\chi^2] value, as defined above (not divided by its degrees of freedom).
-* `getChisqDegreesOfFreedom()` — the degrees of freedom stem:[\nu] of stem:[\chi^2]: stem:[N - M] in the single and
-  multi dimension fitters and stem:[N R - M] in the multi-variate one, which adds one term to stem:[\chi^2] per sample
-  and per each of its stem:[R] outputs.
+* `getChisqDegreesOfFreedom()` — the degrees of freedom stem:[\nu] of stem:[\chi^2]: stem:[N - M'] in the single and
+  multi dimension fitters and stem:[N R - M'] in the multi-variate one, which adds one term to stem:[\chi^2] per sample
+  and per each of its stem:[R] outputs. stem:[M'] is the number of parameters estimated by the last fit, without the
+  held ones.
 * `getP()` and `getQ()` — the probabilities, given by the chi-square distribution with stem:[\nu] degrees of freedom,
   of finding a stem:[\chi^2] value smaller and larger than the obtained one. A stem:[Q] close to 0 means that the model
   does not explain the data, or that the standard deviations are underestimated.

@@ -702,7 +702,7 @@ class BlockLevenbergMarquardtSingleDimensionFitterTest {
         fitter.fit();
         unadjusted.fit();
 
-        final var factor = fitter.getChisqDegreesOfFreedom() + 1.0;
+        final var factor = problem.y().length - fitter.getA().length + 1.0;
         assertScaled(unadjusted.getCommonCovar(), factor, fitter.getCommonCovar());
         for (var b = 0; b < NUM_BLOCKS; b++) {
             assertScaled(unadjusted.getBlockCovar(b), factor, fitter.getBlockCovar(b));
@@ -1015,6 +1015,34 @@ class BlockLevenbergMarquardtSingleDimensionFitterTest {
 
             fitter.fit();
 
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
+     * Checks that held parameters are not subtracted from the degrees of freedom, so that chi square and the probability
+     * Q have their expected distribution when all block parameters are held at their true values.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenParametersAreHeld_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockScalarFittingProblem(SEED + 2L * t, STATISTICS_DIMENSIONS,
+                    STATISTICS_BLOCK_SIZES);
+            final var fitter = problem.singleBlockFitter();
+            final var trueParams = problem.trueParams();
+            for (var j = problem.offset(0); j < trueParams.length; j++) {
+                fitter.hold(j, trueParams[j]);
+            }
+
+            fitter.fit();
+
+            assertEquals(problem.y().length - problem.offset(0), fitter.getChisqDegreesOfFreedom());
             statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
         }
 

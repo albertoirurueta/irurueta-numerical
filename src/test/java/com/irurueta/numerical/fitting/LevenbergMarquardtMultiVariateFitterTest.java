@@ -1269,7 +1269,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
 
-        final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+        final var chiSqrDegreesOfFreedom = npoints - SINE_UNI_PARAMS;
         final var chiSqr = fitter.getChisq();
 
         // probability that chi square can be smaller
@@ -1712,7 +1712,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
             assertNotNull(fitter.getCovar());
             assertTrue(fitter.getChisq() > 0);
 
-            final var chiSqrDegreesOfFreedom = npoints - SINE_UNI_PARAMS;
+            final var chiSqrDegreesOfFreedom = npoints - numParams;
             final var chiSqr = fitter.getChisq();
 
             // probability that chi square can be smaller
@@ -4457,6 +4457,35 @@ class LevenbergMarquardtMultiVariateFitterTest {
 
             fitter.fit();
 
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
+     * Checks that held parameters are not subtracted from the degrees of freedom, so that chi square and the probability
+     * Q have their expected distribution when all block parameters are held at their true values.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenParametersAreHeld_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockFittingProblem(SEED + 2L * t, STATISTICS_BLOCK_SIZES,
+                    STATISTICS_SAMPLES_PER_BLOCK);
+            final var fitter = problem.denseFitter();
+            final var trueParams = problem.trueParams();
+            for (var j = problem.offset(0); j < trueParams.length; j++) {
+                fitter.hold(j, trueParams[j]);
+            }
+
+            fitter.fit();
+
+            assertEquals(problem.y().getRows() * STATISTICS_OUTPUTS - problem.offset(0),
+                    fitter.getChisqDegreesOfFreedom());
             statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
         }
 

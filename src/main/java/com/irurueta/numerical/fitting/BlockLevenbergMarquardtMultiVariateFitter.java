@@ -312,12 +312,13 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
     /**
      * Returns degrees of freedom of computed chi square value.
      * Degrees of freedom is equal to the number of sampled data multiplied by the
-     * number of outputs of the function, minus the number of estimated parameters.
+     * number of outputs of the function, minus the number of parameters estimated by the last fit. Parameters that were
+     * being held are not counted as estimated. Until a fit is run, all parameters are counted.
      *
      * @return degrees of freedom of computed chi square value.
      */
     public int getChisqDegreesOfFreedom() {
-        return chisqDegreesOfFreedom(solver.getMa());
+        return chisqDegreesOfFreedom(solver.getFittedParameters());
     }
 
     /**
@@ -390,8 +391,8 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * function can be estimated along with their covariance blocks and chi
      * square value.
      *
-     * @throws FittingException         if fitting fails: there are not enough samples for the degrees of freedom to be
-     *                                  positive, a block or the reduced system is singular, the maximum number of
+     * @throws FittingException         if fitting fails: there are not more samples than parameters (held ones
+     *                                  included), a block or the reduced system is singular, the maximum number of
      *                                  iterations is reached or the evaluator fails.
      * @throws NotReadyException        if enough input data has not yet been provided.
      * @throws IllegalArgumentException if the number of sample blocks differs from the number of samples, or the number

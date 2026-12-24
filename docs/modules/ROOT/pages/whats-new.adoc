@@ -25,7 +25,9 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
   previous `getChisq()` value, divide the new one by samples (rows) - parameters. Estimated parameters and covariances
   do not change.
 * 🐛 `getChisqDegreesOfFreedom()` of the two multi variate Levenberg-Marquardt fitters now counts every output:
-  samples x outputs - parameters.
+  samples x outputs - parameters. In the six fitters, parameters held during the last fit are no longer subtracted.
+* 🐛 `getMse()` of the six Levenberg-Marquardt fitters now always belongs to the estimated parameters, and `getP()` and
+  `getQ()` of `LevenbergMarquardtSingleDimensionFitter` no longer fail when there are no degrees of freedom.
 * ⬆️ Updated `irurueta-algebra` to 1.8.0-SNAPSHOT and `irurueta-statistics` to 1.5.0-SNAPSHOT, which it requires.
 
 == 1.8.0
