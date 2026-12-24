@@ -47,7 +47,7 @@
         <dependency>
             <groupId>com.irurueta</groupId>
             <artifactId>irurueta-sorting</artifactId>
-            <version>1.4.2</version>
+            <version>1.5.0-SNAPSHOT</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
@@ -70,7 +70,7 @@
         </dependency>
     </dependencies>
     <repositories>
-        <!-- Maven Central snapshots, needed while irurueta-algebra and irurueta-statistics are consumed as SNAPSHOT -->
+        <!-- Maven Central snapshots, needed while irurueta dependencies are consumed as SNAPSHOT -->
         <repository>
             <id>central-portal-snapshots</id>
             <name>Central Portal Snapshots</name>

@@ -254,6 +254,6 @@ Current irurueta dependencies (keep in sync with `pom.xml` when one is added, re
 - `com.irurueta:irurueta-statistics` 1.5.0-SNAPSHOT, compile: distributions (`NormalDist`, `ChiSqDist`,
   `MultivariateNormalDist`), `Gamma`, randomizers (`UniformRandomizer`, `GaussianRandomizer`; used by
   `FastRandomSubsetSelector` and by tests).
-- `com.irurueta:irurueta-sorting` 1.4.2, compile: `Sorter` (sorting, median/selection).
+- `com.irurueta:irurueta-sorting` 1.5.0-SNAPSHOT, compile: `Sorter` (sorting, median/selection).
 - Note: algebra 1.8.0-SNAPSHOT needs statistics 1.5.0-SNAPSHOT (it uses `Copyable`), so upgrade both together, while
-  sorting 1.4.2 asks for statistics 1.4.2 and works with the version declared here.
+  sorting 1.5.0-SNAPSHOT uses statistics only in its own tests, so its version is independent.
