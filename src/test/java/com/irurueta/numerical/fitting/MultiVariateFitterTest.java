@@ -23,6 +23,7 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -201,6 +202,37 @@ class MultiVariateFitterTest {
         final var y = new Matrix(NUM_SAMPLES, NUM_OUTPUTS);
 
         assertThrows(IllegalArgumentException.class, () -> fitter.setInputData(x, y, SIGMA));
+    }
+
+    /**
+     * Verifies that setting input data with an array of standard deviations discards an available result.
+     *
+     * @throws WrongSizeException never happens.
+     */
+    @Test
+    void setInputData_whenSigmaArrayAndResultIsAvailable_discardsResult() throws WrongSizeException {
+        final var fitter = createFitter();
+        fitter.resultAvailable = true;
+
+        fitter.setInputData(new Matrix(NUM_SAMPLES, NUM_INPUTS), new Matrix(NUM_SAMPLES, NUM_OUTPUTS),
+                new double[NUM_SAMPLES]);
+
+        assertFalse(fitter.isResultAvailable());
+    }
+
+    /**
+     * Verifies that setting input data with a single standard deviation discards an available result.
+     *
+     * @throws WrongSizeException never happens.
+     */
+    @Test
+    void setInputData_whenSingleSigmaAndResultIsAvailable_discardsResult() throws WrongSizeException {
+        final var fitter = createFitter();
+        fitter.resultAvailable = true;
+
+        fitter.setInputData(new Matrix(NUM_SAMPLES, NUM_INPUTS), new Matrix(NUM_SAMPLES, NUM_OUTPUTS), SIGMA);
+
+        assertFalse(fitter.isResultAvailable());
     }
 
     /**

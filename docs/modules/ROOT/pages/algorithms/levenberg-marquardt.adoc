@@ -176,18 +176,30 @@ After `fit()` completes, each fitter exposes:
 * `getA()` — the fitted parameters stem:[\mathbf{a}].
 * `getCovar()` — the covariance matrix stem:[C] of the fitted parameters.
 * `getAlpha()` — the curvature matrix stem:[\alpha] at the solution.
-* `getChisq()` — the final stem:[\chi^2] value; `getChisqDegreesOfFreedom()`, `getP()`, and `getQ()` turn it
-  into a goodness-of-fit probability via the chi-square distribution.
+* `getChisq()` — the final stem:[\chi^2] value, as defined above (not divided by its degrees of freedom).
+* `getChisqDegreesOfFreedom()` — the degrees of freedom stem:[\nu] of stem:[\chi^2]: stem:[N - M'] in the single and
+  multi dimension fitters and stem:[N R - M'] in the multi-variate one, which adds one term to stem:[\chi^2] per sample
+  and per each of its stem:[R] outputs. stem:[M'] is the number of parameters estimated by the last fit, without the
+  held ones.
+* `getP()` and `getQ()` — the probabilities, given by the chi-square distribution with stem:[\nu] degrees of freedom,
+  of finding a stem:[\chi^2] value smaller and larger than the obtained one. A stem:[Q] close to 0 means that the model
+  does not explain the data, or that the standard deviations are underestimated.
+* `getReducedChisq()` — stem:[\chi^2 / \nu], close to 1 for a good fit. `LevenbergMarquardtSingleDimensionFitter` does
+  not have this method: divide `getChisq()` by `getChisqDegreesOfFreedom()`.
 * `getMse()` — mean square error of the residuals.
 
 `hold(i, val)` / `free(i)` let selected parameters be fixed at a known value during fitting (they are excluded
 from stem:[\delta \mathbf{a}] but still appear in the model), matching `Fitmrq`'s `hold`/`free` methods.
 Convergence is tuned via `setNdone(int)` (consecutive negligible-improvement iterations before stopping,
-default 4), `setItmax(int)` (maximum iterations, default 5000), and `setTol(double)` (the "negligible" threshold
-on stem:[\chi^2], default 1e-3).
+default 4), `setItmax(int)` (maximum iterations, default 5000), and `setTol(double)` (the "negligible" threshold,
+default 1e-3). The threshold applies to stem:[\chi^2 / (N - M)], not to the value returned by `getChisq()`: stem:[N] is
+the number of samples (also in the multi-variate fitter, whatever the number of outputs) and stem:[M] the number of
+parameters, held ones included. A change counts as negligible when it is smaller than the tolerance, taken both as an
+absolute value and relative to that quotient, whichever is larger.
 
 When the parameters split into common ones and independent blocks, each sample depending on a single block, the
-linear system of each pass is mostly zeros. `BlockLevenbergMarquardtMultiVariateFitter` exploits this structure, as
+linear system of each pass is mostly zeros. `BlockLevenbergMarquardtSingleDimensionFitter`,
+`BlockLevenbergMarquardtMultiDimensionFitter` and `BlockLevenbergMarquardtMultiVariateFitter` exploit this structure, as
 described in xref:algorithms/block-levenberg-marquardt.adoc[].
 
 TIP: By default (`setCovarianceAdjusted(true)`) the fitters additionally rescale the raw stem:[\boldsymbol{\alpha}^{-1}]

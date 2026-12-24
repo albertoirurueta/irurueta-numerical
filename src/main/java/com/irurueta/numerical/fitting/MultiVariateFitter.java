@@ -16,8 +16,6 @@
 package com.irurueta.numerical.fitting;
 
 import com.irurueta.algebra.Matrix;
-import com.irurueta.statistics.ChiSqDist;
-import com.irurueta.statistics.MaxIterationsExceededException;
 import java.util.Arrays;
 
 /**
@@ -136,6 +134,7 @@ public abstract class MultiVariateFitter extends Fitter {
 
     /**
      * Sets required input data to start function fitting.
+     * If a result was available, it is discarded.
      *
      * @param newX   input points x where a multi variate function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
@@ -158,11 +157,13 @@ public abstract class MultiVariateFitter extends Fitter {
         sig = newSig;
 
         ndat = newSig.length;
+        resultAvailable = false;
     }
 
     /**
      * Sets required input data to start function fitting and assuming constant
      * standard deviation errors in input data.
+     * If a result was available, it is discarded.
      *
      * @param newX   input points x where a multi variate function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
@@ -186,6 +187,7 @@ public abstract class MultiVariateFitter extends Fitter {
         ndat = newY.getRows();
         sig = new double[ndat];
         Arrays.fill(sig, newSig);
+        resultAvailable = false;
     }
 
     /**
@@ -230,18 +232,14 @@ public abstract class MultiVariateFitter extends Fitter {
     }
 
     /**
-     * Gets the probability of finding a smaller chi square value.
+     * Gets the degrees of freedom of the chi square value, which adds one term per sample and per output.
      *
-     * @param chisqValue       chi square value.
-     * @param degreesOfFreedom degrees of freedom of the chi square value.
-     * @return probability as a value between 0.0 and 1.0. It is 1.0 if there are no degrees of freedom.
-     * @throws MaxIterationsExceededException if convergence of incomplete gamma function cannot be reached.
+     * @param numberOfParameters number of estimated parameters.
+     * @return number of samples multiplied by the number of outputs, minus the number of estimated parameters. When
+     *     no input data has been provided, the number of parameters with negative sign.
      */
-    static double chisqProbability(final double chisqValue, final int degreesOfFreedom)
-            throws MaxIterationsExceededException {
-        if (degreesOfFreedom <= 0) {
-            return 1.0;
-        }
-        return ChiSqDist.cdf(chisqValue, degreesOfFreedom);
+    final int chisqDegreesOfFreedom(final int numberOfParameters) {
+        final var numberOfOutputs = y != null ? y.getColumns() : 0;
+        return ndat * numberOfOutputs - numberOfParameters;
     }
 }

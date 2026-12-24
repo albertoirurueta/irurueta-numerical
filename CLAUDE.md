@@ -96,6 +96,11 @@ Reordering members (public before private) can join two formerly separated dupli
 package-private helper (as issue #57 did with `Fitter#prepareFit`, `LevenbergMarquardtSolver#hold(int, double[], double)`
 and `MultiOptimizer#requireAvailable`), not with `CPD-OFF`.
 
+The three block Levenberg-Marquardt fitters share their state and operations through the package-private
+`BlockLevenbergMarquardtSupport`. Their one-line delegating accessors would still form duplicate runs, so each fitter
+orders the accessor groups differently (block structure, covariance, configuration, quality of the fit, and
+adjustment with `hold`/`free`). Keep those orders when adding or moving accessors, and run `mvn pmd:cpd` afterwards.
+
 ### SpotBugs baseline
 
 `mvn clean compile spotbugs:spotbugs` (report-only: no `check` goal bound, no `failOnError`; needs JDK 21, set
@@ -191,8 +196,9 @@ Full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`mandator
   selection utilities (`SubsetSelector`, `FastRandomSubsetSelector`) shared by all these estimators.
 - **`fitting`** — non-linear/linear curve/surface fitting: Levenberg-Marquardt fitters (single-dimension,
   multi-dimension, multi-variate) and linear fitters (plain and SVD-based), plus a simple straight-line fitter.
-  `BlockLevenbergMarquardtMultiVariateFitter` is the block-sparse (Schur complement) multi-variate variant for
-  parameters split into common ones and independent blocks.
+  `BlockLevenbergMarquardtSingleDimensionFitter`, `BlockLevenbergMarquardtMultiDimensionFitter` and
+  `BlockLevenbergMarquardtMultiVariateFitter` are their block-sparse (Schur complement) variants for parameters
+  split into common ones and independent blocks.
 - **`signal/processing`** — `KalmanFilter`, 1D convolution (`Convolver1D`), and measurement noise covariance
   estimation.
 

@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Levenberg-Marquardt fitter for problems whose parameters are split into common parameters and independent blocks
   (camera calibration, bundle adjustment). It eliminates the blocks with the Schur complement, so time per iteration
   and memory grow linearly with the number of blocks and samples, and it returns the covariance by blocks (#68).
+- `BlockLevenbergMarquardtSingleDimensionFitter` and `BlockLevenbergMarquardtMultiDimensionFitter`, with their
+  `BlockLevenbergMarquardtSingleDimensionFunctionEvaluator` and `BlockLevenbergMarquardtMultiDimensionFunctionEvaluator`:
+  the block counterparts of the single and multi dimension Levenberg-Marquardt fitters, working with plain arrays of
+  derivatives (#70).
 - Robust estimators (RANSAC, LMedS, MSAC, PROSAC, PROMedS) and their polynomial robust estimator counterparts accept an
   optional seed (`setSeed(Long)` / `getSeed()`), re-applied on each `estimate()` so the same seed and data always give
   the same result. Also added `SubsetSelector.create(int, long)` and `FastRandomSubsetSelector(int, long)` (#66).
@@ -25,6 +29,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Corrected the Javadoc of `FastRandomSubsetSelector.DEFAULT_SEED_RANDOMIZER_WITH_TIME` (#66).
+- `setInputData` of the single dimension, multi dimension and multi variate fitters discards the previous result, so
+  `isResultAvailable()` returns false until `fit()` is called again (#70).
+- `getChisq()` of the six Levenberg-Marquardt fitters (dense and block; single dimension, multi dimension and multi
+  variate) returned chi square already divided by samples - parameters. It now returns the undivided value, so `getP()`
+  and `getQ()`, which were wrong (`getQ()` was close to 1 for good and bad fits alike), and `getReducedChisq()`, which
+  was divided twice in the five fitters that have it, are now correct. Callers who need the old `getChisq()` value
+  should divide the new one by samples - parameters, where samples is the number of rows and parameters includes held
+  ones. Estimated parameters and covariances do not change (#73).
+- `getChisqDegreesOfFreedom()` of the two multi variate Levenberg-Marquardt fitters counts every output: it is
+  samples x outputs - parameters instead of samples - parameters. With more than one output, it therefore differs from
+  the divisor that gives the old `getChisq()` value (#73).
+- `getChisqDegreesOfFreedom()` of the six Levenberg-Marquardt fitters no longer subtracts the parameters that were held
+  during the last fit, so `getP()`, `getQ()` and `getReducedChisq()` are also correct when `hold` is used (#73).
+- `getMse()` of the six Levenberg-Marquardt fitters returned the mean square error of the last evaluated solution, even
+  if it had been rejected. It now belongs to the estimated parameters (#73).
+- `getP()` and `getQ()` of `LevenbergMarquardtSingleDimensionFitter` return 1 and 0 when there are no degrees of
+  freedom, as the other fitters do, instead of throwing `IllegalArgumentException` (#73).
 
 ## [1.8.0] - 2026-12-14
 

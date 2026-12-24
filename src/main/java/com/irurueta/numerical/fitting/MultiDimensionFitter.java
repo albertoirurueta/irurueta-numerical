@@ -132,6 +132,7 @@ public abstract class MultiDimensionFitter extends Fitter {
 
     /**
      * Sets required input data to start function fitting.
+     * If a result was available, it is discarded.
      *
      * @param newX   input points x where a multidimensional function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
@@ -154,11 +155,13 @@ public abstract class MultiDimensionFitter extends Fitter {
         sig = newSig;
 
         ndat = newY.length;
+        resultAvailable = false;
     }
 
     /**
      * Sets required input data to start function fitting and assuming constant
      * standard deviation errors in input data.
+     * If a result was available, it is discarded.
      *
      * @param newX   input points x where a multidimensional function f(x1, x2, ...)
      *            is evaluated and where each column of the matrix represents each
@@ -184,6 +187,7 @@ public abstract class MultiDimensionFitter extends Fitter {
         Arrays.fill(sig, newSig);
 
         ndat = newY.length;
+        resultAvailable = false;
     }
 
     /**
