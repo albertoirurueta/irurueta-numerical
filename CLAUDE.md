@@ -54,6 +54,8 @@ Notes:
   `src/main/resources/com/irurueta/numerical/build-info.properties` on every build (build timestamp, group/artifact/
   version, and CI commit/branch info pulled from Jenkins/Travis/GitLab env vars). This is expected, generated output —
   don't hand-edit it, and don't be surprised if it shows as a diff after a local build.
+- `maven-enforcer-plugin` (`requireReleaseDeps`, `onlyWhenRelease`) fails the build when the project version is a release
+  and any dependency is a SNAPSHOT; development (`-SNAPSHOT`) builds are not affected.
 - CI (`.github/workflows/develop.yml`, `master.yml`) runs on `develop` (deploys SNAPSHOT) and `master` (release),
   reporting to SonarCloud and publishing the Maven site to GitHub Pages plus artifacts to Maven Central.
 
@@ -234,7 +236,9 @@ account: reuse what already exists there instead of reimplementing it.
   runtime dependency" in `.claude/skills/iru-java-code-one-task/reference/code-style.md`.
 
 The sources are published on Maven Central as `<artifactId>-<version>-sources.jar`, next to each binary, under group
-`com.irurueta`. Download them for the exact versions declared in `pom.xml`; they land in
+`com.irurueta`. SNAPSHOT versions (binaries and sources) come instead from the Central Portal Snapshots repository
+declared in `pom.xml`, and their file names may carry a timestamp. Download them for the exact versions declared in
+`pom.xml`; they land in
 `~/.m2/repository/com/irurueta/<artifactId>/<version>/` and can be read without extracting them:
 
 ```bash
@@ -245,10 +249,11 @@ unzip -p ~/.m2/repository/com/irurueta/<artifactId>/<version>/<artifactId>-<vers
 
 Current irurueta dependencies (keep in sync with `pom.xml` when one is added, removed, upgraded or rescoped):
 
-- `com.irurueta:irurueta-algebra` 1.7.0, compile: `Matrix`, `Complex`, `Utils`/`ArrayUtils`, decompositions
+- `com.irurueta:irurueta-algebra` 1.8.0-SNAPSHOT, compile: `Matrix`, `Complex`, `Utils`/`ArrayUtils`, decompositions
   (`LUDecomposer`, `SingularValueDecomposer`, ...) and linear solvers (`GaussJordanElimination`).
-- `com.irurueta:irurueta-statistics` 1.4.2, compile: distributions (`NormalDist`, `ChiSqDist`,
+- `com.irurueta:irurueta-statistics` 1.5.0-SNAPSHOT, compile: distributions (`NormalDist`, `ChiSqDist`,
   `MultivariateNormalDist`), `Gamma`, randomizers (`UniformRandomizer`, `GaussianRandomizer`; used by
   `FastRandomSubsetSelector` and by tests).
 - `com.irurueta:irurueta-sorting` 1.4.2, compile: `Sorter` (sorting, median/selection).
-- Note: algebra and sorting depend transitively on the same `irurueta-statistics` 1.4.2.
+- Note: algebra 1.8.0-SNAPSHOT needs statistics 1.5.0-SNAPSHOT (it uses `Copyable`), so upgrade both together, while
+  sorting 1.4.2 asks for statistics 1.4.2 and works with the version declared here.
