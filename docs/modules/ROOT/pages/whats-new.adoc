@@ -20,6 +20,12 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
   and `FastRandomSubsetSelector(int, long)`.
 * 🐛 `setInputData` of the single dimension, multi dimension and multi variate fitters now discards the previous result,
   so `isResultAvailable()` returns false until `fit()` is called again.
+* 🐛 Fixed the chi square statistics of the six Levenberg-Marquardt fitters. `getChisq()` now returns the sum of the
+  weighted squared residuals without dividing it, so `getP()`, `getQ()` and `getReducedChisq()` are correct. To get the
+  previous `getChisq()` value, divide the new one by samples (rows) - parameters. Estimated parameters and covariances
+  do not change.
+* 🐛 `getChisqDegreesOfFreedom()` of the two multi variate Levenberg-Marquardt fitters now counts every output:
+  samples x outputs - parameters.
 * ⬆️ Updated `irurueta-algebra` to 1.8.0-SNAPSHOT and `irurueta-statistics` to 1.5.0-SNAPSHOT, which it requires.
 
 == 1.8.0

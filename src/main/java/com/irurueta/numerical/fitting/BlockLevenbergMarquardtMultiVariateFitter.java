@@ -33,9 +33,9 @@ import com.irurueta.statistics.MaxIterationsExceededException;
  * The reduced system of the common parameters is dense, and covariances between two different blocks are not computed.
  * Held parameters have zero covariance, also when the covariance is adjusted.
  * <p>
- * The degrees of freedom, which are the number of samples (rows of x and y) minus the number of parameters (held
- * ones included), must be positive. A sample having several outputs can be provided as one row per output when there
- * are not enough samples.
+ * The number of samples (rows of x and y) minus the number of parameters (held ones included) must be positive. A
+ * sample having several outputs can be provided as one row per output when there are not enough samples. The degrees
+ * of freedom of chi square, returned by {@link #getChisqDegreesOfFreedom()}, count every output of every sample.
  */
 public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitter {
 
@@ -311,13 +311,13 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
 
     /**
      * Returns degrees of freedom of computed chi square value.
-     * Degrees of freedom is equal to the number of sampled data minus the
-     * number of estimated parameters.
+     * Degrees of freedom is equal to the number of sampled data multiplied by the
+     * number of outputs of the function, minus the number of estimated parameters.
      *
      * @return degrees of freedom of computed chi square value.
      */
     public int getChisqDegreesOfFreedom() {
-        return ndat - solver.getMa();
+        return chisqDegreesOfFreedom(solver.getMa());
     }
 
     /**
@@ -326,7 +326,7 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
      * A value larger than 1.0 indicates that fit is not good or noise has been underestimated, and a value smaller than
      * 1.0 indicates that there is overfitting or noise has been overestimated.
      *
-     * @return chi square value.
+     * @return reduced chi square value.
      */
     public double getReducedChisq() {
         return getChisq() / getChisqDegreesOfFreedom();
@@ -413,9 +413,10 @@ public class BlockLevenbergMarquardtMultiVariateFitter extends MultiVariateFitte
 
     /**
      * Indicates whether covariance must be adjusted or not.
-     * When covariance adjustment is enabled, the covariance blocks are scaled by the degrees of freedom plus one,
-     * which gives the same covariance as the adjustment of {@link LevenbergMarquardtMultiVariateFitter} when no
-     * parameter is held. By default, covariance is adjusted after fitting finishes.
+     * When covariance adjustment is enabled, the covariance blocks are scaled by the number of samples minus the
+     * number of parameters plus one, which gives the same covariance as the adjustment of
+     * {@link LevenbergMarquardtMultiVariateFitter} when no parameter is held. By default, covariance is adjusted after
+     * fitting finishes.
      *
      * @return true if covariance must be adjusted, false otherwise.
      */

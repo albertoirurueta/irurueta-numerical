@@ -241,6 +241,16 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     private static final long SEED = 3_804_121_213L;
 
     /**
+     * Number of dimensions of the problems used to check the chi square statistics.
+     */
+    private static final int STATISTICS_DIMENSIONS = 1;
+
+    /**
+     * Number of parameters of each block of the problems used to check the chi square statistics.
+     */
+    private static final int[] STATISTICS_BLOCK_SIZES = {1, 2, 3, 1, 2};
+
+    /**
      * Checks that the constructor without arguments leaves the fitter with default values.
      */
     @Test
@@ -2619,6 +2629,51 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         }
 
         assertTrue(numValid > 0);
+    }
+
+    /**
+     * Checks that chi square and the probability Q have their expected distribution when the model is correct.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenModelIsCorrect_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockScalarFittingProblem(SEED + 2L * t, STATISTICS_DIMENSIONS,
+                    STATISTICS_BLOCK_SIZES);
+            final var fitter = problem.singleDenseFitter();
+
+            fitter.fit();
+
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
+     * Checks that the probability Q is close to zero when the data has a term that the model cannot represent.
+     *
+     * @throws Exception if the problem cannot be fitted.
+     */
+    @Test
+    void fit_whenModelIsWrong_hasZeroQ() throws Exception {
+        final var problem = new BlockScalarFittingProblem(SEED, STATISTICS_DIMENSIONS, STATISTICS_BLOCK_SIZES);
+        final var x = problem.pointValues();
+        final var y = problem.y();
+        final var sig = problem.sig();
+        for (var i = 0; i < y.length; i++) {
+            y[i] += ChisqStatistics.WRONG_TERM_RATIO * sig[i]
+                    * Math.sin(ChisqStatistics.WRONG_TERM_FREQUENCY * x[i]);
+        }
+        final var fitter = problem.singleDenseFitter();
+        fitter.setInputData(x, y, sig);
+
+        fitter.fit();
+
+        ChisqStatistics.assertWrongModel(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
     }
 
     /**

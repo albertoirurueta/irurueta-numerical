@@ -187,9 +187,7 @@ final class BlockScalarFittingProblem {
                     new double[numCommon], new double[blockSizes[block]]);
             final var noiseSigma = NOISE_SIGMA * uniform.nextDouble(1.0, 2.0);
             y[i] = value + noiseSigma * gaussian.nextGaussian();
-            // chi square is normalized by the degrees of freedom, so this gives it a value close to them, where the
-            // probabilities P and Q are far from 0 and 1
-            sig[i] = noiseSigma / Math.sqrt((double) numSamples - numParams);
+            sig[i] = noiseSigma;
             block = (block + 1) % blockSizes.length;
         }
     }

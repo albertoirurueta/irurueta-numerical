@@ -412,7 +412,7 @@ public class BlockLevenbergMarquardtMultiDimensionFitter extends MultiDimensionF
      * A value larger than 1.0 indicates that fit is not good or noise has been underestimated, and a value smaller than
      * 1.0 indicates that there is overfitting or noise has been overestimated.
      *
-     * @return chi square value.
+     * @return reduced chi square value.
      */
     public double getReducedChisq() {
         return getChisq() / getChisqDegreesOfFreedom();

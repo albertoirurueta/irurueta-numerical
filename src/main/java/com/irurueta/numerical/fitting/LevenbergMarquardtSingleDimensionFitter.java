@@ -310,7 +310,7 @@ public class LevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitt
      * Fits a function to provided data so that parameters associated to that
      * function can be estimated along with their covariance matrix and chi
      * square value.
-     * If chi square value is close to 1, the fit is usually good.
+     * If chi square divided by its degrees of freedom is close to 1, the fit is usually good.
      * If it is much larger, then error cannot be properly fitted.
      * If it is close to zero, then the model overfits the error.
      * Methods {@link #getP()} and {@link #getQ()} can also be used to determine

@@ -273,7 +273,7 @@ public class LevenbergMarquardtMultiDimensionFitter extends MultiDimensionFitter
      * A value larger than 1.0 indicates that fit is not good or noise has been underestimated, and a value smaller than
      * 1.0 indicates that there is overfitting or noise has been overestimated.
      *
-     * @return chi square value.
+     * @return reduced chi square value.
      */
     public double getReducedChisq() {
         return getChisq() / getChisqDegreesOfFreedom();
@@ -327,7 +327,7 @@ public class LevenbergMarquardtMultiDimensionFitter extends MultiDimensionFitter
      * Fits a function to provided data so that parameters associated to that
      * function can be estimated along with their covariance matrix and chi
      * square value.
-     * If chi square value is close to 1, the fit is usually good.
+     * If chi square divided by its degrees of freedom is close to 1, the fit is usually good.
      * If it is much larger, then error cannot be properly fitted.
      * If it is close to zero, then the model over-fits the error.
      * Methods {@link #getP()} and {@link #getQ()} can also be used to determine

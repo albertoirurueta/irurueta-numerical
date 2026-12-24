@@ -31,6 +31,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Corrected the Javadoc of `FastRandomSubsetSelector.DEFAULT_SEED_RANDOMIZER_WITH_TIME` (#66).
 - `setInputData` of the single dimension, multi dimension and multi variate fitters discards the previous result, so
   `isResultAvailable()` returns false until `fit()` is called again (#70).
+- `getChisq()` of the six Levenberg-Marquardt fitters (dense and block; single dimension, multi dimension and multi
+  variate) returned chi square already divided by samples - parameters. It now returns the undivided value, so `getP()`
+  and `getQ()`, which were wrong (`getQ()` was close to 1 for good and bad fits alike), and `getReducedChisq()`, which
+  was divided twice in the five fitters that have it, are now correct. Callers who need the old `getChisq()` value
+  should divide the new one by samples - parameters, where samples is the number of rows and parameters includes held
+  ones. Estimated parameters and covariances do not change (#73).
+- `getChisqDegreesOfFreedom()` of the two multi variate Levenberg-Marquardt fitters counts every output: it is
+  samples x outputs - parameters instead of samples - parameters. With more than one output, it therefore differs from
+  the divisor that gives the old `getChisq()` value (#73).
 
 ## [1.8.0] - 2026-12-14
 

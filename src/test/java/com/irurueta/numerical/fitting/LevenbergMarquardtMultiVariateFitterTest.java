@@ -263,6 +263,21 @@ class LevenbergMarquardtMultiVariateFitterTest {
     private static final long SEED = 3_239_066_708L;
 
     /**
+     * Number of parameters of each block of the problems used to check the chi square statistics.
+     */
+    private static final int[] STATISTICS_BLOCK_SIZES = {3, 4, 3};
+
+    /**
+     * Number of samples of each block of the problems used to check the chi square statistics.
+     */
+    private static final int STATISTICS_SAMPLES_PER_BLOCK = 12;
+
+    /**
+     * Number of outputs of the problems used to check the chi square statistics.
+     */
+    private static final int STATISTICS_OUTPUTS = 2;
+
+    /**
      * Checks that the constructor without arguments leaves the fitter with default values.
      *
      * @throws MaxIterationsExceededException if probabilities cannot be computed.
@@ -308,7 +323,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
         assertNull(fitter.getCovar());
         assertNull(fitter.getFunctionEvaluator());
         assertNull(fitter.getAlpha());
-        assertStatistics(fitter, 0.0, nPoints, 0.0, 1.0);
+        assertStatistics(fitter, 0.0, nPoints * NUM_VARIABLES, 0.0, 1.0);
         assertDefaultConfiguration(fitter);
     }
 
@@ -359,7 +374,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
         assertNull(fitter.getCovar());
         assertNull(fitter.getFunctionEvaluator());
         assertNull(fitter.getAlpha());
-        assertStatistics(fitter, 0.0, nPoints, 0.0, 1.0);
+        assertStatistics(fitter, 0.0, nPoints * NUM_VARIABLES, 0.0, 1.0);
         assertDefaultConfiguration(fitter);
     }
 
@@ -431,7 +446,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
         assertSame(fitter.getSig(), sig);
         assertSame(fitter.getFunctionEvaluator(), evaluator);
         assertEvaluatorSizes(fitter, nPoints);
-        assertStatistics(fitter, Double.NaN, 0, 1.0, 0.0);
+        assertStatistics(fitter, 0.0, nPoints, 0.0, 1.0);
         assertDefaultConfiguration(fitter);
     }
 
@@ -487,7 +502,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
         }
         assertSame(fitter.getFunctionEvaluator(), evaluator);
         assertEvaluatorSizes(fitter, nPoints);
-        assertStatistics(fitter, Double.NaN, 0, 1.0, 0.0);
+        assertStatistics(fitter, 0.0, nPoints, 0.0, 1.0);
         assertDefaultConfiguration(fitter);
     }
 
@@ -2430,7 +2445,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
         assertNotNull(fitter.getCovar());
         assertEquals(0.0, fitter.getChisq(), 0.0);
         assertEquals(0.0, fitter.getReducedChisq(), 0.0);
-        assertEquals(npoints - numParams, fitter.getChisqDegreesOfFreedom());
+        assertEquals(npoints * NUM_VARIABLES - numParams, fitter.getChisqDegreesOfFreedom());
         assertEquals(0.0, fitter.getP(), 0.0);
         assertEquals(1.0, fitter.getQ(), 0.0);
         assertFalse(fitter.isResultAvailable());
@@ -2449,7 +2464,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
 
-        final var chiSqrDegreesOfFreedom = npoints - SINE_UNI_PARAMS;
+        final var chiSqrDegreesOfFreedom = npoints * NUM_VARIABLES - numParams;
         final var chiSqr = fitter.getChisq();
 
         // probability that chi square can be smaller
@@ -3245,7 +3260,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
             assertEquals(SINE_UNI_PARAMS, fitter.getCovar().getColumns());
             assertTrue(fitter.getChisq() > 0);
 
-            final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+            final var chiSqrDegreesOfFreedom = npoints - SINE_UNI_PARAMS;
             final var chiSqr = fitter.getChisq();
 
             // probability that chi square can be smaller
@@ -4319,7 +4334,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
             assertNotNull(fitter.getCovar());
             assertEquals(0.0, fitter.getChisq(), 0.0);
             assertEquals(0.0, fitter.getReducedChisq(), 0.0);
-            assertEquals(npoints - numParams, fitter.getChisqDegreesOfFreedom());
+            assertEquals(npoints * NUM_VARIABLES - numParams, fitter.getChisqDegreesOfFreedom());
             assertEquals(0.0, fitter.getP(), 0.0);
             assertEquals(1.0, fitter.getQ(), 0.0);
             assertFalse(fitter.isResultAvailable());
@@ -4349,7 +4364,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
             assertEquals(numParams, fitter.getCovar().getColumns());
             assertTrue(fitter.getChisq() > 0);
 
-            final var chiSqrDegreesOfFreedom = npoints - numParams;
+            final var chiSqrDegreesOfFreedom = npoints * NUM_VARIABLES - numParams;
             final var chiSqr = fitter.getChisq();
 
             // probability that chi square can be smaller
@@ -4394,7 +4409,7 @@ class LevenbergMarquardtMultiVariateFitterTest {
 
                 jacobianTrans.multiply(jacobian, tmpInvCov);
 
-                final var w = 1.0 / ((chiSqrDegreesOfFreedom + 1) * sigma * sigma);
+                final var w = 1.0 / ((npoints - numParams + 1) * sigma * sigma);
                 tmpInvCov.multiplyByScalar(w);
                 invCov.add(tmpInvCov);
 
@@ -4424,6 +4439,71 @@ class LevenbergMarquardtMultiVariateFitterTest {
         }
 
         assertTrue(numValid > 0);
+    }
+
+    /**
+     * Checks that chi square and the probability Q have their expected distribution when the model is correct.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenModelIsCorrect_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockFittingProblem(SEED + 2L * t, STATISTICS_BLOCK_SIZES,
+                    STATISTICS_SAMPLES_PER_BLOCK);
+            final var fitter = problem.denseFitter();
+
+            fitter.fit();
+
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
+     * Checks that the probability Q is close to zero when the data has a term that the model cannot represent.
+     *
+     * @throws Exception if the problem cannot be fitted.
+     */
+    @Test
+    void fit_whenModelIsWrong_hasZeroQ() throws Exception {
+        final var problem = new BlockFittingProblem(SEED, STATISTICS_BLOCK_SIZES, STATISTICS_SAMPLES_PER_BLOCK);
+        final var x = problem.x();
+        final var y = new Matrix(problem.y());
+        final var sig = problem.sig();
+        for (var i = 0; i < y.getRows(); i++) {
+            final var term = ChisqStatistics.WRONG_TERM_RATIO * sig[i]
+                    * Math.sin(ChisqStatistics.WRONG_TERM_FREQUENCY * x.getElementAt(i, 0));
+            for (var n = 0; n < STATISTICS_OUTPUTS; n++) {
+                y.setElementAt(i, n, y.getElementAt(i, n) + term);
+            }
+        }
+        final var fitter = problem.denseFitter();
+        fitter.setInputData(x, y, sig);
+
+        fitter.fit();
+
+        ChisqStatistics.assertWrongModel(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+    }
+
+    /**
+     * Checks that the degrees of freedom of chi square count every output of every sample.
+     *
+     * @throws Exception if the problem cannot be fitted.
+     */
+    @Test
+    void getChisqDegreesOfFreedom_whenFunctionHasTwoOutputs_countsEveryOutput() throws Exception {
+        final var problem = new BlockFittingProblem(SEED, STATISTICS_BLOCK_SIZES, STATISTICS_SAMPLES_PER_BLOCK);
+        final var fitter = problem.denseFitter();
+
+        fitter.fit();
+
+        final var numSamples = STATISTICS_BLOCK_SIZES.length * STATISTICS_SAMPLES_PER_BLOCK;
+        assertEquals(numSamples * STATISTICS_OUTPUTS - problem.trueParams().length,
+                fitter.getChisqDegreesOfFreedom());
     }
 
     /**
