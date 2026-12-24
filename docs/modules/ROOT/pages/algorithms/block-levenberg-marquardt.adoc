@@ -175,7 +175,8 @@ C_{cc} = S^{-1}, \qquad C_{bc} = -Y_b\,C_{cc}, \qquad C_{bb} = V_b^{-1} + Y_b\,C
 |===
 
 They return `null` until a fit succeeds. With covariance adjustment enabled, which is the default, every block is
-scaled by the degrees of freedom plus one, as the dense fitter does when no parameter is held.
+scaled by the number of samples minus the number of parameters plus one, as the dense fitter does when no parameter is
+held.
 
 == Using the fitters
 
@@ -195,8 +196,12 @@ each call (including zeros), and no reference must be kept.
 
 The rest of the configuration is the same as the one of the dense fitters: `setNdone(int)`, `setItmax(int)`,
 `setTol(double)`, `setCovarianceAdjusted(boolean)`, and `hold(i, val)` / `free(i)`, where `i` is a position in
-`getA()`. `getChisq()`, `getReducedChisq()`, `getMse()`, `getP()` and `getQ()` give the same values as in the dense
-counterpart; in both of them `getChisq()` is already divided by the degrees of freedom. There is no `getAlpha()`.
+`getA()`. `getChisq()`, `getChisqDegreesOfFreedom()`, `getMse()`, `getP()` and `getQ()` give the same values as in the
+dense counterpart, with the meaning described in
+xref:algorithms/levenberg-marquardt.adoc#_library_implementation[its library implementation], and the convergence
+threshold set by `setTol(double)` applies to the same quantity. `getReducedChisq()` returns `getChisq()` divided by
+`getChisqDegreesOfFreedom()`, also in the single dimension fitter, whose dense counterpart does not have this method.
+There is no `getAlpha()`.
 
 == Example
 
@@ -335,9 +340,10 @@ mvn test -Dtest=BlockLevenbergMarquardtMultiVariateFitterBenchmarkTest -Diruruet
 * *Held parameters have zero covariance*, also with covariance adjustment enabled. This is the only case where the
   covariances differ from the ones of the dense fitters: with held parameters and adjustment enabled, the dense fitter
   inverts the curvature of all parameters and gives held ones a non-zero covariance.
-* *The degrees of freedom must be positive*. They are the number of samples (elements or rows of stem:[x]) minus the
-  number of parameters, held ones included, and `fit()` throws a `FittingException` when they are zero or negative.
-  Note that in the multi-variate fitter a sample with several output values counts only once. When there are not enough samples, as in bundle
+* *There must be more samples than parameters*. The number of samples (elements or rows of stem:[x]) minus the number
+  of parameters, held ones included, must be positive, and `fit()` throws a `FittingException` when it is zero or
+  negative. Note that in the multi-variate fitter a sample with several output values counts only once here, although
+  `getChisqDegreesOfFreedom()` counts every output, and held parameters are not subtracted there. When there are not enough samples, as in bundle
   adjustment with few views per point, provide one sample per output value instead: add a column to stem:[x] telling the
   evaluator which output the row refers to, keep a single column in stem:[y], and repeat the block in `sampleBlocks`. The
   multi dimension fitter takes data in that form.

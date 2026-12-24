@@ -33,8 +33,7 @@ import com.irurueta.statistics.MaxIterationsExceededException;
  * The reduced system of the common parameters is dense, and covariances between two different blocks are not computed.
  * Held parameters have zero covariance, also when the covariance is adjusted.
  * <p>
- * The degrees of freedom, which are the number of samples (elements of x and y) minus the number of
- * parameters (held ones included), must be positive.
+ * There must be more samples (elements of x and y) than parameters, held ones included.
  */
 public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitter {
 
@@ -267,12 +266,13 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
     /**
      * Returns degrees of freedom of computed chi square value.
      * Degrees of freedom is equal to the number of sampled data minus the
-     * number of estimated parameters.
+     * number of parameters estimated by the last fit. Parameters that were being held are not counted as estimated.
+     * Until a fit is run, all parameters are counted.
      *
      * @return degrees of freedom of computed chi square value.
      */
     public int getChisqDegreesOfFreedom() {
-        return ndat - solver.getMa();
+        return ndat - solver.getFittedParameters();
     }
 
     /**
@@ -281,7 +281,7 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
      * A value larger than 1.0 indicates that fit is not good or noise has been underestimated, and a value smaller than
      * 1.0 indicates that there is overfitting or noise has been overestimated.
      *
-     * @return chi square value.
+     * @return reduced chi square value.
      */
     public double getReducedChisq() {
         return getChisq() / getChisqDegreesOfFreedom();
@@ -329,9 +329,10 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
 
     /**
      * Indicates whether covariance must be adjusted or not.
-     * When covariance adjustment is enabled, the covariance blocks are scaled by the degrees of freedom plus one,
-     * which gives the same covariance as the adjustment of {@link LevenbergMarquardtSingleDimensionFitter} when no
-     * parameter is held. By default, covariance is adjusted after fitting finishes.
+     * When covariance adjustment is enabled, the covariance blocks are scaled by the number of samples minus the
+     * number of parameters plus one, which gives the same covariance as the adjustment of
+     * {@link LevenbergMarquardtSingleDimensionFitter} when no parameter is held. By default, covariance is adjusted after
+     * fitting finishes.
      *
      * @return true if covariance must be adjusted, false otherwise.
      */
@@ -429,8 +430,8 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
      * function can be estimated along with their covariance blocks and chi
      * square value.
      *
-     * @throws FittingException         if fitting fails: there are not enough samples for the degrees of freedom to be
-     *                                  positive, a block or the reduced system is singular, the maximum number of
+     * @throws FittingException         if fitting fails: there are not more samples than parameters (held ones
+     *                                  included), a block or the reduced system is singular, the maximum number of
      *                                  iterations is reached or the evaluator fails.
      * @throws NotReadyException        if enough input data has not yet been provided.
      * @throws IllegalArgumentException if the number of sample blocks differs from the number of samples, or the number

@@ -17,7 +17,6 @@ package com.irurueta.numerical.fitting;
 
 import com.irurueta.algebra.Matrix;
 import com.irurueta.numerical.NotReadyException;
-import com.irurueta.statistics.ChiSqDist;
 import com.irurueta.statistics.MaxIterationsExceededException;
 
 /**
@@ -257,13 +256,14 @@ public class LevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitt
 
     /**
      * Returns degrees of freedom of computed chi square value.
-     * Degrees of fredom is equal to the number of sampled data minus the
-     * number of estimated parameters.
+     * Degrees of freedom is equal to the number of sampled data minus the
+     * number of parameters estimated by the last fit. Parameters that were being held are not counted as estimated.
+     * Until a fit is run, all parameters are counted.
      *
      * @return degrees of freedom of computed chi square value.
      */
     public int getChisqDegreesOfFreedom() {
-        return ndat - solver.getMa();
+        return ndat - solver.getFittedParameters();
     }
 
     /**
@@ -303,14 +303,14 @@ public class LevenbergMarquardtSingleDimensionFitter extends SingleDimensionFitt
      *                                        usually for numerically unstable input values.
      */
     public double getP() throws MaxIterationsExceededException {
-        return ChiSqDist.cdf(getChisq(), getChisqDegreesOfFreedom());
+        return chisqProbability(getChisq(), getChisqDegreesOfFreedom());
     }
 
     /**
      * Fits a function to provided data so that parameters associated to that
      * function can be estimated along with their covariance matrix and chi
      * square value.
-     * If chi square value is close to 1, the fit is usually good.
+     * If chi square divided by its degrees of freedom is close to 1, the fit is usually good.
      * If it is much larger, then error cannot be properly fitted.
      * If it is close to zero, then the model overfits the error.
      * Methods {@link #getP()} and {@link #getQ()} can also be used to determine

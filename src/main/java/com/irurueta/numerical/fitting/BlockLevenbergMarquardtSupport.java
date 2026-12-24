@@ -160,8 +160,8 @@ final class BlockLevenbergMarquardtSupport {
      * @param model data and function being fitted.
      * @param sig   standard deviations of each sample.
      * @param a     initial parameters. On success they contain the estimated parameters.
-     * @throws FittingException         if fitting fails: there are not enough samples for the degrees of freedom to be
-     *                                  positive, a block or the reduced system is singular, the maximum number of
+     * @throws FittingException         if fitting fails: there are not more samples than parameters (held ones
+     *                                  included), a block or the reduced system is singular, the maximum number of
      *                                  iterations is reached or the function evaluation fails.
      * @throws IllegalArgumentException if the number of sample blocks differs from the number of samples, or the number
      *                                  of parameters differs from the one of the block structure.
@@ -179,7 +179,7 @@ final class BlockLevenbergMarquardtSupport {
         }
         if (numSamples <= a.length) {
             throw new FittingException("too few samples: " + numSamples + " samples for " + a.length
-                    + " parameters leave no degrees of freedom");
+                    + " parameters");
         }
 
         covariance = solver.fit(model, sig, structure, a);

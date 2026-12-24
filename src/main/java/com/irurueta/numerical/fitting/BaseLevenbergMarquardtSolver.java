@@ -79,14 +79,26 @@ abstract class BaseLevenbergMarquardtSolver {
     private boolean[] ia;
 
     /**
+     * Number of parameters estimated by the last fit, which are the ones that were not being held. Until a fit is
+     * run, it is the number of all parameters.
+     */
+    private int fittedParameters;
+
+    /**
      * Mean square error.
      */
     private double mse;
 
     /**
-     * Chi square value.
+     * Chi square value: sum of the squared residuals weighted by the reciprocal of their variances.
      */
     private double chisq;
+
+    /**
+     * Chi square value where each term is divided by the degrees of freedom. This is the value compared by the
+     * iteration loop to accept trial solutions and to detect convergence.
+     */
+    private double normalizedChisq;
 
     /**
      * Indicates whether covariance must be adjusted or not after fitting finishes.
@@ -169,6 +181,17 @@ abstract class BaseLevenbergMarquardtSolver {
     }
 
     /**
+     * Gets number of parameters estimated by the last fit. Held parameters are not counted, and holding or releasing
+     * parameters has no effect until another fit is run, so this always matches the current chi square value.
+     *
+     * @return number of parameters that were not being held during the last fit, or number of all parameters if no fit
+     *     has been run since they were initialized.
+     */
+    int getFittedParameters() {
+        return fittedParameters;
+    }
+
+    /**
      * Gets mean square error.
      *
      * @return mean square error.
@@ -178,7 +201,7 @@ abstract class BaseLevenbergMarquardtSolver {
     }
 
     /**
-     * Gets chi square value computed during last fit.
+     * Gets chi square value computed during last fit, without dividing it by its degrees of freedom.
      *
      * @return chi square value.
      */
@@ -211,6 +234,7 @@ abstract class BaseLevenbergMarquardtSolver {
      */
     final void initializeParameters(final int numParams) {
         ma = numParams;
+        fittedParameters = numParams;
         ia = new boolean[numParams];
         Arrays.fill(ia, true);
     }
@@ -271,12 +295,21 @@ abstract class BaseLevenbergMarquardtSolver {
         final var atry = new double[ma];
         final var step = new double[ma];
 
+        fittedParameters = 0;
+        for (final var free : ia) {
+            if (free) {
+                fittedParameters++;
+            }
+        }
+
         // initialization
         accumulate(a);
         accept();
         System.arraycopy(a, 0, atry, 0, ma);
 
         var ochisq = chisq;
+        var oNormalizedChisq = normalizedChisq;
+        var omse = mse;
         for (var iter = 0; iter < itmax; iter++) {
 
             if (done == ndone) {
@@ -299,20 +332,24 @@ abstract class BaseLevenbergMarquardtSolver {
             }
 
             accumulate(atry);
-            if (Math.abs(chisq - ochisq) < Math.max(tol, tol * chisq)) {
+            if (Math.abs(normalizedChisq - oNormalizedChisq) < Math.max(tol, tol * normalizedChisq)) {
                 done++;
             }
 
-            if (chisq < ochisq) {
+            if (normalizedChisq < oNormalizedChisq) {
                 // success, accept the new solution
                 alamda *= FittingConstants.LAMDA_DECREASE_FACTOR;
                 ochisq = chisq;
+                oNormalizedChisq = normalizedChisq;
+                omse = mse;
                 accept();
                 System.arraycopy(atry, 0, a, 0, ma);
             } else {
                 // failure, increase alamda
                 alamda *= FittingConstants.LAMDA_INCREASE_FACTOR;
                 chisq = ochisq;
+                normalizedChisq = oNormalizedChisq;
+                mse = omse;
             }
         }
 
@@ -325,6 +362,7 @@ abstract class BaseLevenbergMarquardtSolver {
      */
     final void resetStatistics() {
         chisq = 0.0;
+        normalizedChisq = 0.0;
         mse = 0.0;
     }
 
@@ -339,8 +377,9 @@ abstract class BaseLevenbergMarquardtSolver {
         // add to mse
         mse += dy * dy / Math.abs(degreesOfFreedom);
 
-        // and find chi square
-        chisq += dy * dy * sig2i / degreesOfFreedom;
+        // and find chi square. The loop compares the normalized value, so its operations must not change
+        normalizedChisq += dy * dy * sig2i / degreesOfFreedom;
+        chisq += dy * dy * sig2i;
     }
 
     /**

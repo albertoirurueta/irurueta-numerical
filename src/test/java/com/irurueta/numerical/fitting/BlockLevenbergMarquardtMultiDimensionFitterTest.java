@@ -47,6 +47,16 @@ class BlockLevenbergMarquardtMultiDimensionFitterTest {
     private static final long SEED = 70L;
 
     /**
+     * Number of dimensions of the problems used to check the chi square statistics.
+     */
+    private static final int STATISTICS_DIMENSIONS = 2;
+
+    /**
+     * Number of parameters of each block of the problems used to check the chi square statistics.
+     */
+    private static final int[] STATISTICS_BLOCK_SIZES = {1, 2, 3, 1, 2};
+
+    /**
      * Number of dimensions of the points.
      */
     private static final int DIMENSIONS = 2;
@@ -692,7 +702,7 @@ class BlockLevenbergMarquardtMultiDimensionFitterTest {
         fitter.fit();
         unadjusted.fit();
 
-        final var factor = fitter.getChisqDegreesOfFreedom() + 1.0;
+        final var factor = problem.y().length - fitter.getA().length + 1.0;
         assertScaled(unadjusted.getCommonCovar(), factor, fitter.getCommonCovar());
         for (var b = 0; b < NUM_BLOCKS; b++) {
             assertScaled(unadjusted.getBlockCovar(b), factor, fitter.getBlockCovar(b));
@@ -1005,6 +1015,79 @@ class BlockLevenbergMarquardtMultiDimensionFitterTest {
         assertEquals(expected.getChisq(), fitter.getChisq());
         assertTrue(expected.getCommonCovar().equals(fitter.getCommonCovar()));
         assertTrue(expected.getBlockCovar(1).equals(fitter.getBlockCovar(1)));
+    }
+
+    /**
+     * Checks that chi square and the probability Q have their expected distribution when the model is correct.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenModelIsCorrect_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockScalarFittingProblem(SEED + 2L * t, STATISTICS_DIMENSIONS,
+                    STATISTICS_BLOCK_SIZES);
+            final var fitter = problem.multiBlockFitter();
+
+            fitter.fit();
+
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
+     * Checks that held parameters are not subtracted from the degrees of freedom, so that chi square and the probability
+     * Q have their expected distribution when all block parameters are held at their true values.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenParametersAreHeld_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockScalarFittingProblem(SEED + 2L * t, STATISTICS_DIMENSIONS,
+                    STATISTICS_BLOCK_SIZES);
+            final var fitter = problem.multiBlockFitter();
+            final var trueParams = problem.trueParams();
+            for (var j = problem.offset(0); j < trueParams.length; j++) {
+                fitter.hold(j, trueParams[j]);
+            }
+
+            fitter.fit();
+
+            assertEquals(problem.y().length - problem.offset(0), fitter.getChisqDegreesOfFreedom());
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
+     * Checks that the probability Q is close to zero when the data has a term that the model cannot represent.
+     *
+     * @throws Exception if the problem cannot be fitted.
+     */
+    @Test
+    void fit_whenModelIsWrong_hasZeroQ() throws Exception {
+        final var problem = new BlockScalarFittingProblem(SEED, STATISTICS_DIMENSIONS, STATISTICS_BLOCK_SIZES);
+        final var x = problem.pointMatrix();
+        final var y = problem.y();
+        final var sig = problem.sig();
+        for (var i = 0; i < y.length; i++) {
+            y[i] += ChisqStatistics.WRONG_TERM_RATIO * sig[i]
+                    * Math.sin(ChisqStatistics.WRONG_TERM_FREQUENCY * x.getElementAt(i, 0));
+        }
+        final var fitter = problem.multiBlockFitter();
+        fitter.setInputData(x, y, sig);
+
+        fitter.fit();
+
+        ChisqStatistics.assertWrongModel(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
     }
 
     /**

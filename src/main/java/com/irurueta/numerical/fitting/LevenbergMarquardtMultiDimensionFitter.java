@@ -259,12 +259,13 @@ public class LevenbergMarquardtMultiDimensionFitter extends MultiDimensionFitter
     /**
      * Returns degrees of freedom of computed chi square value.
      * Degrees of freedom is equal to the number of sampled data minus the
-     * number of estimated parameters.
+     * number of parameters estimated by the last fit. Parameters that were being held are not counted as estimated.
+     * Until a fit is run, all parameters are counted.
      *
      * @return degrees of freedom of computed chi square value.
      */
     public int getChisqDegreesOfFreedom() {
-        return ndat - solver.getMa();
+        return ndat - solver.getFittedParameters();
     }
 
     /**
@@ -273,7 +274,7 @@ public class LevenbergMarquardtMultiDimensionFitter extends MultiDimensionFitter
      * A value larger than 1.0 indicates that fit is not good or noise has been underestimated, and a value smaller than
      * 1.0 indicates that there is overfitting or noise has been overestimated.
      *
-     * @return chi square value.
+     * @return reduced chi square value.
      */
     public double getReducedChisq() {
         return getChisq() / getChisqDegreesOfFreedom();
@@ -327,7 +328,7 @@ public class LevenbergMarquardtMultiDimensionFitter extends MultiDimensionFitter
      * Fits a function to provided data so that parameters associated to that
      * function can be estimated along with their covariance matrix and chi
      * square value.
-     * If chi square value is close to 1, the fit is usually good.
+     * If chi square divided by its degrees of freedom is close to 1, the fit is usually good.
      * If it is much larger, then error cannot be properly fitted.
      * If it is close to zero, then the model over-fits the error.
      * Methods {@link #getP()} and {@link #getQ()} can also be used to determine

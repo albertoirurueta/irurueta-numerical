@@ -241,6 +241,16 @@ class LevenbergMarquardtSingleDimensionFitterTest {
     private static final long SEED = 3_804_121_213L;
 
     /**
+     * Number of dimensions of the problems used to check the chi square statistics.
+     */
+    private static final int STATISTICS_DIMENSIONS = 1;
+
+    /**
+     * Number of parameters of each block of the problems used to check the chi square statistics.
+     */
+    private static final int[] STATISTICS_BLOCK_SIZES = {1, 2, 3, 1, 2};
+
+    /**
      * Checks that the constructor without arguments leaves the fitter with default values.
      */
     @Test
@@ -910,7 +920,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
 
-        final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+        final var chiSqrDegreesOfFreedom = npoints - LINE1_PARAMS;
         final var chiSqr = fitter.getChisq();
 
         // probability that chi square can be smaller
@@ -1007,7 +1017,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
 
-        final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+        final var chiSqrDegreesOfFreedom = npoints - LINE2_PARAMS;
         final var chiSqr = fitter.getChisq();
 
         // probability that chi square can be smaller
@@ -1111,7 +1121,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
 
-        final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+        final var chiSqrDegreesOfFreedom = npoints - SINE_PARAMS;
         final var chiSqr = fitter.getChisq();
 
         // probability that chi square can be smaller
@@ -1231,7 +1241,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
             assertNotNull(fitter.getCovar());
             assertTrue(fitter.getChisq() > 0);
 
-            final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+            final var chiSqrDegreesOfFreedom = npoints - numParams;
             final var chiSqr = fitter.getChisq();
 
             // probability that chi square can be smaller
@@ -1365,7 +1375,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
 
-        final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+        final var chiSqrDegreesOfFreedom = npoints - SINE_PARAMS;
         final var chiSqr = fitter.getChisq();
 
         // probability that chi square can be smaller
@@ -1486,7 +1496,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
 
-        final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+        final var chiSqrDegreesOfFreedom = npoints - numParams;
         final var chiSqr = fitter.getChisq();
 
         // probability that chi square can be smaller
@@ -1594,7 +1604,7 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         assertNotNull(fitter.getCovar());
         assertTrue(fitter.getChisq() > 0);
 
-        final var chiSqrDegreesOfFreedom = npoints - CONSTANT_PARAMS;
+        final var chiSqrDegreesOfFreedom = npoints - SINE_PARAMS;
         final var chiSqr = fitter.getChisq();
 
         // probability that chi square can be smaller
@@ -2619,6 +2629,93 @@ class LevenbergMarquardtSingleDimensionFitterTest {
         }
 
         assertTrue(numValid > 0);
+    }
+
+    /**
+     * Checks that chi square and the probability Q have their expected distribution when the model is correct.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenModelIsCorrect_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockScalarFittingProblem(SEED + 2L * t, STATISTICS_DIMENSIONS,
+                    STATISTICS_BLOCK_SIZES);
+            final var fitter = problem.singleDenseFitter();
+
+            fitter.fit();
+
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
+     * Checks that held parameters are not subtracted from the degrees of freedom, so that chi square and the probability
+     * Q have their expected distribution when all block parameters are held at their true values.
+     *
+     * @throws Exception if a problem cannot be fitted.
+     */
+    @Test
+    void fit_whenParametersAreHeld_hasExpectedChisqStatistics() throws Exception {
+        final var statistics = new ChisqStatistics();
+        for (var t = 0; t < ChisqStatistics.TRIALS; t++) {
+            // each problem uses the given seed and the next one
+            final var problem = new BlockScalarFittingProblem(SEED + 2L * t, STATISTICS_DIMENSIONS,
+                    STATISTICS_BLOCK_SIZES);
+            final var fitter = problem.singleDenseFitter();
+            final var trueParams = problem.trueParams();
+            for (var j = problem.offset(0); j < trueParams.length; j++) {
+                fitter.hold(j, trueParams[j]);
+            }
+
+            fitter.fit();
+
+            assertEquals(problem.y().length - problem.offset(0), fitter.getChisqDegreesOfFreedom());
+            statistics.add(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
+        }
+
+        statistics.assertCorrectModel();
+    }
+
+    /**
+     * Checks that probabilities are available when there are no degrees of freedom.
+     *
+     * @throws Exception if probabilities cannot be computed.
+     */
+    @Test
+    void getP_whenNoDegreesOfFreedom_returnsOne() throws Exception {
+        final var fitter = new LevenbergMarquardtSingleDimensionFitter();
+
+        assertEquals(0, fitter.getChisqDegreesOfFreedom());
+        assertEquals(1.0, fitter.getP());
+        assertEquals(0.0, fitter.getQ());
+    }
+
+    /**
+     * Checks that the probability Q is close to zero when the data has a term that the model cannot represent.
+     *
+     * @throws Exception if the problem cannot be fitted.
+     */
+    @Test
+    void fit_whenModelIsWrong_hasZeroQ() throws Exception {
+        final var problem = new BlockScalarFittingProblem(SEED, STATISTICS_DIMENSIONS, STATISTICS_BLOCK_SIZES);
+        final var x = problem.pointValues();
+        final var y = problem.y();
+        final var sig = problem.sig();
+        for (var i = 0; i < y.length; i++) {
+            y[i] += ChisqStatistics.WRONG_TERM_RATIO * sig[i]
+                    * Math.sin(ChisqStatistics.WRONG_TERM_FREQUENCY * x[i]);
+        }
+        final var fitter = problem.singleDenseFitter();
+        fitter.setInputData(x, y, sig);
+
+        fitter.fit();
+
+        ChisqStatistics.assertWrongModel(fitter.getChisq(), fitter.getChisqDegreesOfFreedom(), fitter.getQ());
     }
 
     /**

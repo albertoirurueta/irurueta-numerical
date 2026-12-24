@@ -230,4 +230,16 @@ public abstract class MultiVariateFitter extends Fitter {
         return x != null && y != null && x.getRows() == y.getRows() && x.getColumns() == numberOfDimensions
                 && y.getColumns() == numberOfVariables;
     }
+
+    /**
+     * Gets the degrees of freedom of the chi square value, which adds one term per sample and per output.
+     *
+     * @param numberOfParameters number of estimated parameters.
+     * @return number of samples multiplied by the number of outputs, minus the number of estimated parameters. When
+     *     no input data has been provided, the number of parameters with negative sign.
+     */
+    final int chisqDegreesOfFreedom(final int numberOfParameters) {
+        final var numberOfOutputs = y != null ? y.getColumns() : 0;
+        return ndat * numberOfOutputs - numberOfParameters;
+    }
 }
