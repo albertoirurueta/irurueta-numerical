@@ -29,6 +29,7 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 * 🐛 `getMse()` of the six Levenberg-Marquardt fitters now always belongs to the estimated parameters, and `getP()` and
   `getQ()` of `LevenbergMarquardtSingleDimensionFitter` no longer fail when there are no degrees of freedom.
 * ⬆️ Updated `irurueta-algebra` to 1.8.0-SNAPSHOT and `irurueta-statistics` to 1.5.0-SNAPSHOT, which it requires.
+* ⬆️ Updated `irurueta-sorting` to 1.5.0-SNAPSHOT.
 
 == 1.8.0
 
