@@ -45,14 +45,6 @@ import java.util.List;
 final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
 
     /**
-     * Smallest accepted ratio between a squared Cholesky pivot and the diagonal element it comes from. A smaller ratio
-     * means that the diagonal element has been cancelled up to rounding errors (a few hundred machine epsilons), so the
-     * system is numerically singular. {@link CholeskyDecomposer} only requires strictly positive pivots, which is not
-     * enough to detect it.
-     */
-    private static final double PIVOT_TOLERANCE = 1e-13;
-
-    /**
      * Data dependent part of the problem being fitted.
      */
     private Model model;
@@ -114,7 +106,7 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
      * @param newSig       standard deviations of each sample.
      * @param newStructure block structure, matching the number of samples and parameters.
      * @param a            initial parameters. On success they contain the estimated parameters.
-     * @return covariance blocks of the estimated parameters.
+     * @return covariance blocks of the estimated parameters, or null if covariances are disabled.
      * @throws FittingException if fitting fails or function evaluation fails.
      */
     Covariance fit(final Model newModel, final double[] newSig, final BlockStructure newStructure, final double[] a)
@@ -125,6 +117,9 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
             structure = newStructure;
             prepare();
             iterate(a);
+            if (!isCovarianceEnabled()) {
+                return null;
+            }
 
             // the last solve used lamda = 0, so its factorisations are those of the current equations
             return covariance(isCovarianceAdjusted() ? sig.length - getMa() + 1 : 1);
@@ -191,8 +186,8 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
         }
 
         // only the lower triangle has been computed, and the decomposer requires exact symmetry
-        mirrorLowerTriangle(reduced);
-        if (isSingular(reducedDecomposer, reducedReference)) {
+        BlockCholeskyHelper.mirrorLowerTriangle(reduced);
+        if (BlockCholeskyHelper.isSingular(reducedDecomposer, reducedReference)) {
             throw new FittingException("singular reduced system of common parameters");
         }
         reducedDecomposer.solve(reducedRhs, reducedSolution);
@@ -361,7 +356,7 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
             system.rhs.setElementAt(j, numCommon, current.bb[b][j]);
         }
 
-        if (isSingular(system.decomposer, system.reference)) {
+        if (BlockCholeskyHelper.isSingular(system.decomposer, system.reference)) {
             throw new FittingException("singular system for block " + b);
         }
         system.decomposer.solve(system.rhs, system.solution);
@@ -396,7 +391,7 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
         // inverse of the reduced system
         final var common = new Matrix(numCommon, numCommon);
         reducedDecomposer.solve(Matrix.identity(numCommon, numCommon), common);
-        mirrorLowerTriangle(common);
+        BlockCholeskyHelper.mirrorLowerTriangle(common);
 
         final var blocks = new ArrayList<Matrix>(blockSystems.length);
         final var blockCommons = new ArrayList<Matrix>(blockSystems.length);
@@ -428,7 +423,7 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
                     block.setElementAt(j, k, value);
                 }
             }
-            mirrorLowerTriangle(block);
+            BlockCholeskyHelper.mirrorLowerTriangle(block);
 
             scaleAndClearHeld(block, scale, structure.offsets[b], structure.offsets[b]);
             scaleAndClearHeld(blockCommon, scale, structure.offsets[b], 0);
@@ -439,63 +434,6 @@ final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {
         scaleAndClearHeld(common, scale, 0, 0);
 
         return new Covariance(common, blocks, blockCommons);
-    }
-
-    /**
-     * Scales a covariance block and sets to zero the rows and columns of held parameters.
-     *
-     * @param matrix       covariance block, modified in place.
-     * @param scale        scale factor.
-     * @param rowOffset    position of the parameter of the first row.
-     * @param columnOffset position of the parameter of the first column.
-     */
-    private void scaleAndClearHeld(final Matrix matrix, final double scale, final int rowOffset,
-                                   final int columnOffset) {
-        for (var j = 0; j < matrix.getRows(); j++) {
-            for (var k = 0; k < matrix.getColumns(); k++) {
-                final var free = isFree(rowOffset + j) && isFree(columnOffset + k);
-                matrix.setElementAt(j, k, free ? scale * matrix.getElementAt(j, k) : 0.0);
-            }
-        }
-    }
-
-    /**
-     * Copies the lower triangle of a square matrix into its upper triangle.
-     *
-     * @param matrix matrix to be made symmetric.
-     */
-    private static void mirrorLowerTriangle(final Matrix matrix) {
-        for (var j = 1; j < matrix.getRows(); j++) {
-            for (var k = 0; k < j; k++) {
-                matrix.setElementAt(k, j, matrix.getElementAt(j, k));
-            }
-        }
-    }
-
-    /**
-     * Factorises the input matrix of a decomposer and indicates whether it is numerically singular.
-     *
-     * @param decomposer decomposer having the matrix to be factorised as its input.
-     * @param reference  diagonal elements each squared pivot is compared to.
-     * @return true if the matrix is not positive definite or is numerically singular.
-     * @throws AlgebraException if the matrix cannot be decomposed.
-     */
-    private static boolean isSingular(final CholeskyDecomposer decomposer, final double[] reference)
-            throws AlgebraException {
-        decomposer.decompose();
-        if (!decomposer.isSPD()) {
-            return true;
-        }
-
-        final var r = decomposer.getR();
-        for (var j = 0; j < reference.length; j++) {
-            final var pivot = r.getElementAt(j, j);
-            // negated comparison so that NaN values are also considered singular
-            if (!(pivot * pivot > PIVOT_TOLERANCE * reference[j])) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**

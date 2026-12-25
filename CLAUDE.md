@@ -100,6 +100,10 @@ The three block Levenberg-Marquardt fitters share their state and operations thr
 `BlockLevenbergMarquardtSupport`. Their one-line delegating accessors would still form duplicate runs, so each fitter
 orders the accessor groups differently (block structure, covariance, configuration, quality of the fit, and
 adjustment with `hold`/`free`). Keep those orders when adding or moving accessors, and run `mvn pmd:cpd` afterwards.
+`BlockLevenbergMarquardtGroupFitter` does not use that support class (it has its own
+`BlockLevenbergMarquardtGroupSolver`), but it has the same accessors, so its accessor groups are ordered differently
+from those of the other three; the same rule applies to it. `BlockCholeskyHelper` holds the Cholesky helpers shared by
+both block solvers.
 
 ### SpotBugs baseline
 
@@ -198,7 +202,8 @@ Full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`mandator
   multi-dimension, multi-variate) and linear fitters (plain and SVD-based), plus a simple straight-line fitter.
   `BlockLevenbergMarquardtSingleDimensionFitter`, `BlockLevenbergMarquardtMultiDimensionFitter` and
   `BlockLevenbergMarquardtMultiVariateFitter` are their block-sparse (Schur complement) variants for parameters
-  split into common ones and independent blocks.
+  split into common ones and independent blocks. `BlockLevenbergMarquardtGroupFitter` is the variant where each sample
+  uses only some of the common parameters and the samples are read on demand by groups of blocks.
 - **`signal/processing`** — `KalmanFilter`, 1D convolution (`Convolver1D`), and measurement noise covariance
   estimation.
 

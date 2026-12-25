@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `BlockLevenbergMarquardtGroupFitter`, with `BlockLevenbergMarquardtSampleGroup`,
+  `BlockLevenbergMarquardtGroupReader`, `BlockLevenbergMarquardtGroupFunctionEvaluator` and
+  `BlockLevenbergMarquardtBlockCovarianceListener`: a block fitter where each sample uses only some of the common
+  parameters, and the samples are read on demand by groups of blocks, so that only one group is in memory (#78).
+- `setCovarianceEnabled(boolean)` / `isCovarianceEnabled()` in the block Levenberg-Marquardt fitters. With covariances
+  off, a converged fit does not do the last solve without damping, which fails when some parameter is not determined by
+  the samples. Covariances are still computed by default (#78).
 - `BlockLevenbergMarquardtMultiVariateFitter` and `BlockLevenbergMarquardtMultiVariateFunctionEvaluator`: a
   Levenberg-Marquardt fitter for problems whose parameters are split into common parameters and independent blocks
   (camera calibration, bundle adjustment). It eliminates the blocks with the Schur complement, so time per iteration
