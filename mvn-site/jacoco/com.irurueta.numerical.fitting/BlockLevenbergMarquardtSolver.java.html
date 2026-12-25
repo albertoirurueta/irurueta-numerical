@@ -1,0 +1,765 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BlockLevenbergMarquardtSolver.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.fitting</a> &gt; <span class="el_source">BlockLevenbergMarquardtSolver.java</span></div><h1>BlockLevenbergMarquardtSolver.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.fitting;
+
+import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.CholeskyDecomposer;
+import com.irurueta.algebra.Matrix;
+import com.irurueta.numerical.EvaluationException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Block-sparse Levenberg-Marquardt solver for problems whose parameters are split into common parameters and
+ * independent blocks.
+ * &lt;p&gt;
+ * The normal equations have an arrow structure:
+ * &lt;pre&gt;
+ *     | U    W[0] W[1] ... | | dc    |   | bc    |
+ *     | W[0]' V[0]         | | db[0] | = | bb[0] |
+ *     | W[1]'      V[1]    | | db[1] |   | bb[1] |
+ *     | ...             .. | | ...   |   | ...   |
+ * &lt;/pre&gt;
+ * The blocks are eliminated with the Schur complement, so that only the reduced system
+ * {@code S = U - sum(W[b] V[b]^-1 W[b]')} of the size of the common parameters and one system per block need to be
+ * factorised. No matrix of the size of all parameters is ever allocated.
+ * &lt;p&gt;
+ * Held parameters are kept in place as zero rows and columns with a unit diagonal and a zero right-hand side.
+ * The iteration loop is inherited from {@link BaseLevenbergMarquardtSolver}, and the data and the function being fitted
+ * are accessed through a {@link Model}, so that the solver does not depend on their types.
+ */
+<span class="fc" id="L45">final class BlockLevenbergMarquardtSolver extends BaseLevenbergMarquardtSolver {</span>
+
+    /**
+     * Data dependent part of the problem being fitted.
+     */
+    private Model model;
+
+    /**
+     * Standard deviations of each sample.
+     */
+    private double[] sig;
+
+    /**
+     * Block structure of the problem.
+     */
+    private BlockStructure structure;
+
+    /**
+     * Current normal equations.
+     */
+    private NormalEquations current;
+
+    /**
+     * Trial normal equations.
+     */
+    private NormalEquations trial;
+
+    /**
+     * Damped system of each block, along with its factorisation and solution.
+     */
+    private BlockSystem[] blockSystems;
+
+    /**
+     * Reduced system of the common parameters.
+     */
+    private Matrix reduced;
+
+    /**
+     * Factorisation of the reduced system.
+     */
+    private CholeskyDecomposer reducedDecomposer;
+
+    /**
+     * Right-hand side of the reduced system.
+     */
+    private Matrix reducedRhs;
+
+    /**
+     * Solution of the reduced system.
+     */
+    private Matrix reducedSolution;
+
+    /**
+     * Diagonal of the damped common equations, before the blocks are eliminated.
+     */
+    private double[] reducedReference;
+
+    /**
+     * Fits the function to the data.
+     *
+     * @param newModel     data and function being fitted.
+     * @param newSig       standard deviations of each sample.
+     * @param newStructure block structure, matching the number of samples and parameters.
+     * @param a            initial parameters. On success they contain the estimated parameters.
+     * @return covariance blocks of the estimated parameters, or null if covariances are disabled.
+     * @throws FittingException if fitting fails or function evaluation fails.
+     */
+    Covariance fit(final Model newModel, final double[] newSig, final BlockStructure newStructure, final double[] a)
+            throws FittingException {
+        try {
+<span class="fc" id="L115">            model = newModel;</span>
+<span class="fc" id="L116">            sig = newSig;</span>
+<span class="fc" id="L117">            structure = newStructure;</span>
+<span class="fc" id="L118">            prepare();</span>
+<span class="fc" id="L119">            iterate(a);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            if (!isCovarianceEnabled()) {</span>
+<span class="fc" id="L121">                return null;</span>
+            }
+
+            // the last solve used lamda = 0, so its factorisations are those of the current equations
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            return covariance(isCovarianceAdjusted() ? sig.length - getMa() + 1 : 1);</span>
+<span class="fc" id="L126">        } catch (final AlgebraException | EvaluationException e) {</span>
+<span class="fc" id="L127">            throw new FittingException(e);</span>
+        } finally {
+<span class="fc" id="L129">            release();</span>
+        }
+    }
+
+    /**
+     * Accumulates the trial normal equations at provided parameters.
+     *
+     * @param params parameters of the model function.
+     * @throws AlgebraException    if there are numerical instabilities.
+     * @throws EvaluationException if function evaluation fails.
+     */
+    @Override
+    void accumulate(final double[] params) throws AlgebraException, EvaluationException {
+<span class="fc" id="L142">        trial.clear();</span>
+<span class="fc" id="L143">        resetStatistics();</span>
+
+<span class="fc" id="L145">        final var degreesOfFreedom = sig.length - getMa();</span>
+<span class="fc" id="L146">        final var numOutputs = model.getNumberOfOutputs();</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        for (var i = 0; i &lt; sig.length; i++) {</span>
+<span class="fc" id="L148">            final var block = structure.sampleBlocks[i];</span>
+<span class="fc" id="L149">            model.evaluate(i, block, params);</span>
+
+<span class="fc" id="L151">            final var sig2i = 1.0 / (sig[i] * sig[i]);</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">            for (var n = 0; n &lt; numOutputs; n++) {</span>
+<span class="fc" id="L153">                final var dy = model.getResidual(i, n);</span>
+<span class="fc" id="L154">                accumulateCommon(n, dy, sig2i);</span>
+<span class="fc" id="L155">                accumulateBlock(block, n, dy, sig2i);</span>
+<span class="fc" id="L156">                addResidual(dy, sig2i, degreesOfFreedom);</span>
+            }
+        }
+<span class="fc" id="L159">    }</span>
+
+    /**
+     * Makes the trial normal equations the current ones.
+     */
+    @Override
+    void accept() {
+<span class="fc" id="L166">        final var previous = current;</span>
+<span class="fc" id="L167">        current = trial;</span>
+<span class="fc" id="L168">        trial = previous;</span>
+<span class="fc" id="L169">    }</span>
+
+    /**
+     * Solves the current normal equations eliminating the blocks with the Schur complement.
+     *
+     * @param lamda damping factor.
+     * @param step  array where the increments of parameters are stored.
+     * @throws AlgebraException if there are numerical instabilities.
+     * @throws FittingException if a block or the reduced system is singular.
+     */
+    @Override
+    void solve(final double lamda, final double[] step) throws AlgebraException, FittingException {
+<span class="fc" id="L181">        final var numCommon = structure.numCommon;</span>
+
+<span class="fc" id="L183">        initializeReducedSystem(lamda);</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        for (var b = 0; b &lt; blockSystems.length; b++) {</span>
+<span class="fc" id="L185">            eliminateBlock(b, lamda);</span>
+        }
+
+        // only the lower triangle has been computed, and the decomposer requires exact symmetry
+<span class="fc" id="L189">        BlockCholeskyHelper.mirrorLowerTriangle(reduced);</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        if (BlockCholeskyHelper.isSingular(reducedDecomposer, reducedReference)) {</span>
+<span class="fc" id="L191">            throw new FittingException(&quot;singular reduced system of common parameters&quot;);</span>
+        }
+<span class="fc" id="L193">        reducedDecomposer.solve(reducedRhs, reducedSolution);</span>
+
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        for (var j = 0; j &lt; numCommon; j++) {</span>
+<span class="fc" id="L196">            step[j] = reducedSolution.getElementAt(j, 0);</span>
+        }
+
+        // back substitution: db = t - Y * dc
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        for (var b = 0; b &lt; blockSystems.length; b++) {</span>
+<span class="fc" id="L201">            final var solution = blockSystems[b].solution;</span>
+<span class="fc" id="L202">            final var offset = structure.offsets[b];</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">            for (var j = 0; j &lt; solution.getRows(); j++) {</span>
+<span class="fc" id="L204">                var value = solution.getElementAt(j, numCommon);</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">                for (var k = 0; k &lt; numCommon; k++) {</span>
+<span class="fc" id="L206">                    value -= solution.getElementAt(j, k) * step[k];</span>
+                }
+<span class="fc" id="L208">                step[offset + j] = value;</span>
+            }
+        }
+<span class="fc" id="L211">    }</span>
+
+    /**
+     * Allocates the buffers needed to run the iterations. They are allocated once per fit.
+     *
+     * @throws AlgebraException if matrices cannot be created.
+     */
+    private void prepare() throws AlgebraException {
+<span class="fc" id="L219">        final var numCommon = structure.numCommon;</span>
+<span class="fc" id="L220">        final var numBlocks = structure.sizes.length;</span>
+
+<span class="fc" id="L222">        current = new NormalEquations(numCommon, structure.sizes);</span>
+<span class="fc" id="L223">        trial = new NormalEquations(numCommon, structure.sizes);</span>
+<span class="fc" id="L224">        model.initialize(structure);</span>
+
+<span class="fc" id="L226">        blockSystems = new BlockSystem[numBlocks];</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        for (var b = 0; b &lt; numBlocks; b++) {</span>
+<span class="fc" id="L228">            blockSystems[b] = new BlockSystem(structure.sizes[b], numCommon);</span>
+        }
+
+<span class="fc" id="L231">        reduced = new Matrix(numCommon, numCommon);</span>
+<span class="fc" id="L232">        reducedDecomposer = new CholeskyDecomposer(reduced);</span>
+<span class="fc" id="L233">        reducedRhs = new Matrix(numCommon, 1);</span>
+<span class="fc" id="L234">        reducedSolution = new Matrix(numCommon, 1);</span>
+<span class="fc" id="L235">        reducedReference = new double[numCommon];</span>
+<span class="fc" id="L236">    }</span>
+
+    /**
+     * Releases the data and buffers of the last fit.
+     */
+    private void release() {
+<span class="fc" id="L242">        model = null;</span>
+<span class="fc" id="L243">        sig = null;</span>
+<span class="fc" id="L244">        structure = null;</span>
+<span class="fc" id="L245">        current = null;</span>
+<span class="fc" id="L246">        trial = null;</span>
+<span class="fc" id="L247">        blockSystems = null;</span>
+<span class="fc" id="L248">        reduced = null;</span>
+<span class="fc" id="L249">        reducedDecomposer = null;</span>
+<span class="fc" id="L250">        reducedRhs = null;</span>
+<span class="fc" id="L251">        reducedSolution = null;</span>
+<span class="fc" id="L252">        reducedReference = null;</span>
+<span class="fc" id="L253">    }</span>
+
+    /**
+     * Adds the contribution of an output of the last evaluated sample to the common equations of the trial.
+     *
+     * @param n     output position.
+     * @param dy    residual of the output.
+     * @param sig2i reciprocal of the variance of the sample.
+     */
+    private void accumulateCommon(final int n, final double dy, final double sig2i) {
+<span class="fc" id="L263">        final var numCommon = structure.numCommon;</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        for (var j = 0; j &lt; numCommon; j++) {</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">            if (isFree(j)) {</span>
+<span class="fc" id="L266">                final var wt = model.getCommonDerivative(n, j) * sig2i;</span>
+<span class="fc bfc" id="L267" title="All 2 branches covered.">                for (var k = 0; k &lt;= j; k++) {</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">                    if (isFree(k)) {</span>
+<span class="fc" id="L269">                        trial.u[j * numCommon + k] += wt * model.getCommonDerivative(n, k);</span>
+                    }
+                }
+<span class="fc" id="L272">                trial.bc[j] += dy * wt;</span>
+            }
+        }
+<span class="fc" id="L275">    }</span>
+
+    /**
+     * Adds the contribution of an output of the last evaluated sample to the equations of its block in the trial.
+     *
+     * @param block position of the block of the sample.
+     * @param n     output position.
+     * @param dy    residual of the output.
+     * @param sig2i reciprocal of the variance of the sample.
+     */
+    private void accumulateBlock(final int block, final int n, final double dy, final double sig2i) {
+<span class="fc" id="L286">        final var numCommon = structure.numCommon;</span>
+<span class="fc" id="L287">        final var size = structure.sizes[block];</span>
+<span class="fc" id="L288">        final var offset = structure.offsets[block];</span>
+<span class="fc" id="L289">        final var v = trial.v[block];</span>
+<span class="fc" id="L290">        final var w = trial.w[block];</span>
+<span class="fc bfc" id="L291" title="All 2 branches covered.">        for (var j = 0; j &lt; size; j++) {</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">            if (isFree(offset + j)) {</span>
+<span class="fc" id="L293">                final var wt = model.getBlockDerivative(n, j) * sig2i;</span>
+<span class="fc bfc" id="L294" title="All 2 branches covered.">                for (var k = 0; k &lt;= j; k++) {</span>
+<span class="fc bfc" id="L295" title="All 2 branches covered.">                    if (isFree(offset + k)) {</span>
+<span class="fc" id="L296">                        v[j * size + k] += wt * model.getBlockDerivative(n, k);</span>
+                    }
+                }
+<span class="fc bfc" id="L299" title="All 2 branches covered.">                for (var k = 0; k &lt; numCommon; k++) {</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">                    if (isFree(k)) {</span>
+<span class="fc" id="L301">                        w[k * size + j] += wt * model.getCommonDerivative(n, k);</span>
+                    }
+                }
+<span class="fc" id="L304">                trial.bb[block][j] += dy * wt;</span>
+            }
+        }
+<span class="fc" id="L307">    }</span>
+
+    /**
+     * Sets the reduced system to the damped common equations, before any block is eliminated.
+     *
+     * @param lamda damping factor.
+     */
+    private void initializeReducedSystem(final double lamda) {
+<span class="fc" id="L315">        final var numCommon = structure.numCommon;</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">        for (var j = 0; j &lt; numCommon; j++) {</span>
+<span class="fc bfc" id="L317" title="All 2 branches covered.">            for (var k = 0; k &lt; j; k++) {</span>
+<span class="fc" id="L318">                reduced.setElementAt(j, k, current.u[j * numCommon + k]);</span>
+            }
+<span class="fc bfc" id="L320" title="All 2 branches covered.">            final var diagonal = isFree(j) ? current.u[j * numCommon + j] * (1.0 + lamda) : 1.0;</span>
+<span class="fc" id="L321">            reduced.setElementAt(j, j, diagonal);</span>
+<span class="fc" id="L322">            reducedReference[j] = diagonal;</span>
+<span class="fc" id="L323">            reducedRhs.setElementAt(j, 0, current.bc[j]);</span>
+        }
+<span class="fc" id="L325">    }</span>
+
+    /**
+     * Factorises the damped system of a block, computes {@code Y = V^-1 W'} and {@code t = V^-1 bb}, and subtracts
+     * {@code W Y} and {@code W t} from the reduced system.
+     *
+     * @param b     position of the block.
+     * @param lamda damping factor.
+     * @throws AlgebraException if there are numerical instabilities.
+     * @throws FittingException if the system of the block is singular.
+     */
+    private void eliminateBlock(final int b, final double lamda) throws AlgebraException, FittingException {
+<span class="fc" id="L337">        final var numCommon = structure.numCommon;</span>
+<span class="fc" id="L338">        final var size = structure.sizes[b];</span>
+<span class="fc" id="L339">        final var offset = structure.offsets[b];</span>
+<span class="fc" id="L340">        final var system = blockSystems[b];</span>
+<span class="fc" id="L341">        final var v = current.v[b];</span>
+<span class="fc" id="L342">        final var w = current.w[b];</span>
+
+<span class="fc bfc" id="L344" title="All 2 branches covered.">        for (var j = 0; j &lt; size; j++) {</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">            for (var k = 0; k &lt; j; k++) {</span>
+<span class="fc" id="L346">                system.damped.setElementAt(j, k, v[j * size + k]);</span>
+<span class="fc" id="L347">                system.damped.setElementAt(k, j, v[j * size + k]);</span>
+            }
+<span class="fc bfc" id="L349" title="All 2 branches covered.">            final var diagonal = isFree(offset + j) ? v[j * size + j] * (1.0 + lamda) : 1.0;</span>
+<span class="fc" id="L350">            system.damped.setElementAt(j, j, diagonal);</span>
+<span class="fc" id="L351">            system.reference[j] = diagonal;</span>
+
+<span class="fc bfc" id="L353" title="All 2 branches covered.">            for (var k = 0; k &lt; numCommon; k++) {</span>
+<span class="fc" id="L354">                system.rhs.setElementAt(j, k, w[k * size + j]);</span>
+            }
+<span class="fc" id="L356">            system.rhs.setElementAt(j, numCommon, current.bb[b][j]);</span>
+        }
+
+<span class="fc bfc" id="L359" title="All 2 branches covered.">        if (BlockCholeskyHelper.isSingular(system.decomposer, system.reference)) {</span>
+<span class="fc" id="L360">            throw new FittingException(&quot;singular system for block &quot; + b);</span>
+        }
+<span class="fc" id="L362">        system.decomposer.solve(system.rhs, system.solution);</span>
+
+<span class="fc bfc" id="L364" title="All 2 branches covered.">        for (var j = 0; j &lt; numCommon; j++) {</span>
+<span class="fc bfc" id="L365" title="All 2 branches covered.">            for (var k = 0; k &lt;= j; k++) {</span>
+<span class="fc" id="L366">                var value = reduced.getElementAt(j, k);</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">                for (var m = 0; m &lt; size; m++) {</span>
+<span class="fc" id="L368">                    value -= w[j * size + m] * system.solution.getElementAt(m, k);</span>
+                }
+<span class="fc" id="L370">                reduced.setElementAt(j, k, value);</span>
+            }
+
+<span class="fc" id="L373">            var value = reducedRhs.getElementAt(j, 0);</span>
+<span class="fc bfc" id="L374" title="All 2 branches covered.">            for (var m = 0; m &lt; size; m++) {</span>
+<span class="fc" id="L375">                value -= w[j * size + m] * system.solution.getElementAt(m, numCommon);</span>
+            }
+<span class="fc" id="L377">            reducedRhs.setElementAt(j, 0, value);</span>
+        }
+<span class="fc" id="L379">    }</span>
+
+    /**
+     * Computes the covariance blocks from the factorisations of the last solve.
+     *
+     * @param scale factor applied to the inverse of the curvature matrix.
+     * @return covariance blocks.
+     * @throws AlgebraException if there are numerical instabilities.
+     */
+    private Covariance covariance(final double scale) throws AlgebraException {
+<span class="fc" id="L389">        final var numCommon = structure.numCommon;</span>
+
+        // inverse of the reduced system
+<span class="fc" id="L392">        final var common = new Matrix(numCommon, numCommon);</span>
+<span class="fc" id="L393">        reducedDecomposer.solve(Matrix.identity(numCommon, numCommon), common);</span>
+<span class="fc" id="L394">        BlockCholeskyHelper.mirrorLowerTriangle(common);</span>
+
+<span class="fc" id="L396">        final var blocks = new ArrayList&lt;Matrix&gt;(blockSystems.length);</span>
+<span class="fc" id="L397">        final var blockCommons = new ArrayList&lt;Matrix&gt;(blockSystems.length);</span>
+<span class="fc bfc" id="L398" title="All 2 branches covered.">        for (var b = 0; b &lt; blockSystems.length; b++) {</span>
+<span class="fc" id="L399">            final var system = blockSystems[b];</span>
+<span class="fc" id="L400">            final var size = structure.sizes[b];</span>
+
+            // Cbc = -Y * Ccc
+<span class="fc" id="L403">            final var blockCommon = new Matrix(size, numCommon);</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">            for (var j = 0; j &lt; size; j++) {</span>
+<span class="fc bfc" id="L405" title="All 2 branches covered.">                for (var k = 0; k &lt; numCommon; k++) {</span>
+<span class="fc" id="L406">                    var value = 0.0;</span>
+<span class="fc bfc" id="L407" title="All 2 branches covered.">                    for (var m = 0; m &lt; numCommon; m++) {</span>
+<span class="fc" id="L408">                        value -= system.solution.getElementAt(j, m) * common.getElementAt(m, k);</span>
+                    }
+<span class="fc" id="L410">                    blockCommon.setElementAt(j, k, value);</span>
+                }
+            }
+
+            // Cbb = V^-1 + Y * Ccc * Y' = V^-1 - Cbc * Y'
+<span class="fc" id="L415">            final var block = new Matrix(size, size);</span>
+<span class="fc" id="L416">            system.decomposer.solve(Matrix.identity(size, size), block);</span>
+<span class="fc bfc" id="L417" title="All 2 branches covered.">            for (var j = 0; j &lt; size; j++) {</span>
+<span class="fc bfc" id="L418" title="All 2 branches covered.">                for (var k = 0; k &lt;= j; k++) {</span>
+<span class="fc" id="L419">                    var value = block.getElementAt(j, k);</span>
+<span class="fc bfc" id="L420" title="All 2 branches covered.">                    for (var m = 0; m &lt; numCommon; m++) {</span>
+<span class="fc" id="L421">                        value -= blockCommon.getElementAt(j, m) * system.solution.getElementAt(k, m);</span>
+                    }
+<span class="fc" id="L423">                    block.setElementAt(j, k, value);</span>
+                }
+            }
+<span class="fc" id="L426">            BlockCholeskyHelper.mirrorLowerTriangle(block);</span>
+
+<span class="fc" id="L428">            scaleAndClearHeld(block, scale, structure.offsets[b], structure.offsets[b]);</span>
+<span class="fc" id="L429">            scaleAndClearHeld(blockCommon, scale, structure.offsets[b], 0);</span>
+<span class="fc" id="L430">            blocks.add(block);</span>
+<span class="fc" id="L431">            blockCommons.add(blockCommon);</span>
+        }
+        // the common covariance is scaled last because the blocks are computed from the unscaled one
+<span class="fc" id="L434">        scaleAndClearHeld(common, scale, 0, 0);</span>
+
+<span class="fc" id="L436">        return new Covariance(common, blocks, blockCommons);</span>
+    }
+
+    /**
+     * Data dependent part of a block problem: it evaluates the function at each sample and provides its residuals and
+     * derivatives. Implementations keep the buffers where the last evaluated sample is stored, so that they can only be
+     * used by one fit at a time.
+     */
+    interface Model {
+
+        /**
+         * Allocates the buffers for a block structure. Called once at the start of each fit.
+         *
+         * @param structure block structure of the problem.
+         * @throws AlgebraException if matrices cannot be created.
+         */
+        void initialize(BlockStructure structure) throws AlgebraException;
+
+        /**
+         * Gets number of output values of the function.
+         *
+         * @return number of outputs.
+         */
+        int getNumberOfOutputs();
+
+        /**
+         * Evaluates sample i, taking its common and block parameters from the array of all parameters.
+         *
+         * @param i      sample position.
+         * @param block  position of the block of the sample.
+         * @param params all parameters of the function. Implementations must not keep a reference to this array.
+         * @throws AlgebraException    if there are numerical instabilities.
+         * @throws EvaluationException if function evaluation fails.
+         */
+        void evaluate(int i, int block, double[] params) throws AlgebraException, EvaluationException;
+
+        /**
+         * Gets residual (measured value minus modelled value) of the last evaluated sample.
+         *
+         * @param i      sample position.
+         * @param output output position.
+         * @return residual.
+         */
+        double getResidual(int i, int output);
+
+        /**
+         * Gets derivative of the last evaluated sample respect to a common parameter.
+         *
+         * @param output    output position.
+         * @param parameter position of the parameter among the common ones.
+         * @return derivative.
+         */
+        double getCommonDerivative(int output, int parameter);
+
+        /**
+         * Gets derivative respect to a parameter of the block of the last evaluated sample.
+         *
+         * @param output    output position.
+         * @param parameter position of the parameter within its block.
+         * @return derivative.
+         */
+        double getBlockDerivative(int output, int parameter);
+    }
+
+    /**
+     * Covariance blocks of the estimated parameters.
+     *
+     * @param common       covariance of the common parameters.
+     * @param blocks       covariance of the parameters of each block.
+     * @param blockCommons covariance between the parameters of each block and the common parameters.
+     */
+    record Covariance(Matrix common, List&lt;Matrix&gt; blocks, List&lt;Matrix&gt; blockCommons) {
+
+        /**
+         * Copies the lists of blocks.
+         */
+<span class="fc" id="L512">        Covariance {</span>
+<span class="fc" id="L513">            blocks = List.copyOf(blocks);</span>
+<span class="fc" id="L514">            blockCommons = List.copyOf(blockCommons);</span>
+<span class="fc" id="L515">        }</span>
+    }
+
+    /**
+     * Block structure of the parameters and samples of a problem.
+     */
+    static final class BlockStructure {
+
+        /**
+         * Number of common parameters.
+         */
+        private final int numCommon;
+
+        /**
+         * Number of parameters of each block.
+         */
+        private final int[] sizes;
+
+        /**
+         * Position of the first parameter of each block in the parameters array.
+         */
+        private final int[] offsets;
+
+        /**
+         * Block of each sample.
+         */
+        private final int[] sampleBlocks;
+
+        /**
+         * Total number of parameters.
+         */
+        private final int numParameters;
+
+        /**
+         * Constructor. The arrays are copied.
+         *
+         * @param numCommon    number of common parameters.
+         * @param blockSizes   number of parameters of each block.
+         * @param sampleBlocks block of each sample.
+         * @throws IllegalArgumentException if the number of common parameters is less than 1, there are no blocks, a
+         *                                  block size is less than 1, a sample block is out of range or an array is
+         *                                  null.
+         */
+<span class="fc" id="L558">        BlockStructure(final int numCommon, final int[] blockSizes, final int[] sampleBlocks) {</span>
+<span class="fc bfc" id="L559" title="All 8 branches covered.">            if (numCommon &lt; 1 || blockSizes == null || blockSizes.length == 0 || sampleBlocks == null) {</span>
+<span class="fc" id="L560">                throw new IllegalArgumentException(&quot;common parameters, block sizes and sample blocks are required&quot;);</span>
+            }
+<span class="fc" id="L562">            this.numCommon = numCommon;</span>
+<span class="fc" id="L563">            sizes = blockSizes.clone();</span>
+<span class="fc" id="L564">            offsets = new int[sizes.length];</span>
+<span class="fc" id="L565">            var offset = numCommon;</span>
+<span class="fc bfc" id="L566" title="All 2 branches covered.">            for (var b = 0; b &lt; sizes.length; b++) {</span>
+<span class="fc bfc" id="L567" title="All 2 branches covered.">                if (sizes[b] &lt; 1) {</span>
+<span class="fc" id="L568">                    throw new IllegalArgumentException(&quot;size of block &quot; + b + &quot; must be at least 1&quot;);</span>
+                }
+<span class="fc" id="L570">                offsets[b] = offset;</span>
+<span class="fc" id="L571">                offset = Math.addExact(offset, sizes[b]);</span>
+            }
+<span class="fc" id="L573">            numParameters = offset;</span>
+
+<span class="fc" id="L575">            this.sampleBlocks = sampleBlocks.clone();</span>
+<span class="fc bfc" id="L576" title="All 6 branches covered.">            if (Arrays.stream(this.sampleBlocks).anyMatch(block -&gt; block &lt; 0 || block &gt;= sizes.length)) {</span>
+<span class="fc" id="L577">                throw new IllegalArgumentException(&quot;sample block out of range&quot;);</span>
+            }
+<span class="fc" id="L579">        }</span>
+
+        /**
+         * Gets number of common parameters.
+         *
+         * @return number of common parameters.
+         */
+        int getNumberOfCommonParameters() {
+<span class="fc" id="L587">            return numCommon;</span>
+        }
+
+        /**
+         * Gets number of blocks.
+         *
+         * @return number of blocks.
+         */
+        int getNumberOfBlocks() {
+<span class="fc" id="L596">            return sizes.length;</span>
+        }
+
+        /**
+         * Gets number of samples.
+         *
+         * @return number of samples.
+         */
+        int getNumberOfSamples() {
+<span class="fc" id="L605">            return sampleBlocks.length;</span>
+        }
+
+        /**
+         * Gets total number of parameters.
+         *
+         * @return total number of parameters.
+         */
+        int getNumberOfParameters() {
+<span class="fc" id="L614">            return numParameters;</span>
+        }
+
+        /**
+         * Gets number of parameters of a block.
+         *
+         * @param block position of the block.
+         * @return number of parameters of the block.
+         * @throws IllegalArgumentException if the block is out of range.
+         */
+        int getBlockSize(final int block) {
+<span class="fc" id="L625">            checkBlock(block);</span>
+<span class="fc" id="L626">            return sizes[block];</span>
+        }
+
+        /**
+         * Gets position of the first parameter of a block in the parameters array.
+         *
+         * @param block position of the block.
+         * @return position of its first parameter.
+         * @throws IllegalArgumentException if the block is out of range.
+         */
+        int getBlockOffset(final int block) {
+<span class="fc" id="L637">            checkBlock(block);</span>
+<span class="fc" id="L638">            return offsets[block];</span>
+        }
+
+        /**
+         * Checks that a block position is valid.
+         *
+         * @param block position of the block.
+         * @throws IllegalArgumentException if the block is out of range.
+         */
+        void checkBlock(final int block) {
+<span class="fc bfc" id="L648" title="All 4 branches covered.">            if (block &lt; 0 || block &gt;= sizes.length) {</span>
+<span class="fc" id="L649">                throw new IllegalArgumentException(&quot;block out of range: &quot; + block);</span>
+            }
+<span class="fc" id="L651">        }</span>
+    }
+
+    /**
+     * Normal equations having an arrow structure. Matrices are stored row by row. Only the lower triangles of the
+     * diagonal blocks are accumulated.
+     */
+    private static final class NormalEquations {
+
+        /**
+         * Curvature of the common parameters (common x common).
+         */
+        private final double[] u;
+
+        /**
+         * Right-hand side of the common parameters.
+         */
+        private final double[] bc;
+
+        /**
+         * Curvature of each block (size x size).
+         */
+        private final double[][] v;
+
+        /**
+         * Curvature between the common parameters and each block (common x size).
+         */
+        private final double[][] w;
+
+        /**
+         * Right-hand side of each block.
+         */
+        private final double[][] bb;
+
+        /**
+         * Constructor.
+         *
+         * @param numCommon number of common parameters.
+         * @param sizes     number of parameters of each block.
+         */
+<span class="fc" id="L691">        private NormalEquations(final int numCommon, final int[] sizes) {</span>
+<span class="fc" id="L692">            u = new double[numCommon * numCommon];</span>
+<span class="fc" id="L693">            bc = new double[numCommon];</span>
+<span class="fc" id="L694">            v = new double[sizes.length][];</span>
+<span class="fc" id="L695">            w = new double[sizes.length][];</span>
+<span class="fc" id="L696">            bb = new double[sizes.length][];</span>
+<span class="fc bfc" id="L697" title="All 2 branches covered.">            for (var b = 0; b &lt; sizes.length; b++) {</span>
+<span class="fc" id="L698">                v[b] = new double[sizes[b] * sizes[b]];</span>
+<span class="fc" id="L699">                w[b] = new double[numCommon * sizes[b]];</span>
+<span class="fc" id="L700">                bb[b] = new double[sizes[b]];</span>
+            }
+<span class="fc" id="L702">        }</span>
+
+        /**
+         * Sets all elements to zero.
+         */
+        private void clear() {
+<span class="fc" id="L708">            Arrays.fill(u, 0.0);</span>
+<span class="fc" id="L709">            Arrays.fill(bc, 0.0);</span>
+<span class="fc bfc" id="L710" title="All 2 branches covered.">            for (var b = 0; b &lt; v.length; b++) {</span>
+<span class="fc" id="L711">                Arrays.fill(v[b], 0.0);</span>
+<span class="fc" id="L712">                Arrays.fill(w[b], 0.0);</span>
+<span class="fc" id="L713">                Arrays.fill(bb[b], 0.0);</span>
+            }
+<span class="fc" id="L715">        }</span>
+    }
+
+    /**
+     * Damped system of a block.
+     */
+    private static final class BlockSystem {
+
+        /**
+         * Damped curvature of the block.
+         */
+        private final Matrix damped;
+
+        /**
+         * Factorisation of the damped curvature.
+         */
+        private final CholeskyDecomposer decomposer;
+
+        /**
+         * Diagonal of the damped curvature.
+         */
+        private final double[] reference;
+
+        /**
+         * Right-hand sides: the transposed curvature with the common parameters followed by the right-hand side of the
+         * block.
+         */
+        private final Matrix rhs;
+
+        /**
+         * Solutions: {@code Y = V^-1 W'} followed by {@code t = V^-1 bb}.
+         */
+        private final Matrix solution;
+
+        /**
+         * Constructor.
+         *
+         * @param size      number of parameters of the block.
+         * @param numCommon number of common parameters.
+         * @throws AlgebraException if matrices cannot be created.
+         */
+<span class="fc" id="L756">        private BlockSystem(final int size, final int numCommon) throws AlgebraException {</span>
+<span class="fc" id="L757">            damped = new Matrix(size, size);</span>
+<span class="fc" id="L758">            decomposer = new CholeskyDecomposer(damped);</span>
+<span class="fc" id="L759">            reference = new double[size];</span>
+<span class="fc" id="L760">            rhs = new Matrix(size, numCommon + 1);</span>
+<span class="fc" id="L761">            solution = new Matrix(size, numCommon + 1);</span>
+<span class="fc" id="L762">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

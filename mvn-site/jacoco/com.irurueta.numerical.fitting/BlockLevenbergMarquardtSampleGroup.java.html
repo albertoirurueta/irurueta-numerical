@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BlockLevenbergMarquardtSampleGroup.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.fitting</a> &gt; <span class="el_source">BlockLevenbergMarquardtSampleGroup.java</span></div><h1>BlockLevenbergMarquardtSampleGroup.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.fitting;
+
+import com.irurueta.algebra.Matrix;
+
+/**
+ * Samples of one group of consecutive blocks, as provided by a {@link BlockLevenbergMarquardtGroupReader} to a
+ * {@link BlockLevenbergMarquardtGroupFitter}. Each sample has an input point, a measured value and its standard
+ * deviation, belongs to a single block and uses some of the common parameters.
+ * &lt;p&gt;
+ * To save memory, the arrays and the matrix given to the constructor are not copied. They must not be modified while
+ * the group is being used by a fitter, which is until the fitter asks its reader for another group or the fit ends.
+ */
+public final class BlockLevenbergMarquardtSampleGroup {
+
+    /**
+     * Position of the block of each sample among all blocks.
+     */
+    private final int[] sampleBlocks;
+
+    /**
+     * Positions of the common parameters used by each sample, or null if every sample uses all of them.
+     */
+    private final int[][] commonParameters;
+
+    /**
+     * Input points, one per row.
+     */
+    private final Matrix x;
+
+    /**
+     * Measured values.
+     */
+    private final double[] y;
+
+    /**
+     * Standard deviations of the samples.
+     */
+    private final double[] sig;
+
+    /**
+     * Constructor. Neither the arrays nor the matrix are copied.
+     *
+     * @param sampleBlocks     position of the block of each sample among all blocks, not within the group.
+     * @param commonParameters positions of the common parameters used by each sample, in any order and without
+     *                         repetitions, or null if every sample uses all of them. Samples can share the same array.
+     * @param x                input points where the function is evaluated, one per row.
+     * @param y                measured values of the function, one per sample.
+     * @param sig              standard deviations of each sample.
+     * @throws IllegalArgumentException if an argument other than commonParameters is null, if the common parameters of
+     *                                  a sample are null, or if the sizes of the arguments differ.
+     */
+    public BlockLevenbergMarquardtSampleGroup(final int[] sampleBlocks, final int[][] commonParameters, final Matrix x,
+<span class="fc" id="L68">                                              final double[] y, final double[] sig) {</span>
+<span class="fc bfc" id="L69" title="All 8 branches covered.">        if (sampleBlocks == null || x == null || y == null || sig == null) {</span>
+<span class="fc" id="L70">            throw new IllegalArgumentException(&quot;sample blocks, points, values and deviations are required&quot;);</span>
+        }
+<span class="fc" id="L72">        final var numSamples = sampleBlocks.length;</span>
+<span class="fc bfc" id="L73" title="All 6 branches covered.">        if (x.getRows() != numSamples || y.length != numSamples || sig.length != numSamples) {</span>
+<span class="fc" id="L74">            throw new IllegalArgumentException(&quot;all sample data must have the same number of samples&quot;);</span>
+        }
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (commonParameters != null) {</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            if (commonParameters.length != numSamples) {</span>
+<span class="fc" id="L78">                throw new IllegalArgumentException(&quot;common parameters are required for each sample&quot;);</span>
+            }
+<span class="fc bfc" id="L80" title="All 2 branches covered.">            for (final var parameters : commonParameters) {</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">                if (parameters == null) {</span>
+<span class="fc" id="L82">                    throw new IllegalArgumentException(&quot;common parameters of a sample cannot be null&quot;);</span>
+                }
+            }
+        }
+
+<span class="fc" id="L87">        this.sampleBlocks = sampleBlocks;</span>
+<span class="fc" id="L88">        this.commonParameters = commonParameters;</span>
+<span class="fc" id="L89">        this.x = x;</span>
+<span class="fc" id="L90">        this.y = y;</span>
+<span class="fc" id="L91">        this.sig = sig;</span>
+<span class="fc" id="L92">    }</span>
+
+    /**
+     * Gets number of samples of the group.
+     *
+     * @return number of samples.
+     */
+    public int getNumberOfSamples() {
+<span class="fc" id="L100">        return sampleBlocks.length;</span>
+    }
+
+    /**
+     * Gets position of the block of each sample among all blocks.
+     *
+     * @return block of each sample.
+     */
+    int[] getSampleBlocks() {
+<span class="fc" id="L109">        return sampleBlocks;</span>
+    }
+
+    /**
+     * Gets positions of the common parameters used by each sample.
+     *
+     * @return common parameters of each sample, or null if every sample uses all of them.
+     */
+    int[][] getCommonParameters() {
+<span class="fc" id="L118">        return commonParameters;</span>
+    }
+
+    /**
+     * Gets input points.
+     *
+     * @return input points, one per row.
+     */
+    Matrix getX() {
+<span class="fc" id="L127">        return x;</span>
+    }
+
+    /**
+     * Gets measured values.
+     *
+     * @return measured values.
+     */
+    double[] getY() {
+<span class="fc" id="L136">        return y;</span>
+    }
+
+    /**
+     * Gets standard deviations of the samples.
+     *
+     * @return standard deviations.
+     */
+    double[] getSig() {
+<span class="fc" id="L145">        return sig;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

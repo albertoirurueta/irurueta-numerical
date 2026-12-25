@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LinearKeyframeInterpolator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.interpolation</a> &gt; <span class="el_source">LinearKeyframeInterpolator.java</span></div><h1>LinearKeyframeInterpolator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.interpolation;
+
+/**
+ * Keyframe interpolator using the linear mode: each component changes at a constant rate between two keyframes.
+ * &lt;p&gt;
+ * For a time {@code x} in segment {@code k}, having duration {@code d = x[k+1] - x[k]} and
+ * {@code s = (x - x[k]) / d}, the value is {@code v[k] + s * (v[k+1] - v[k])}.
+ * &lt;p&gt;
+ * Out of the range of the keyframes, the first or the last value is held, unless extrapolation is requested, in which
+ * case the first or the last segment is continued.
+ * &lt;p&gt;
+ * Instances are immutable and can be shared by several threads. The arrays provided to the constructors are
+ * referenced, not copied, and they must not be modified.
+ */
+public final class LinearKeyframeInterpolator extends KeyframeInterpolator {
+
+    /**
+     * Constructor of an interpolator that holds the first and last values out of range.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing. It must not be modified.
+     * @param values values of the keyframes, stored keyframe after keyframe. It must not be modified.
+     * @param components number of components of each value.
+     * @throws IllegalArgumentException if an array is null, there are no keyframes, the number of components is lower
+     *                                  than 1, the length of values is not the number of keyframes times the number of
+     *                                  components, or times are not finite and strictly increasing.
+     */
+    public LinearKeyframeInterpolator(final double[] x, final double[] values, final int components) {
+<span class="fc" id="L43">        this(x, values, components, false);</span>
+<span class="fc" id="L44">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing. It must not be modified.
+     * @param values values of the keyframes, stored keyframe after keyframe. It must not be modified.
+     * @param components number of components of each value.
+     * @param extrapolate true to continue the first and last segments out of range, false to hold the first and last
+     *                    values.
+     * @throws IllegalArgumentException if an array is null, there are no keyframes, the number of components is lower
+     *                                  than 1, the length of values is not the number of keyframes times the number of
+     *                                  components, or times are not finite and strictly increasing.
+     */
+    public LinearKeyframeInterpolator(final double[] x, final double[] values, final int components,
+                                      final boolean extrapolate) {
+<span class="fc" id="L60">        super(KeyframeArray.of(x), KeyframeArray.of(values), components, extrapolate);</span>
+<span class="fc" id="L61">    }</span>
+
+    /**
+     * Constructor using float arrays, whose values are widened to double when they are read, of an interpolator that
+     * holds the first and last values out of range.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing. It must not be modified.
+     * @param values values of the keyframes, stored keyframe after keyframe. It must not be modified.
+     * @param components number of components of each value.
+     * @throws IllegalArgumentException if an array is null, there are no keyframes, the number of components is lower
+     *                                  than 1, the length of values is not the number of keyframes times the number of
+     *                                  components, or times are not finite and strictly increasing.
+     */
+    public LinearKeyframeInterpolator(final float[] x, final float[] values, final int components) {
+<span class="fc" id="L75">        this(x, values, components, false);</span>
+<span class="fc" id="L76">    }</span>
+
+    /**
+     * Constructor using float arrays, whose values are widened to double when they are read.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing. It must not be modified.
+     * @param values values of the keyframes, stored keyframe after keyframe. It must not be modified.
+     * @param components number of components of each value.
+     * @param extrapolate true to continue the first and last segments out of range, false to hold the first and last
+     *                    values.
+     * @throws IllegalArgumentException if an array is null, there are no keyframes, the number of components is lower
+     *                                  than 1, the length of values is not the number of keyframes times the number of
+     *                                  components, or times are not finite and strictly increasing.
+     */
+    public LinearKeyframeInterpolator(final float[] x, final float[] values, final int components,
+                                      final boolean extrapolate) {
+<span class="fc" id="L92">        super(KeyframeArray.of(x), KeyframeArray.of(values), components, extrapolate);</span>
+<span class="fc" id="L93">    }</span>
+
+    /**
+     * Writes the values on the straight line joining the keyframes of the segment.
+     *
+     * @param segment segment to be evaluated.
+     * @param x time to interpolate at, which may be out of the segment when extrapolating.
+     * @param result array where the values of all the components are written, starting at offset.
+     * @param offset position of result where the first component is written.
+     */
+    @Override
+    void evaluate(final int segment, final double x, final double[] result, final int offset) {
+<span class="fc" id="L105">        final var startTime = time(segment);</span>
+<span class="fc" id="L106">        final var s = (x - startTime) / (time(segment + 1) - startTime);</span>
+<span class="fc" id="L107">        final var components = getNumberOfComponents();</span>
+<span class="fc" id="L108">        final var start = segment * components;</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        for (var c = 0; c &lt; components; c++) {</span>
+<span class="fc" id="L110">            final var startValue = value(start + c);</span>
+<span class="fc" id="L111">            result[offset + c] = startValue + s * (value(start + components + c) - startValue);</span>
+        }
+<span class="fc" id="L113">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

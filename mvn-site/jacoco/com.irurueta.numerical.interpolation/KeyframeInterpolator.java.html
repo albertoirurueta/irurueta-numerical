@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KeyframeInterpolator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.interpolation</a> &gt; <span class="el_source">KeyframeInterpolator.java</span></div><h1>KeyframeInterpolator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.interpolation;
+
+/**
+ * Base class of the keyframe interpolators.
+ * &lt;p&gt;
+ * A track is made of keyframes, each one having a time (x) and a value of one or several components. Times are finite
+ * and strictly increasing, and values are stored keyframe after keyframe, so that component {@code c} of keyframe
+ * {@code k} is at position {@code k * components + c}. A segment is the interval between two consecutive keyframes,
+ * and segment {@code k} starts at keyframe {@code k}.
+ * &lt;p&gt;
+ * Instances are immutable and keep no search state, so one instance can be shared by any number of threads. To make
+ * consecutive evaluations faster, the caller can keep the returned segment and pass it as a hint to the next call.
+ * &lt;p&gt;
+ * The arrays provided to the constructors are referenced, not copied, and they must not be modified while the
+ * instance is being used.
+ */
+public abstract class KeyframeInterpolator {
+
+    /**
+     * Times of the keyframes.
+     */
+    private final KeyframeArray times;
+
+    /**
+     * Values of the keyframes.
+     */
+    private final KeyframeArray values;
+
+    /**
+     * Number of components of each value.
+     */
+    private final int components;
+
+    /**
+     * Indicates whether the first and last segments are continued out of the range of the keyframes.
+     */
+    private final boolean extrapolate;
+
+    /**
+     * Constructor.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing.
+     * @param values values of the keyframes, stored keyframe after keyframe.
+     * @param components number of components of each value.
+     * @param extrapolate true to continue the first and last segments out of range, false to hold the first and last
+     *                    values.
+     * @throws IllegalArgumentException if there are no keyframes, the number of components is lower than 1, the
+     *                                  length of values is not the number of keyframes times the number of components,
+     *                                  or times are not finite and strictly increasing.
+     */
+    KeyframeInterpolator(final KeyframeArray x, final KeyframeArray values, final int components,
+<span class="fc" id="L67">                         final boolean extrapolate) {</span>
+<span class="fc" id="L68">        final var keyframes = x.length();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (keyframes &lt; 1) {</span>
+<span class="fc" id="L70">            throw new IllegalArgumentException(&quot;at least one keyframe is required&quot;);</span>
+        }
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (components &lt; 1) {</span>
+<span class="fc" id="L73">            throw new IllegalArgumentException(&quot;components must be at least 1&quot;);</span>
+        }
+<span class="fc" id="L75">        requireLength(values, (long) keyframes * components, &quot;values&quot;);</span>
+
+<span class="fc" id="L77">        var previous = Double.NEGATIVE_INFINITY;</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        for (var i = 0; i &lt; keyframes; i++) {</span>
+<span class="fc" id="L79">            final var time = x.get(i);</span>
+<span class="fc bfc" id="L80" title="All 4 branches covered.">            if (!Double.isFinite(time) || time &lt;= previous) {</span>
+<span class="fc" id="L81">                throw new IllegalArgumentException(&quot;x must be finite and strictly increasing&quot;);</span>
+            }
+<span class="fc" id="L83">            previous = time;</span>
+        }
+
+<span class="fc" id="L86">        this.times = x;</span>
+<span class="fc" id="L87">        this.values = values;</span>
+<span class="fc" id="L88">        this.components = components;</span>
+<span class="fc" id="L89">        this.extrapolate = extrapolate;</span>
+<span class="fc" id="L90">    }</span>
+
+    /**
+     * Gets the number of keyframes.
+     *
+     * @return number of keyframes.
+     */
+    public final int getNumberOfKeyframes() {
+<span class="fc" id="L98">        return times.length();</span>
+    }
+
+    /**
+     * Gets the number of components of each value.
+     *
+     * @return number of components.
+     */
+    public final int getNumberOfComponents() {
+<span class="fc" id="L107">        return components;</span>
+    }
+
+    /**
+     * Indicates whether the first and last segments are continued out of the range of the keyframes.
+     *
+     * @return true if values are extrapolated, false if the first and last values are held.
+     */
+    public final boolean isExtrapolating() {
+<span class="fc" id="L116">        return extrapolate;</span>
+    }
+
+    /**
+     * Interpolates the values at a given time, finding its segment by bisection.
+     *
+     * @param x time to interpolate at. It can be infinite when values are held. When extrapolating it must be finite:
+     *          an infinite time gives infinite or NaN values.
+     * @param result array where the values of all the components are written, starting at offset. No other position
+     *               is modified.
+     * @param offset position of result where the first component is written.
+     * @return segment that was used, which is in the range from 0 to the number of keyframes minus 2 (or 0 if there is
+     *         only one keyframe). An interior keyframe belongs to the segment that it starts.
+     * @throws IllegalArgumentException if x is NaN, result is null or the components do not fit in result at offset.
+     */
+    public final int interpolate(final double x, final double[] result, final int offset) {
+<span class="fc" id="L132">        requireArguments(x, result, offset);</span>
+
+<span class="fc" id="L134">        final var segment = locate(x, 0, getNumberOfKeyframes() - 1);</span>
+<span class="fc" id="L135">        write(segment, x, result, offset);</span>
+<span class="fc" id="L136">        return segment;</span>
+    }
+
+    /**
+     * Interpolates the values at a given time, searching its segment from the one used last, which is faster when
+     * x changes little between calls.
+     *
+     * @param x time to interpolate at. It can be infinite when values are held. When extrapolating it must be finite:
+     *          an infinite time gives infinite or NaN values.
+     * @param hint segment returned by a previous call. Any value is accepted: if it is not a segment of this track,
+     *             the segment is found by bisection.
+     * @param result array where the values of all the components are written, starting at offset. No other position
+     *               is modified.
+     * @param offset position of result where the first component is written.
+     * @return segment that was used, which is in the range from 0 to the number of keyframes minus 2 (or 0 if there is
+     *         only one keyframe). An interior keyframe belongs to the segment that it starts.
+     * @throws IllegalArgumentException if x is NaN, result is null or the components do not fit in result at offset.
+     */
+    public final int interpolate(final double x, final int hint, final double[] result, final int offset) {
+<span class="fc" id="L155">        requireArguments(x, result, offset);</span>
+
+<span class="fc" id="L157">        final var segment = hunt(x, hint);</span>
+<span class="fc" id="L158">        write(segment, x, result, offset);</span>
+<span class="fc" id="L159">        return segment;</span>
+    }
+
+    /**
+     * Checks the length of an array that accompanies the keyframes, such as values, tangents or control points.
+     *
+     * @param array array to be checked.
+     * @param expected expected length.
+     * @param name name of the array, used in the exception message.
+     * @throws IllegalArgumentException if the length of the array is not the expected one.
+     */
+    static void requireLength(final KeyframeArray array, final long expected, final String name) {
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (array.length() != expected) {</span>
+<span class="fc" id="L172">            throw new IllegalArgumentException(name + &quot; must have length &quot; + expected);</span>
+        }
+<span class="fc" id="L174">    }</span>
+
+    /**
+     * Writes the values at x, which is inside the segment, or outside when extrapolating.
+     *
+     * @param segment segment to be evaluated.
+     * @param x time to interpolate at, which is never the time of the last keyframe.
+     * @param result array where the values of all the components are written, starting at offset.
+     * @param offset position of result where the first component is written.
+     */
+    abstract void evaluate(int segment, double x, double[] result, int offset);
+
+    /**
+     * Gets the time of a keyframe.
+     *
+     * @param keyframe index of the keyframe.
+     * @return time of the keyframe.
+     */
+    final double time(final int keyframe) {
+<span class="fc" id="L193">        return times.get(keyframe);</span>
+    }
+
+    /**
+     * Gets a value of the array of values.
+     *
+     * @param index position in the array, which is the keyframe times the number of components plus the component.
+     * @return value at that position.
+     */
+    final double value(final int index) {
+<span class="fc" id="L203">        return values.get(index);</span>
+    }
+
+    /**
+     * Writes the values of a keyframe.
+     *
+     * @param keyframe index of the keyframe.
+     * @param result array where the values of all the components are written, starting at offset.
+     * @param offset position of result where the first component is written.
+     */
+    final void copyKeyframe(final int keyframe, final double[] result, final int offset) {
+<span class="fc" id="L214">        final var start = keyframe * components;</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        for (var c = 0; c &lt; components; c++) {</span>
+<span class="fc" id="L216">            result[offset + c] = value(start + c);</span>
+        }
+<span class="fc" id="L218">    }</span>
+
+    /**
+     * Checks the arguments of an interpolation.
+     *
+     * @param x time to interpolate at.
+     * @param result array where values are written.
+     * @param offset position of result where the first component is written.
+     * @throws IllegalArgumentException if x is NaN, result is null or the components do not fit in result at offset.
+     */
+    private void requireArguments(final double x, final double[] result, final int offset) {
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        if (Double.isNaN(x)) {</span>
+<span class="fc" id="L230">            throw new IllegalArgumentException(&quot;x must not be NaN&quot;);</span>
+        }
+<span class="fc bfc" id="L232" title="All 2 branches covered.">        if (result == null) {</span>
+<span class="fc" id="L233">            throw new IllegalArgumentException(&quot;result must not be null&quot;);</span>
+        }
+<span class="fc bfc" id="L235" title="All 4 branches covered.">        if (offset &lt; 0 || offset &gt; result.length - components) {</span>
+<span class="fc" id="L236">            throw new IllegalArgumentException(&quot;components do not fit in result at offset&quot;);</span>
+        }
+<span class="fc" id="L238">    }</span>
+
+    /**
+     * Writes the values at x, holding the first or last value when required.
+     *
+     * @param segment segment where x was found.
+     * @param x time to interpolate at.
+     * @param result array where the values of all the components are written, starting at offset.
+     * @param offset position of result where the first component is written.
+     */
+    private void write(final int segment, final double x, final double[] result, final int offset) {
+<span class="fc" id="L249">        final var last = getNumberOfKeyframes() - 1;</span>
+<span class="fc bfc" id="L250" title="All 8 branches covered.">        if (last == 0 || x == time(last) || (!extrapolate &amp;&amp; x &gt; time(last))) {</span>
+<span class="fc" id="L251">            copyKeyframe(last, result, offset);</span>
+<span class="fc bfc" id="L252" title="All 4 branches covered.">        } else if (!extrapolate &amp;&amp; x &lt; time(0)) {</span>
+<span class="fc" id="L253">            copyKeyframe(0, result, offset);</span>
+        } else {
+<span class="fc" id="L255">            evaluate(segment, x, result, offset);</span>
+        }
+<span class="fc" id="L257">    }</span>
+
+    /**
+     * Finds by bisection the segment containing x, between two keyframes.
+     *
+     * @param x time to be located.
+     * @param low keyframe where the search starts. It is the result if x is before the next keyframe.
+     * @param high keyframe where the search ends. The result is lower than it, unless it is equal to low.
+     * @return the last keyframe in [low, high) whose time is not greater than x, or low if there is none.
+     */
+    private int locate(final double x, final int low, final int high) {
+<span class="fc" id="L268">        var lower = low;</span>
+<span class="fc" id="L269">        var upper = high;</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">        while (upper - lower &gt; 1) {</span>
+<span class="fc" id="L271">            final var middle = (lower + upper) &gt;&gt;&gt; 1;</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">            if (x &gt;= time(middle)) {</span>
+<span class="fc" id="L273">                lower = middle;</span>
+            } else {
+<span class="fc" id="L275">                upper = middle;</span>
+            }
+<span class="fc" id="L277">        }</span>
+<span class="fc" id="L278">        return lower;</span>
+    }
+
+    /**
+     * Finds the segment containing x, doubling the step from a hint until x is bracketed and then bisecting.
+     *
+     * @param x time to be located.
+     * @param hint segment where the search starts. If it is out of range, the whole track is bisected.
+     * @return segment containing x, or the first or last one if x is out of range.
+     */
+    private int hunt(final double x, final int hint) {
+<span class="fc" id="L289">        final var last = getNumberOfKeyframes() - 1;</span>
+<span class="fc bfc" id="L290" title="All 4 branches covered.">        if (hint &lt; 0 || hint &gt;= last) {</span>
+<span class="fc" id="L291">            return locate(x, 0, last);</span>
+        }
+
+<span class="fc" id="L294">        var low = hint;</span>
+<span class="fc" id="L295">        var high = hint;</span>
+<span class="fc" id="L296">        var step = 1;</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">        if (x &gt;= time(hint)) {</span>
+<span class="fc" id="L298">            high = hint + 1;</span>
+<span class="fc bfc" id="L299" title="All 4 branches covered.">            while (high &lt; last &amp;&amp; x &gt;= time(high)) {</span>
+<span class="fc" id="L300">                low = high;</span>
+<span class="fc" id="L301">                step *= 2;</span>
+<span class="fc" id="L302">                high = low + Math.min(step, last - low);</span>
+            }
+        } else {
+<span class="fc" id="L305">            low = Math.max(hint - 1, 0);</span>
+<span class="fc bfc" id="L306" title="All 4 branches covered.">            while (low &gt; 0 &amp;&amp; x &lt; time(low)) {</span>
+<span class="fc" id="L307">                high = low;</span>
+<span class="fc" id="L308">                step *= 2;</span>
+<span class="fc" id="L309">                low = high - Math.min(step, high);</span>
+            }
+        }
+<span class="fc" id="L312">        return locate(x, low, high);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

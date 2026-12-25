@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MultiVariateFitter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.fitting</a> &gt; <span class="el_source">MultiVariateFitter.java</span></div><h1>MultiVariateFitter.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2015 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.fitting;
+
+import com.irurueta.algebra.Matrix;
+import java.util.Arrays;
+
+/**
+ * Base class to fit a multi variate function [y1, y2, ...] = f([x1, x2, ...])
+ * by using provided data (x, y).
+ */
+public abstract class MultiVariateFitter extends Fitter {
+    /**
+     * Input points x where a multidimensional function f(x1, x2, ...) is
+     * evaluated where each column of the matrix represents each dimension of
+     * the point and each row is related to each sample corresponding to
+     * provided y pairs of values.
+     */
+    protected Matrix x;
+
+    /**
+     * Result of evaluation of multi variate function f(x1, x2, ...) at
+     * provided x points.
+     * Each row contains the function evaluation for a given point x, and
+     * each column contains values for each output variable f1, f2, ...
+     */
+    protected Matrix y;
+
+    /**
+     * Standard deviations of each pair of points (x, y).
+     */
+    protected double[] sig;
+
+    /**
+     * Number of samples (x, y) in provided input data.
+     */
+    protected int ndat;
+
+    /**
+     * Estimated parameters of linear single dimensional function.
+     */
+    protected double[] a;
+
+    /**
+     * Covariance of estimated parameters of linear single dimensional function.
+     */
+    protected Matrix covar;
+
+    /**
+     * Estimated chi square value of input data.
+     */
+    protected double chisq;
+
+    /**
+     * Constructor.
+     */
+<span class="fc" id="L70">    protected MultiVariateFitter() {</span>
+<span class="fc" id="L71">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param x   input points x where a multi variate function f(x1, x2, ...) is
+     *            evaluated.
+     * @param y   result of evaluation of multi variate function f(x1, x2, ...) at
+     *            provided x points.
+     * @param sig standard deviations of each pair of points (x, y).
+     * @throws IllegalArgumentException if provided matrix rows and arrays don't
+     *                                  have the same length.
+     */
+<span class="fc" id="L84">    protected MultiVariateFitter(final Matrix x, final Matrix y, final double[] sig) {</span>
+<span class="fc" id="L85">        setInputData(x, y, sig);</span>
+<span class="fc" id="L86">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param x   input points x where a multi variate function f(x1, x2, ...) is
+     *            evaluated.
+     * @param y   result of evaluation of multi variate function f(x1, x2, ...) at
+     *            provided x points.
+     * @param sig standard deviation of all pair of points assuming that
+     *            standard deviations are constant.
+     * @throws IllegalArgumentException if provided matrix rows and arrays don't
+     *                                  have the same length.
+     */
+<span class="fc" id="L100">    protected MultiVariateFitter(final Matrix x, final Matrix y, final double sig) {</span>
+<span class="fc" id="L101">        setInputData(x, y, sig);</span>
+<span class="fc" id="L102">    }</span>
+
+    /**
+     * Returns input points x where a multi variate function f(x1, x2, ...)
+     * is evaluated and where each column of the matrix represents
+     * each dimension of the point and each row is related to each sample
+     * corresponding to provided y pairs of values.
+     *
+     * @return input point x.
+     */
+    public Matrix getX() {
+<span class="fc" id="L113">        return x;</span>
+    }
+
+    /**
+     * Returns result of evaluation of multi variate function f(x) at provided
+     * x points. This is provided as input data along with x array.
+     *
+     * @return result of evaluation.
+     */
+    public Matrix getY() {
+<span class="fc" id="L123">        return y;</span>
+    }
+
+    /**
+     * Returns standard deviations of each pair of points (x,y).
+     *
+     * @return standard deviations of each pair of points (x,y).
+     */
+    public double[] getSig() {
+<span class="fc" id="L132">        return sig;</span>
+    }
+
+    /**
+     * Sets required input data to start function fitting.
+     * If a result was available, it is discarded.
+     *
+     * @param newX   input points x where a multi variate function f(x1, x2, ...)
+     *            is evaluated and where each column of the matrix represents each
+     *            dimension of the point and each row is related to each sample
+     *            corresponding to provided y pairs of values.
+     * @param newY   result of evaluation of multi variate function
+     *            f(x1, x2, ...) at provided x points. This is provided as input data along
+     *            with x array.
+     * @param newSig standard deviations of each pair of points (x,y).
+     * @throws IllegalArgumentException if provided arrays don't have the same
+     *                                  size.
+     */
+    public final void setInputData(final Matrix newX, final Matrix newY, final double[] newSig) {
+<span class="fc bfc" id="L151" title="All 4 branches covered.">        if (newX.getRows() != newY.getRows() || newSig.length != newY.getRows()) {</span>
+<span class="fc" id="L152">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L155">        x = newX;</span>
+<span class="fc" id="L156">        y = newY;</span>
+<span class="fc" id="L157">        sig = newSig;</span>
+
+<span class="fc" id="L159">        ndat = newSig.length;</span>
+<span class="fc" id="L160">        resultAvailable = false;</span>
+<span class="fc" id="L161">    }</span>
+
+    /**
+     * Sets required input data to start function fitting and assuming constant
+     * standard deviation errors in input data.
+     * If a result was available, it is discarded.
+     *
+     * @param newX   input points x where a multi variate function f(x1, x2, ...)
+     *            is evaluated and where each column of the matrix represents each
+     *            dimension of the point and each row is related to each sample
+     *            corresponding to provided y pairs of values.
+     * @param newY   result of evaluation of multi variate function
+     *            f(x1, x2, ...) at provided x points. This is provided as input data along
+     *            with x array.
+     * @param newSig standard deviations of each pair of points (x,y).
+     * @throws IllegalArgumentException if provided arrays don't have the same
+     *                                  size.
+     */
+    public final void setInputData(final Matrix newX, final Matrix newY, final double newSig) {
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (newX.getRows() != newY.getRows()) {</span>
+<span class="fc" id="L181">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L184">        x = newX;</span>
+<span class="fc" id="L185">        y = newY;</span>
+
+<span class="fc" id="L187">        ndat = newY.getRows();</span>
+<span class="fc" id="L188">        sig = new double[ndat];</span>
+<span class="fc" id="L189">        Arrays.fill(sig, newSig);</span>
+<span class="fc" id="L190">        resultAvailable = false;</span>
+<span class="fc" id="L191">    }</span>
+
+    /**
+     * Returns estimated parameters of linear single dimensional function.
+     *
+     * @return estimated parameters.
+     */
+    public double[] getA() {
+<span class="fc" id="L199">        return a;</span>
+    }
+
+    /**
+     * Returns covariance of estimated parameters of linear single dimensional
+     * function.
+     *
+     * @return covariance of estimated parameters.
+     */
+    public Matrix getCovar() {
+<span class="fc" id="L209">        return covar;</span>
+    }
+
+    /**
+     * Returns estimated chi square value of input data.
+     *
+     * @return estimated chi square value of input data.
+     */
+    public double getChisq() {
+<span class="fc" id="L218">        return chisq;</span>
+    }
+
+    /**
+     * Indicates whether input points and values have been provided, they have the same number of samples, and their
+     * dimensions match the ones of the function being fitted.
+     *
+     * @param numberOfDimensions number of dimensions of the input points of the function.
+     * @param numberOfVariables  number of variables of the function.
+     * @return true if the input data is consistent with the function, false otherwise.
+     */
+    final boolean hasInputData(final int numberOfDimensions, final int numberOfVariables) {
+<span class="pc bpc" id="L230" title="2 of 8 branches missed.">        return x != null &amp;&amp; y != null &amp;&amp; x.getRows() == y.getRows() &amp;&amp; x.getColumns() == numberOfDimensions</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">                &amp;&amp; y.getColumns() == numberOfVariables;</span>
+    }
+
+    /**
+     * Gets the degrees of freedom of the chi square value, which adds one term per sample and per output.
+     *
+     * @param numberOfParameters number of estimated parameters.
+     * @return number of samples multiplied by the number of outputs, minus the number of estimated parameters. When
+     *     no input data has been provided, the number of parameters with negative sign.
+     */
+    final int chisqDegreesOfFreedom(final int numberOfParameters) {
+<span class="fc bfc" id="L242" title="All 2 branches covered.">        final var numberOfOutputs = y != null ? y.getColumns() : 0;</span>
+<span class="fc" id="L243">        return ndat * numberOfOutputs - numberOfParameters;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
