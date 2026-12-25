@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `StepKeyframeInterpolator`, `LinearKeyframeInterpolator`, `HermiteKeyframeInterpolator` and
+  `BezierKeyframeInterpolator`, with their base class `KeyframeInterpolator`: step, linear, cubic Hermite and cubic
+  Bezier interpolation of keyframe tracks of one or several components, from `double[]` or `float[]` arrays. Instances
+  are immutable and can be shared by threads, evaluation does not allocate memory, and a segment hint speeds up
+  consecutive evaluations (#80).
 - `BlockLevenbergMarquardtGroupFitter`, with `BlockLevenbergMarquardtSampleGroup`,
   `BlockLevenbergMarquardtGroupReader`, `BlockLevenbergMarquardtGroupFunctionEvaluator` and
   `BlockLevenbergMarquardtBlockCovarianceListener`: a block fitter where each sample uses only some of the common

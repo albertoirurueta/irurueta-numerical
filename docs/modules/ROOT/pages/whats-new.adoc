@@ -7,6 +7,10 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 
 == 1.9.0 (unreleased)
 
+* ✨ Added keyframe interpolators for animation tracks: `StepKeyframeInterpolator`, `LinearKeyframeInterpolator`,
+  `HermiteKeyframeInterpolator` and `BezierKeyframeInterpolator`, with their base class `KeyframeInterpolator`. They
+  accept `double[]` or `float[]` tracks with any number of components, are immutable so that threads can share them,
+  and do not allocate memory when evaluating. See xref:algorithms/keyframe-interpolation.adoc[].
 * ✨ Added `BlockLevenbergMarquardtGroupFitter`, a block fitter where each sample uses only some of the common
   parameters and the samples are read on demand by groups of blocks, so that only one group is in memory. The
   covariances of the blocks are passed to a listener. It comes with `BlockLevenbergMarquardtSampleGroup`,
