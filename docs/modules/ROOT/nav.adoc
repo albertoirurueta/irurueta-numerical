@@ -24,6 +24,7 @@
 *** xref:algorithms/2d-grid-interpolation.adoc[]
 *** xref:algorithms/scattered-data-interpolation.adoc[]
 *** xref:algorithms/curve-interpolation.adoc[]
+*** xref:algorithms/keyframe-interpolation.adoc[]
 ** Optimization
 *** xref:algorithms/golden-section-search.adoc[]
 *** xref:algorithms/brent-optimization.adoc[]

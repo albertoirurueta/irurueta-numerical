@@ -18,5 +18,8 @@
  * Contains classes to interpolate data in one or more dimensions, such as linear, cubic spline,
  * bicubic spline, barycentric rational, polynomial, rational, Shepard and Kriging interpolators, together with
  * radial basis functions.
+ * <p>
+ * It also contains keyframe interpolators (step, linear, cubic Hermite and cubic Bezier), which evaluate tracks of
+ * values with one or several components at increasing times, such as the ones of an animation.
  */
 package com.irurueta.numerical.interpolation;

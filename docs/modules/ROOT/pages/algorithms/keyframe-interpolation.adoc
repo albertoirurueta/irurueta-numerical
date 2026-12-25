@@ -1,0 +1,270 @@
+= Keyframe Interpolation
+:description: Explains the step, linear, cubic Hermite and cubic Bezier keyframe interpolators, which evaluate tracks \
+of one or several components at increasing times, such as the ones of an animation.
+:keywords: keyframe, animation, step interpolation, linear interpolation, Hermite spline, Bezier curve, glTF, \
+COLLADA, CUBICSPLINE, KeyframeInterpolator
+:stem: latexmath
+
+NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
+
+Animation files (glTF, COLLADA, OpenUSD) store _tracks_ made of _keyframes_: a time, a value with one or several
+components (a translation has three, for instance), and a mode that says how to go from one keyframe to the next.
+The keyframe interpolators of the `com.irurueta.numerical.interpolation` package evaluate such tracks on every drawn
+frame.
+
+== When to use them
+
+The other one-dimensional interpolators, such as `LinearInterpolator` or `CubicSplineInterpolator`, approximate a
+tabulated function. Keyframe interpolators play back a track. Use a keyframe interpolator when:
+
+* each value has several components that share the same times;
+* the value must be held (or a segment deliberately continued) out of the range of the keyframes;
+* the track can have a single keyframe;
+* the same instance is evaluated from several threads;
+* evaluations must not allocate memory;
+* the data is stored in `float` arrays;
+* the tangents or control points of each keyframe are given by the file, instead of being computed from the values.
+
+Keyframe interpolators form their own hierarchy, with `KeyframeInterpolator` as the base class, and they do not
+extend `BaseInterpolator`.
+
+Components are interpolated independently of each other. In particular, rotations stored as quaternions are not
+interpolated spherically, and the result is not normalized.
+
+== The four modes
+
+A segment is the interval between two consecutive keyframes, and segment stem:[k] starts at keyframe stem:[k]. For a
+time stem:[x] of segment stem:[k], with values stem:[v_k], let:
+
+[stem]
+++++
+d = x_{k+1} - x_k, \qquad s = \frac{x - x_k}{d}
+++++
+
+The formulas below apply to each component separately.
+
+=== Step
+
+`StepKeyframeInterpolator` keeps the value of a keyframe until the next one:
+
+[stem]
+++++
+p = v_k
+++++
+
+=== Linear
+
+`LinearKeyframeInterpolator` follows the straight line joining both keyframes:
+
+[stem]
+++++
+p = v_k + s\,(v_{k+1} - v_k)
+++++
+
+=== Cubic Hermite
+
+`HermiteKeyframeInterpolator` takes, for each keyframe and component, an in-tangent stem:[a_k] (used by the segment
+that ends at the keyframe) and an out-tangent stem:[b_k] (used by the segment that starts at it). Both are derivatives
+with respect to the time of the keyframes, so they are scaled by the length of the segment:
+
+[stem]
+++++
+p = (2s^3 - 3s^2 + 1)\,v_k + d\,(s^3 - 2s^2 + s)\,b_k + (-2s^3 + 3s^2)\,v_{k+1} + d\,(s^3 - s^2)\,a_{k+1}
+++++
+
+This is the `CUBICSPLINE` interpolation of glTF 2.0. The in-tangent of the first keyframe and the out-tangent of the
+last one are not used. With zero tangents, the segment is a smooth step between both values.
+
+glTF interleaves the in-tangent, value and out-tangent of each keyframe in a single array, so they have to be
+separated into three arrays when reading the file.
+
+=== Cubic Bezier
+
+`BezierKeyframeInterpolator` uses two-dimensional control points in (x, y), as COLLADA does. Segment stem:[k] goes from
+stem:[P_0 = (x_k, v_k)] to stem:[P_3 = (x_{k+1}, v_{k+1})] with the control points stem:[P_1] (start) and
+stem:[P_2] (end):
+
+[stem]
+++++
+P(s) = (1-s)^3 P_0 + 3(1-s)^2 s\,P_1 + 3(1-s)\,s^2 P_2 + s^3 P_3
+++++
+
+Here stem:[s] is the parameter of the curve, not the fraction of time elapsed. The result for a time stem:[x] is the
+stem:[y] of the curve at the parameter whose stem:[x] is the requested one.
+
+==== Clamping and solving the parameter
+
+When evaluating, the x of each control point is clamped to the interval of its segment, so that the curve never goes
+back in time and there is one value for each time. Its y is kept.
+
+With stem:[u = (x - x_k)/d], and stem:[u_1], stem:[u_2] the clamped x of both control points relative to the segment
+in the same way, the parameter is the solution in the range from 0 to 1 of:
+
+[stem]
+++++
+3(1-s)^2 s\,u_1 + 3(1-s)\,s^2 u_2 + s^3 = u
+++++
+
+It is found with Newton steps, starting at stem:[s = u], kept inside a bracket that starts as the whole range: when a
+step leaves the bracket, or the derivative is zero, the bracket is bisected instead. The search ends when the residual
+is at most four times the machine precision (`4 * Math.ulp(1.0)`), when the parameter no longer changes, or after 100
+iterations.
+
+==== From 2D Hermite tangents
+
+`BezierKeyframeInterpolator.fromHermite` accepts a 2D tangent at the start stem:[T_0] and at the end stem:[T_1] of each
+segment, and converts them into control points:
+
+[stem]
+++++
+P_1 = P_0 + \frac{T_0}{3}, \qquad P_2 = P_3 - \frac{T_1}{3}
+++++
+
+== Layout of the arrays
+
+Times (`x`) have one value per keyframe, and they must be finite and strictly increasing. Values are stored keyframe
+after keyframe, so that component `c` of keyframe `k` is at position `k * components + c`. With `n` keyframes, and
+therefore `n - 1` segments:
+
+[cols="2,2,3",options="header"]
+|===
+|Array |Length |Used by
+
+|`x` |`n` |all modes
+|`values` |`n * components` |all modes
+|`inTangents`, `outTangents` |`n * components` |Hermite
+|`startControlY`, `endControlY` |`(n - 1) * components` |Bezier
+|`startControlX`, `endControlX` |`n - 1` or `(n - 1) * components` |Bezier
+|===
+
+The x of the Bezier control points can be shared by all components (one value per segment, and the parameter is solved
+once per evaluation), or given per component (position `k * components + c` for segment `k`, and the parameter is solved
+once per component). Both x arrays must use the same layout. The tangent arrays of `fromHermite` use the same layouts as
+the control point arrays.
+
+Constructors throw `IllegalArgumentException` if an array is null or has a wrong length, there are no keyframes,
+`components` is lower than 1, or times are not finite and strictly increasing. Control points and tangents that are not
+finite are not checked.
+
+Arrays are referenced, not copied, so they must not be modified while the interpolator is in use. The exception is
+`fromHermite`, which creates four `double[]` arrays with the control points once (times and values are still
+referenced).
+
+== Out of the range of the keyframes
+
+Before the first keyframe the first value is held, and after the last one, the last value. A track with one keyframe
+always gives its value.
+
+`LinearKeyframeInterpolator` and `HermiteKeyframeInterpolator` have constructors with an `extrapolate` argument which,
+when `true`, continues the first or the last segment instead. Step and Bezier interpolators always hold: a step has
+nothing to extrapolate, and the parameter of a Bezier curve is only defined from 0 to 1.
+
+== Evaluating, hints and threads
+
+[source,java]
+----
+int interpolate(double x, double[] result, int offset)
+int interpolate(double x, int hint, double[] result, int offset)
+----
+
+Both methods write the `components` values into `result`, starting at `offset`, modify no other position, and return
+the segment that was used (from 0 to `n - 2`, or 0 if there is only one keyframe). An interior keyframe belongs to the
+segment that it starts. They throw `IllegalArgumentException` if `x` is NaN, `result` is null, or the components do not
+fit in `result` at `offset`.
+
+The first method finds the segment by bisection. The second one searches from `hint`, the segment returned by a previous
+call, which is faster when the time changes little between calls, as when playing an animation. Any hint is accepted:
+if it is not a segment of the track, bisection is used. The result does not depend on the hint.
+
+Instances are immutable and keep no search state, so one instance can be shared by any number of threads. Each thread
+keeps its own hint and its own result array. Evaluating a track does not allocate memory.
+
+== Float keyframes
+
+Every constructor, and `fromHermite`, also accepts `float[]` arrays. They are not converted into new arrays: each value
+is widened to `double` when it is read, and results are written into a `double[]`. Results are the same as with those
+values in `double[]` arrays.
+
+== Example
+
+The following loop plays an animation with two tracks of three components sharing the same output buffer:
+
+[source,java]
+----
+// times of the keyframes, in seconds
+final var times = new float[]{0.0f, 1.0f, 2.5f};
+// translation (x, y, z) of each keyframe
+final var translations = new float[]{
+        0.0f, 0.0f, 0.0f,
+        1.0f, 2.0f, 0.0f,
+        4.0f, 2.0f, 1.0f
+};
+// scale (x, y, z) of each keyframe
+final var scales = new float[]{
+        1.0f, 1.0f, 1.0f,
+        2.0f, 2.0f, 2.0f,
+        1.0f, 1.0f, 1.0f
+};
+
+// build once, and share among threads if needed
+final var translation = new LinearKeyframeInterpolator(times, translations, 3);
+final var scale = new StepKeyframeInterpolator(times, scales, 3);
+
+// state of one player: the output buffer and one hint per track
+final var frame = new double[6];
+var translationHint = 0;
+var scaleHint = 0;
+
+final var duration = 2.5;
+final var frameRate = 60.0;
+final var frames = (int) (duration * frameRate);
+for (var i = 0; i <= frames; i++) {
+    final var time = i / frameRate;
+    translationHint = translation.interpolate(time, translationHint, frame, 0);
+    scaleHint = scale.interpolate(time, scaleHint, frame, 3);
+
+    // draw using frame[0..2] as translation and frame[3..5] as scale
+}
+----
+
+The other modes are built in a similar way:
+
+[source,java]
+----
+// cubic Hermite, continuing the first and last segments out of range
+final var hermite = new HermiteKeyframeInterpolator(times, values, inTangents, outTangents, 3, true);
+
+// cubic Bezier from control points
+final var bezier = new BezierKeyframeInterpolator(times, values,
+        startControlX, startControlY, endControlX, endControlY, 3);
+
+// cubic Bezier from 2D Hermite tangents
+final var fromTangents = BezierKeyframeInterpolator.fromHermite(times, values,
+        startTangentsX, startTangentsY, endTangentsX, endTangentsY, 3);
+----
+
+.Classes used in this example
+[cols="2,1,1",options="header"]
+|===
+|Class |Javadoc |Source
+
+|`KeyframeInterpolator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/interpolation/KeyframeInterpolator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/interpolation/KeyframeInterpolator.java[Source]
+
+|`StepKeyframeInterpolator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/interpolation/StepKeyframeInterpolator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/interpolation/StepKeyframeInterpolator.java[Source]
+
+|`LinearKeyframeInterpolator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/interpolation/LinearKeyframeInterpolator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/interpolation/LinearKeyframeInterpolator.java[Source]
+
+|`HermiteKeyframeInterpolator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/interpolation/HermiteKeyframeInterpolator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/interpolation/HermiteKeyframeInterpolator.java[Source]
+
+|`BezierKeyframeInterpolator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/interpolation/BezierKeyframeInterpolator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/interpolation/BezierKeyframeInterpolator.java[Source]
+|===

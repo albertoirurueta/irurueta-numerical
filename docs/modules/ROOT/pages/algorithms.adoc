@@ -102,6 +102,11 @@ combination has both a scalar and a `Matrix`-valued variant.
   parameterized curve through scattered points. See xref:algorithms/curve-interpolation.adoc[] for a detailed
   description.
 ** `CurveInterpolator`.
+* *Keyframe interpolation* — step, linear, cubic Hermite and cubic Bezier evaluation of animation tracks with one or
+  several components, shareable between threads and without memory allocation. See
+  xref:algorithms/keyframe-interpolation.adoc[] for a detailed description.
+** `StepKeyframeInterpolator`, `LinearKeyframeInterpolator`, `HermiteKeyframeInterpolator`,
+   `BezierKeyframeInterpolator` (all extending `KeyframeInterpolator`).
 
 == Optimization algorithms (`optimization`)
 
