@@ -7,6 +7,13 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 
 == 1.9.0 (unreleased)
 
+* ✨ Added `BlockLevenbergMarquardtGroupFitter`, a block fitter where each sample uses only some of the common
+  parameters and the samples are read on demand by groups of blocks, so that only one group is in memory. The
+  covariances of the blocks are passed to a listener. It comes with `BlockLevenbergMarquardtSampleGroup`,
+  `BlockLevenbergMarquardtGroupReader`, `BlockLevenbergMarquardtGroupFunctionEvaluator` and
+  `BlockLevenbergMarquardtBlockCovarianceListener`. See xref:algorithms/block-levenberg-marquardt.adoc#reading-by-groups[].
+* ✨ The block fitters can turn off the covariances with `setCovarianceEnabled(false)`, so that a converged fit does not
+  fail in the last solve, which is done without damping.
 * ✨ Added `BlockLevenbergMarquardtMultiVariateFitter` and its
   `BlockLevenbergMarquardtMultiVariateFunctionEvaluator`, for problems whose parameters are split into common ones and
   independent blocks (camera calibration, bundle adjustment). It eliminates the blocks with the Schur complement, so

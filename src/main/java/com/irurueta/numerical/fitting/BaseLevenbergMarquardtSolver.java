@@ -16,6 +16,7 @@
 package com.irurueta.numerical.fitting;
 
 import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.Matrix;
 import com.irurueta.numerical.EvaluationException;
 import java.util.Arrays;
 
@@ -51,6 +52,11 @@ abstract class BaseLevenbergMarquardtSolver {
      * Indicates whether covariance must be adjusted or not after fitting is finished.
      */
     static final boolean DEFAULT_ADJUST_COVARIANCE = true;
+
+    /**
+     * Indicates whether the covariances are computed after fitting is finished.
+     */
+    static final boolean DEFAULT_COVARIANCE_ENABLED = true;
 
     /**
      * Convergence parameter.
@@ -104,6 +110,12 @@ abstract class BaseLevenbergMarquardtSolver {
      * Indicates whether covariance must be adjusted or not after fitting finishes.
      */
     private boolean adjustCovariance = DEFAULT_ADJUST_COVARIANCE;
+
+    /**
+     * Indicates whether the covariances are computed after fitting finishes, which requires a last solve without
+     * damping.
+     */
+    private boolean covarianceEnabled = DEFAULT_COVARIANCE_ENABLED;
 
     /**
      * Gets convergence parameter.
@@ -228,6 +240,24 @@ abstract class BaseLevenbergMarquardtSolver {
     }
 
     /**
+     * Indicates whether the covariances are computed after fitting finishes.
+     *
+     * @return true if covariances are computed, false otherwise.
+     */
+    boolean isCovarianceEnabled() {
+        return covarianceEnabled;
+    }
+
+    /**
+     * Specifies whether the covariances are computed after fitting finishes.
+     *
+     * @param newCovarianceEnabled true if covariances must be computed, false otherwise.
+     */
+    void setCovarianceEnabled(final boolean newCovarianceEnabled) {
+        covarianceEnabled = newCovarianceEnabled;
+    }
+
+    /**
      * Sets the number of parameters to be estimated. All parameters are free.
      *
      * @param numParams number of parameters to be estimated.
@@ -281,8 +311,10 @@ abstract class BaseLevenbergMarquardtSolver {
     }
 
     /**
-     * Runs the Levenberg-Marquardt iterations. When this method returns successfully, the last call to
-     * {@link #solve(double, double[])} used a damping factor equal to zero, on the current normal equations.
+     * Runs the Levenberg-Marquardt iterations. When covariances are enabled and this method returns successfully, the
+     * last call to {@link #solve(double, double[])} used a damping factor equal to zero, on the current normal
+     * equations. When they are disabled, that last solve without damping is not done, and the method returns as soon as
+     * convergence is detected.
      *
      * @param a initial parameters. On success they contain the estimated parameters.
      * @throws AlgebraException    if there are numerical instabilities.
@@ -313,6 +345,10 @@ abstract class BaseLevenbergMarquardtSolver {
         for (var iter = 0; iter < itmax; iter++) {
 
             if (done == ndone) {
+                if (!covarianceEnabled) {
+                    // converged, and the last solve is only needed for the covariances
+                    return;
+                }
                 // last pass. Use zero alamda
                 alamda = 0.0;
             }
@@ -358,6 +394,24 @@ abstract class BaseLevenbergMarquardtSolver {
     }
 
     /**
+     * Scales a covariance block and sets to zero the rows and columns of held parameters.
+     *
+     * @param matrix       covariance block, modified in place.
+     * @param scale        scale factor.
+     * @param rowOffset    position of the parameter of the first row.
+     * @param columnOffset position of the parameter of the first column.
+     */
+    final void scaleAndClearHeld(final Matrix matrix, final double scale, final int rowOffset,
+                                 final int columnOffset) {
+        for (var j = 0; j < matrix.getRows(); j++) {
+            for (var k = 0; k < matrix.getColumns(); k++) {
+                final var free = isFree(rowOffset + j) && isFree(columnOffset + k);
+                matrix.setElementAt(j, k, free ? scale * matrix.getElementAt(j, k) : 0.0);
+            }
+        }
+    }
+
+    /**
      * Resets chi square and mean square error before accumulating the residuals of all samples.
      */
     final void resetStatistics() {
@@ -385,12 +439,16 @@ abstract class BaseLevenbergMarquardtSolver {
     /**
      * Accumulates the trial normal equations at provided parameters, and sets chi square and mean square error using
      * {@link #resetStatistics()} and {@link #addResidual(double, double, int)}.
+     * <p>
+     * Implementations may complete the parameters whose increments {@link #solve(double, double[])} left at zero, by
+     * writing their new values in the provided array before evaluating the function.
      *
      * @param params parameters of the model function. Implementations must not keep a reference to this array.
      * @throws AlgebraException    if there are numerical instabilities.
      * @throws EvaluationException if function evaluation fails.
+     * @throws FittingException    if the data being fitted is not valid.
      */
-    abstract void accumulate(double[] params) throws AlgebraException, EvaluationException;
+    abstract void accumulate(double[] params) throws AlgebraException, EvaluationException, FittingException;
 
     /**
      * Makes the trial normal equations the current ones.

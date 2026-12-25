@@ -1,14 +1,16 @@
 = Block-Sparse Levenberg-Marquardt Fitting Algorithm
 :description: Block-sparse Levenberg-Marquardt fitting with the Schur complement, for problems having common \
-parameters and independent parameter blocks, with scalar or vector inputs and outputs.
+parameters and independent parameter blocks, with scalar or vector inputs and outputs, also reading the blocks by \
+groups.
 :keywords: Levenberg-Marquardt, Schur complement, block-sparse, arrow matrix, bundle adjustment, camera calibration, \
 nonlinear least squares, curve fitting, shared parameter, BlockLevenbergMarquardtSingleDimensionFitter, \
-BlockLevenbergMarquardtMultiDimensionFitter, BlockLevenbergMarquardtMultiVariateFitter
+BlockLevenbergMarquardtMultiDimensionFitter, BlockLevenbergMarquardtMultiVariateFitter, \
+BlockLevenbergMarquardtGroupFitter, out-of-core fitting, reading data by groups
 :stem: latexmath
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
-Three fitters of the `com.irurueta.numerical.fitting` package fit a model whose parameters split into a set of
+Four fitters of the `com.irurueta.numerical.fitting` package fit a model whose parameters split into a set of
 _common_ parameters, shared by all samples, and a number of independent _blocks_, where each sample depends on the
 common parameters and on the parameters of a single block. They run the same iteration as the dense
 xref:algorithms/levenberg-marquardt.adoc[Levenberg-Marquardt fitters] (damping, acceptance and convergence), but
@@ -18,8 +20,8 @@ Appendix 6).
 
 == Which fitter to use
 
-All three solve the problem in the same way. They differ in the types of the data, and each one is the counterpart of
-a dense fitter:
+All four solve the same equations. Three of them keep all the samples and equations in memory, differ in the types of
+the data, and are each the counterpart of a dense fitter. The fourth one reads the samples by groups of blocks:
 
 [cols="3,2,3,3", options="header"]
 |===
@@ -42,6 +44,11 @@ a dense fitter:
 |`x`: `Matrix`, `y`: `Matrix`
 |`BlockLevenbergMarquardtMultiVariateFunctionEvaluator`
 |`LevenbergMarquardtMultiVariateFitter`
+
+|`BlockLevenbergMarquardtGroupFitter`
+|Groups of `x`: `Matrix`, `y`: `double[]`, `sig`: `double[]`
+|`BlockLevenbergMarquardtGroupFunctionEvaluator`
+|None. It finds the same solution as `BlockLevenbergMarquardtMultiDimensionFitter`.
 |===
 
 * Use the *single dimension* fitter when each sample is one input value and one measured value, such as a set of
@@ -51,6 +58,16 @@ a dense fitter:
   evaluator.
 * Use the *multi-variate* fitter when a sample has several measured values, such as the two coordinates of a projected
   point.
+
+* Use the *group* fitter in either of these two cases, or both:
+** There are many common parameters and each sample uses only a few of them, such as bundle adjustment with many
+   cameras, where a measurement depends on one camera and one point. Each sample says which ones it uses.
+** The samples and equations of all blocks do not fit in memory, or are expensive to keep there. A
+   `BlockLevenbergMarquardtGroupReader` provides the samples of one group of blocks at a time.
+
++
+It has one measured value per sample. A sample with several outputs is given as several samples. With all the samples
+in a single group it only uses the first property, and with no list of common parameters only the second one.
 
 The single and multi dimension fitters work with plain arrays of derivatives, so scalar data needs no one-column
 matrices and one-row Jacobians.
@@ -78,7 +95,8 @@ followed by the parameters of each block stem:[\mathbf{p}_b] in order:
 ++++
 
 The structure is described by the number of common parameters, the size of each block (blocks can have different
-sizes) and the block of each sample, one element per sample. `getBlockOffset(b)` returns the
+sizes) and the block of each sample, one element per sample. In the group fitter, the fitter receives the first two,
+and the blocks of the samples are part of each group. `getBlockOffset(b)` returns the
 position of the first parameter of block stem:[b] in `getA()`.
 
 Because a sample of block stem:[b] has zero derivatives with respect to the parameters of every other block, the
@@ -138,16 +156,58 @@ flowchart TD
     D --> E["Back-substitute the increments of each block"]
 ....
 
+=== Samples that use few common parameters
+
+Let stem:[\mathcal{C}_b] be the set of common parameters used by the samples of block stem:[b], with
+stem:[C_b = |\mathcal{C}_b|] elements, and stem:[E_b] the stem:[C \times C_b] matrix that places them in their positions
+among all common parameters. The derivatives with respect to the other ones are zero, so stem:[W_b = E_b \hat{W}_b],
+where stem:[\hat{W}_b] is only stem:[C_b \times P]. A block then changes the reduced system only in the rows and columns
+of stem:[\mathcal{C}_b]:
+
+[stem]
+++++
+S = U' - \sum_{b=0}^{B-1} E_b \left( \hat{W}_b V_b'^{-1} \hat{W}_b^\top \right) E_b^\top, \qquad
+\mathbf{g} = \boldsymbol{\beta}_c - \sum_{b=0}^{B-1} E_b \hat{W}_b V_b'^{-1} \boldsymbol{\beta}_b
+++++
+
+The group fitter only stores and eliminates stem:[\hat{W}_b]. stem:[S] is still dense, of size stem:[C \times C].
+
+=== Sums and back substitution by groups
+
+With the blocks split into stem:[G] groups of consecutive blocks, stem:[\mathcal{G}_g] being the blocks of group
+stem:[g], both the common equations and the subtracted terms are sums over the groups. The reduced system is built one
+group at a time, and the equations of a group are not needed once it has been added:
+
+[stem]
+++++
+S = U' - \sum_{g=0}^{G-1} \sum_{b \in \mathcal{G}_g} E_b \hat{W}_b V_b'^{-1} \hat{W}_b^\top E_b^\top, \qquad
+U = \sum_{g=0}^{G-1} U_g, \qquad \boldsymbol{\beta}_c = \sum_{g=0}^{G-1} \boldsymbol{\beta}_{c,g}
+++++
+
+Solving it gives stem:[\delta \mathbf{c}] only. The increments of the blocks of a group are obtained when the group is
+loaded again to evaluate the trial parameters, from the equations of the group at the current parameters:
+
+[stem]
+++++
+\delta \mathbf{p}_b = V_b'^{-1} \left( \boldsymbol{\beta}_b - \hat{W}_b^\top E_b^\top \delta \mathbf{c} \right),
+\qquad b \in \mathcal{G}_g
+++++
+
+In the same reading, the group is evaluated at the new parameters and its blocks are eliminated with the damping that
+will be used if the trial is accepted.
+
 stem:[S] and every stem:[V'_b] are factorized with the Cholesky decomposition of `irurueta-algebra`. A system that is
 singular, or so close to it that only rounding errors are left in a pivot, makes `fit()` throw a `FittingException`
 naming the block or the reduced system. This happens, for instance, when a block with free parameters has no samples,
 or when a parameter cannot be told apart from the others. Problems with such an ambiguity, like the free choice of
 reference frame and scale in bundle adjustment, need enough parameters to be held to remove it.
 
+[#covariance-blocks]
 == Covariance blocks
 
 The covariance of all parameters grows with the square of the number of blocks, so it is not computed, and
-`getCovar()` always returns `null`. Instead, the blocks of the inverse curvature matrix are obtained from the
+`getCovar()` always returns `null` in the three fitters that keep the data in memory, and the group fitter does not have
+it. Instead, the blocks of the inverse curvature matrix are obtained from the
 factorizations of the last pass (stem:[\lambda = 0]), with stem:[Y_b = V_b^{-1} W_b^\top]:
 
 [stem]
@@ -174,9 +234,41 @@ C_{cc} = S^{-1}, \qquad C_{bc} = -Y_b\,C_{cc}, \qquad C_{bb} = V_b^{-1} + Y_b\,C
 |Covariance between the parameters of block stem:[b] and the common ones.
 |===
 
-They return `null` until a fit succeeds. With covariance adjustment enabled, which is the default, every block is
+The group fitter has `getCommonCovar()` only. It does not keep the covariances of the blocks: it passes
+stem:[C_{bb}] and stem:[C_{bc}] of each block, in order, to a `BlockLevenbergMarquardtBlockCovarianceListener` after the
+fit converges. The listener receives new matrices on each call (size of stem:[b] x size of stem:[b], and size of
+stem:[b] x common, with a column for every common parameter). Without a listener they are not computed, and if the
+listener throws an `EvaluationException`, `fit()` throws a `FittingException`. Since stem:[W_b] is sparse in the group
+fitter, they are computed from the rows stem:[\mathcal{C}_b] of stem:[C_{cc}] only:
+
+[stem]
+++++
+\hat{Y}_b = V_b^{-1} \hat{W}_b^\top, \qquad
+C_{bc} = -\hat{Y}_b \, C_{cc}[\mathcal{C}_b, :], \qquad
+C_{bb} = V_b^{-1} - C_{bc}[:, \mathcal{C}_b] \, \hat{Y}_b^\top
+++++
+
+The getters return `null` until a fit succeeds. With covariance adjustment enabled, which is the default, every block is
 scaled by the number of samples minus the number of parameters plus one, as the dense fitter does when no parameter is
 held.
+
+=== Turning covariances off
+
+The last solve of a converged fit is done without damping (stem:[\lambda = 0]) only to obtain the covariances. It throws
+a `FittingException` when some parameter is not determined by the samples, for instance in a block with fewer samples
+than parameters, even though the fit had converged. All four block fitters have `setCovarianceEnabled(boolean)` and
+`isCovarianceEnabled()`; the dense fitters do not. Covariances are enabled by default.
+
+With `setCovarianceEnabled(false)`:
+
+* The last solve is not done, so such a fit can finish successfully. The parameters that the samples do not determine
+  still have no meaningful value.
+* The covariance getters return `null`, and the listener of the group fitter is not called.
+* The group fitter reads each group fewer times (see <<memory-and-readings>>).
+* The change applies to the next fit, and does not modify the result of the previous one.
+
+It does not help when a free parameter has no effect on any sample, such as a block without samples: its damped diagonal
+is also zero, and `fit()` still throws. Hold those parameters.
 
 == Using the fitters
 
@@ -255,6 +347,240 @@ final var firstCovariance = fitter.getBlockCovar(0);                 // 2 x 2
 final var firstRateCovariance = fitter.getBlockCommonCovar(0);       // 2 x 1
 ----
 
+[#reading-by-groups]
+=== Reading the blocks by groups
+
+`BlockLevenbergMarquardtGroupFitter` receives the evaluator, the reader, the number of common parameters and the size
+of each block. The block of each sample and the common parameters it uses are part of the data.
+
+A `BlockLevenbergMarquardtGroupReader` gives:
+
+* `getNumberOfGroups()`: between 1 and the number of blocks.
+* `getNumberOfBlocks(group)`: at least 1. Groups contain consecutive blocks, in order, and all the samples of a block
+  are in its group. The blocks of all groups must add up to the number of blocks.
+* `getNumberOfSamples(group)`: known without reading the group, because the degrees of freedom are needed before the
+  first pass.
+* `read(group)`: a `BlockLevenbergMarquardtSampleGroup`. It is called several times for each group and must always give
+  the same samples.
+
+A sample group has, for each sample, the position of its block among all blocks (not within the group), the positions
+of the common parameters it uses (in any order, without repetitions; `null` instead of the whole array means that every
+sample uses all of them; samples can share an array), a row of `x`, a value of `y` and a standard deviation `sig`. To
+save memory, the arrays and the matrix are not copied. The fitter does not use a group after asking for the next one, so
+a reader can reuse the same buffers. `BlockLevenbergMarquardtGroupReader.of(group, numBlocks)` creates a reader for a
+single group kept in memory.
+
+The `evaluate(...)` method of `BlockLevenbergMarquardtGroupFunctionEvaluator` receives the group, the position of the
+sample within its group, its block, its input point, the values of the common parameters it uses (in the order given by
+the group), and the parameters of the block. `commonDerivatives` has one element per common parameter _used by the
+sample_, in the same order. As in the other fitters, arrays are reused and every derivative must be written.
+
+The evaluator gives the initial parameters with `createInitialParametersArray()`, and setting it releases all held
+parameters, so call `hold(i, val)` afterwards. The configuration and the quality methods are the ones of
+`BlockLevenbergMarquardtMultiDimensionFitter`.
+
+`fit()` fails as follows:
+
+[cols="1,3", options="header"]
+|===
+|Exception
+|Cause
+
+|`NotReadyException`
+|The evaluator, the reader or the block structure is missing.
+
+|`IllegalArgumentException`
+|There are less than 1 group or more groups than blocks, a group has 0 blocks, the blocks of the groups do not add up to
+the number of blocks, or the evaluator gives a number of parameters that differs from the one of the block structure.
+
+|`FittingException`
+|There are not more samples than parameters; a group is `null`, has a number of samples other than the announced one,
+points with a wrong number of columns, a sample of a block of another group, or a common parameter out of range or
+repeated; a block or the reduced system is singular; the maximum number of iterations is reached; or the reader, the
+evaluator or the listener throw an `EvaluationException`.
+
+|`ArithmeticException`
+|The number of samples of all groups overflows an integer.
+|===
+
+`BlockLevenbergMarquardtSampleGroup` itself throws `IllegalArgumentException` when a required argument is `null`, the
+common parameters of a sample are `null`, or the sizes differ.
+
+==== Example
+
+The same decay curves as above, now measured by three instruments, each one with its own rate. The common parameters are
+the three rates, and each sample uses only the one of its instrument. The 1000 curves are read in groups of 100, which
+are generated when asked for, as a reader of a file or a database would load them. The imports are those of
+`java.util`, `com.irurueta.algebra` (`Matrix`, `WrongSizeException`), `com.irurueta.numerical.EvaluationException`
+and `com.irurueta.numerical.fitting`:
+
+[source,java]
+----
+final var numInstruments = 3;
+final var numCurves = 1000;
+final var curvesPerGroup = 100;
+final var samplesPerCurve = 20;
+
+final var reader = new BlockLevenbergMarquardtGroupReader() {
+    @Override
+    public int getNumberOfGroups() {
+        return numCurves / curvesPerGroup;
+    }
+
+    @Override
+    public int getNumberOfBlocks(final int group) {
+        return curvesPerGroup;
+    }
+
+    @Override
+    public int getNumberOfSamples(final int group) {
+        return curvesPerGroup * samplesPerCurve;
+    }
+
+    @Override
+    public BlockLevenbergMarquardtSampleGroup read(final int group) throws EvaluationException {
+        final var numSamples = getNumberOfSamples(group);
+        final var sampleBlocks = new int[numSamples];
+        final var commonParameters = new int[numSamples][];
+        final var y = new double[numSamples];
+        final var sig = new double[numSamples];
+
+        // stands for reading a file or a database: the seed makes every reading of a group equal
+        final var random = new Random(group);
+        try {
+            final var x = new Matrix(numSamples, 1);
+            for (var i = 0; i < numSamples; i++) {
+                final var curve = group * curvesPerGroup + i / samplesPerCurve;
+                final var instrument = curve % numInstruments;
+                final var time = 0.1 * (i % samplesPerCurve);
+
+                sampleBlocks[i] = curve;                       // position among all blocks
+                commonParameters[i] = new int[] {instrument};  // the only common parameter it uses
+                x.setElementAt(i, 0, time);
+                sig[i] = 0.01;
+                y[i] = (2.0 + curve % 5) * Math.exp(-(0.5 + 0.2 * instrument) * time) + 1.0
+                        + sig[i] * random.nextGaussian();
+            }
+            return new BlockLevenbergMarquardtSampleGroup(sampleBlocks, commonParameters, x, y, sig);
+        } catch (final WrongSizeException e) {
+            throw new EvaluationException(e);
+        }
+    }
+};
+
+final var evaluator = new BlockLevenbergMarquardtGroupFunctionEvaluator() {
+    @Override
+    public int getNumberOfDimensions() {
+        return 1;
+    }
+
+    @Override
+    public double[] createInitialParametersArray() {
+        // initial guess: one rate per instrument, then amplitude and offset of each curve
+        final var params = new double[numInstruments + 2 * numCurves];
+        Arrays.fill(params, 0, numInstruments, 1.0);
+        for (var b = 0; b < numCurves; b++) {
+            params[numInstruments + 2 * b] = 1.0;
+        }
+        return params;
+    }
+
+    @Override
+    public double evaluate(final int group, final int i, final int block, final double[] point,
+                           final double[] commonParams, final double[] blockParams,
+                           final double[] commonDerivatives, final double[] blockDerivatives) {
+        // commonParams only has the rate of the instrument of the sample
+        final var amplitude = blockParams[0];
+        final var exponential = Math.exp(-commonParams[0] * point[0]);
+
+        commonDerivatives[0] = -point[0] * amplitude * exponential;
+        blockDerivatives[0] = exponential;
+        blockDerivatives[1] = 1.0;
+        return amplitude * exponential + blockParams[1];
+    }
+};
+
+final var blockSizes = new int[numCurves];
+Arrays.fill(blockSizes, 2);
+
+final var fitter = new BlockLevenbergMarquardtGroupFitter(evaluator, reader, numInstruments, blockSizes);
+
+// keep the covariances as the inverse of the curvature, so that they follow from sig
+fitter.setCovarianceAdjusted(false);
+
+// covariances of each block arrive one by one, after the fit converges
+final var amplitudeDeviations = new double[numCurves];
+fitter.setBlockCovarianceListener((block, blockCovar, blockCommonCovar) ->
+        amplitudeDeviations[block] = Math.sqrt(blockCovar.getElementAt(0, 0)));   // 2 x 2 and 2 x 3
+fitter.fit();
+
+final var params = fitter.getA();
+final var rates = Arrays.copyOf(params, numInstruments);
+final var rateCovariance = fitter.getCommonCovar();                  // 3 x 3
+final var firstAmplitude = params[fitter.getBlockOffset(0)];
+----
+
+With `setCovarianceAdjusted(false)` the covariances are the inverse of the curvature matrix, weighted by `sig`. By
+default they are also scaled by the degrees of freedom plus one, as described in <<covariance-blocks>>.
+
+[#memory-and-readings]
+=== Memory and readings
+
+Only the data and equations of one group are in memory, together with the parameters, the block structure and the
+reduced system of the common parameters. The fitter drops its reference to a group before asking the reader for the
+next one. Two sets of equations of one group are kept: the ones at the current parameters and the ones at the trial
+parameters.
+
+[mermaid]
+....
+flowchart TB
+    R["Reader: samples of all groups, wherever they are kept"]
+    subgraph kept["In memory during the whole fit"]
+        A["Parameters, current and trial, and block structure"]
+        S["Reduced system of the common parameters, C x C"]
+    end
+    subgraph group["In memory for group g only"]
+        D["Samples of the group"]
+        E["Equations at the current parameters: V, W, U"]
+        T["Equations at the trial parameters: V, W, U"]
+    end
+    R -- "read(g)" --> D
+    D --> E
+    E -- "back substitution of the blocks" --> A
+    A --> T
+    D --> T
+    T -- "eliminate the blocks" --> S
+    S -- "solve the common increments" --> A
+....
+
+With a single group, it is read once and evaluated once per pass: the equations at the current parameters are already
+in memory. With more groups, nothing is cached, and each group is read:
+
+[cols="3,1", options="header"]
+|===
+|When
+|Readings
+
+|Initial parameters
+|1
+
+|Each iteration (trial)
+|1
+
+|After a rejected trial, to rebuild the reduced system with more damping
+|1 more
+
+|Last solve, only when covariances are enabled
+|1
+
+|Covariances of the blocks, only when covariances are enabled and there is a listener
+|1
+|===
+
+In an iteration, the samples of a group are evaluated twice, at the current and at the trial parameters. The size of
+the groups is a choice of the caller: larger groups need more memory, and a single one avoids the repeated readings and
+evaluations. A reader may also cache what it reads.
+
 .Block fitter classes
 [cols="2,1,1",options="header"]
 |===
@@ -283,6 +609,26 @@ final var firstRateCovariance = fitter.getBlockCommonCovar(0);       // 2 x 1
 |`BlockLevenbergMarquardtMultiVariateFitter`
 |https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiVariateFitter.html[Javadoc]
 |https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtMultiVariateFitter.java[Source]
+
+|`BlockLevenbergMarquardtGroupFitter`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtGroupFitter.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtGroupFitter.java[Source]
+
+|`BlockLevenbergMarquardtGroupFunctionEvaluator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtGroupFunctionEvaluator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtGroupFunctionEvaluator.java[Source]
+
+|`BlockLevenbergMarquardtGroupReader`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtGroupReader.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtGroupReader.java[Source]
+
+|`BlockLevenbergMarquardtSampleGroup`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtSampleGroup.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtSampleGroup.java[Source]
+
+|`BlockLevenbergMarquardtBlockCovarianceListener`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/fitting/BlockLevenbergMarquardtBlockCovarianceListener.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/fitting/BlockLevenbergMarquardtBlockCovarianceListener.java[Source]
 |===
 
 == Cost compared with the dense fitters
@@ -312,6 +658,41 @@ fitters):
 
 So, for a fixed block size and number of samples per block, time and memory grow linearly with the number of blocks.
 
+The table is for the three fitters that keep the data in memory, whose elimination uses all stem:[C] common parameters
+for every block. In the group fitter, with stem:[c] common parameters used by a sample, stem:[C_b] used by block
+stem:[b], stem:[S] samples, stem:[G] groups, and stem:[B_g] blocks and stem:[S_g] samples in group stem:[g]:
+
+[cols="1,3", options="header"]
+|===
+|Per pass
+|Group fitter
+
+|Accumulating the equations
+|stem:[O(S\,(c + P)^2)] (twice this work when there is more than one group)
+
+|Eliminating the blocks and back substitution
+|stem:[O(\sum_b (P^3 + P^2 C_b + P C_b^2))]
+
+|Adding the common equations of the groups
+|stem:[O(G\,C^2)]
+
+|Solving the reduced system
+|stem:[O(C^3)]
+
+|Covariances of the blocks (once, with a listener)
+|stem:[O(C^3 + \sum_b (P^3 + P^2 C_b + P C_b C))]
+
+|Memory of the whole fit
+|stem:[O(C^2 + B P)]: reduced system, parameters and block structure
+
+|Memory of one group
+|stem:[O(B_g P^2 + \sum_{b \in \mathcal{G}_g} P\,C_b)] for the equations, plus its samples and stem:[O(S_g\,c)]
+positions
+|===
+
+For groups of a fixed size, the memory of a group does not grow with the size of the problem, only the parameters,
+the block structure and the reduced system do.
+
 === Benchmark
 
 Median time per pass of `fit()` of `BlockLevenbergMarquardtMultiVariateFitter` with 7 common parameters, blocks of 6 parameters and 44 samples per block, measured
@@ -332,16 +713,48 @@ Absolute times depend on the machine. The benchmark is skipped by default and ca
 mvn test -Dtest=BlockLevenbergMarquardtMultiVariateFitterBenchmarkTest -Dirurueta.benchmark=true
 ----
 
+=== Benchmark of the group fitter
+
+600 common parameters, of which each sample uses 6, 2000 blocks of 3 parameters and 10 samples per block, in a single
+group. *Covariances are turned off in both fitters.* Both need 7 passes. Times are the median of 3 runs after one
+warm-up fit of each, on an Apple M5 (10 cores, 32 GB) with JDK 21.0.10 and the JaCoCo agent of the test build attached:
+
+[cols="3,2,2", options="header"]
+|===
+|Fitter |`fit()`, 3 runs |Median time per pass
+
+|`BlockLevenbergMarquardtMultiDimensionFitter` |32.4 s, 32.5 s, 33.1 s |4637.6 ms
+|`BlockLevenbergMarquardtGroupFitter` |0.229 s, 0.223 s, 0.230 s |32.7 ms
+|===
+
+The group fitter takes 0.0070 of the time per pass of the block fitter. The gain comes from each sample using few of the
+common parameters, so it depends on the ratio between stem:[C] and stem:[C_b].
+
+For memory, a problem with 120 common parameters (6 per sample), 100 000 blocks of 3 parameters and 10 samples per
+block, generated on demand in 100 groups of 1000 blocks, is fitted in a virtual machine with `-Xmx256m` with
+covariances enabled and no listener. The test, including the start of the process, took 5.2 s on the same machine.
+
+[source,bash]
+----
+mvn test -Dtest=BlockLevenbergMarquardtGroupFitterBenchmarkTest -Dirurueta.benchmark=true
+mvn test -Dtest=BlockLevenbergMarquardtGroupFitterMemoryTest
+----
+
 == Limits
 
-* *The reduced system is dense*: its cost grows with the cube of the number of common parameters, so the gain is
-  large only when the common parameters are few compared with the block parameters.
+* *The reduced system is dense*: its cost grows with the cube of the number of common parameters and its memory with
+  the square, so the gain is large only when the common parameters are few compared with the block parameters. This is
+  also true of the group fitter, where the common parameters used by each sample only reduce the cost of accumulating
+  and eliminating.
+* *The group fitter has one measured value per sample*, and no cache: with several groups they are read again on every
+  iteration.
 * *No covariance between two different blocks* is computed.
 * *Held parameters have zero covariance*, also with covariance adjustment enabled. This is the only case where the
   covariances differ from the ones of the dense fitters: with held parameters and adjustment enabled, the dense fitter
   inverts the curvature of all parameters and gives held ones a non-zero covariance.
 * *There must be more samples than parameters*. The number of samples (elements or rows of stem:[x]) minus the number
-  of parameters, held ones included, must be positive, and `fit()` throws a `FittingException` when it is zero or
+  of parameters, held ones included, must be positive (in the group fitter, the number of samples announced by the
+  reader), and `fit()` throws a `FittingException` when it is zero or
   negative. Note that in the multi-variate fitter a sample with several output values counts only once here, although
   `getChisqDegreesOfFreedom()` counts every output, and held parameters are not subtracted there. When there are not enough samples, as in bundle
   adjustment with few views per point, provide one sample per output value instead: add a column to stem:[x] telling the

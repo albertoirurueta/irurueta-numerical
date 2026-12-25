@@ -18,6 +18,7 @@
  * Contains classes to fit curves to sets of data. Includes linear fitters (plain and SVD based), a
  * straight line fitter and non-linear Levenberg-Marquardt fitters for single dimension, multi dimension and
  * multi variate functions, including a block-sparse multi variate fitter for problems whose parameters are split
- * into common parameters and independent blocks.
+ * into common parameters and independent blocks, and a variant of it that reads samples on demand by groups of
+ * blocks.
  */
 package com.irurueta.numerical.fitting;

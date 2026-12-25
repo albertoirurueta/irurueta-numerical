@@ -351,6 +351,29 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
     }
 
     /**
+     * Indicates whether the covariances are computed by {@link #fit()}. By default they are.
+     *
+     * @return true if covariances are computed, false otherwise.
+     * @see #setCovarianceEnabled(boolean)
+     */
+    public boolean isCovarianceEnabled() {
+        return solver.isCovarianceEnabled();
+    }
+
+    /**
+     * Specifies whether the covariances are computed by {@link #fit()}. When they are disabled,
+     * {@link #getCommonCovar()}, {@link #getBlockCovar(int)} and {@link #getBlockCommonCovar(int)} return null, and
+     * {@link #fit()} can finish successfully although some parameters are not determined by the samples (for instance,
+     * those of a block having fewer samples than parameters), because the last solve without damping is not done.
+     * The change applies to the next fit, so it does not modify the result of the previous one.
+     *
+     * @param newCovarianceEnabled true if covariances must be computed, false otherwise.
+     */
+    public void setCovarianceEnabled(final boolean newCovarianceEnabled) {
+        solver.setCovarianceEnabled(newCovarianceEnabled);
+    }
+
+    /**
      * Prevents parameter at position i to be modified during function fitting.
      *
      * @param i   position of parameter in {@link #getA()}.
@@ -373,7 +396,8 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
     /**
      * Gets covariance of the common parameters.
      *
-     * @return covariance of the common parameters, or null if no result is available.
+     * @return covariance of the common parameters, or null if no result is available or the last fit was run with
+     *     covariances disabled.
      */
     public Matrix getCommonCovar() {
         return support.getCommonCovar(resultAvailable);
@@ -383,7 +407,8 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
      * Gets covariance of the parameters of a block.
      *
      * @param block position of the block.
-     * @return covariance of the parameters of the block (size x size), or null if no result is available.
+     * @return covariance of the parameters of the block (size x size), or null if no result is available or the last
+     *     fit was run with covariances disabled.
      * @throws IllegalArgumentException if the block is out of range.
      */
     public Matrix getBlockCovar(final int block) {
@@ -395,7 +420,7 @@ public class BlockLevenbergMarquardtSingleDimensionFitter extends SingleDimensio
      *
      * @param block position of the block.
      * @return covariance having a row for each parameter of the block and a column for each common parameter, or null
-     * if no result is available.
+     *     if no result is available or the last fit was run with covariances disabled.
      * @throws IllegalArgumentException if the block is out of range.
      */
     public Matrix getBlockCommonCovar(final int block) {
