@@ -119,7 +119,8 @@ public abstract class KeyframeInterpolator {
     /**
      * Interpolates the values at a given time, finding its segment by bisection.
      *
-     * @param x time to interpolate at.
+     * @param x time to interpolate at. It can be infinite when values are held. When extrapolating it must be finite:
+     *          an infinite time gives infinite or NaN values.
      * @param result array where the values of all the components are written, starting at offset. No other position
      *               is modified.
      * @param offset position of result where the first component is written.
@@ -139,7 +140,8 @@ public abstract class KeyframeInterpolator {
      * Interpolates the values at a given time, searching its segment from the one used last, which is faster when
      * x changes little between calls.
      *
-     * @param x time to interpolate at.
+     * @param x time to interpolate at. It can be infinite when values are held. When extrapolating it must be finite:
+     *          an infinite time gives infinite or NaN values.
      * @param hint segment returned by a previous call. Any value is accepted: if it is not a segment of this track,
      *             the segment is found by bisection.
      * @param result array where the values of all the components are written, starting at offset. No other position

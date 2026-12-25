@@ -187,8 +187,9 @@ Full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`mandator
   mid-point, double-exponential) each combined with an integration driver (plain quadrature, Simpson, Romberg).
   Every rule/integrator has a scalar variant and a `Matrix*` variant that integrates matrix-valued functions.
 - **`interpolation`** — 1D/2D interpolators (linear, cubic spline, bicubic spline, barycentric rational, polynomial,
-  rational, Shepard, Kriging) and radial basis functions (Gaussian, multiquadric, inverse multiquadric, thin-plate). Keyframe interpolators (step, linear, cubic Hermite, cubic Bezier) for
-  animation tracks form a separate immutable hierarchy under `KeyframeInterpolator`, not `BaseInterpolator`.
+  rational, Shepard, Kriging) and radial basis functions (Gaussian, multiquadric, inverse multiquadric, thin-plate).
+  Keyframe interpolators (step, linear, cubic Hermite, cubic Bezier) for animation tracks form a separate immutable
+  hierarchy under `KeyframeInterpolator`, not `BaseInterpolator`.
 - **`polynomials`** — the core `Polynomial` value type (arithmetic, roots, derivatives, integrals).
 - **`polynomials/estimators`** — fits polynomials to data. Split into a plain least-squares estimator
   (`LMSEPolynomialEstimator`, with a weighted variant) and a robust-estimator family
