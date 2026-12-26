@@ -137,6 +137,16 @@ class KeyframeInterpolatorTest {
     private static final int SPLIT_COMPONENTS = 3;
 
     /**
+     * Number of components of the slerp tracks: a quaternion between two linear components.
+     */
+    private static final int SLERP_COMPONENTS = 6;
+
+    /**
+     * Component where the quaternion of the slerp tracks starts.
+     */
+    private static final int SLERP_QUATERNION_POSITION = 1;
+
+    /**
      * Largest absolute value of the random values and tangents.
      */
     private static final double MAX_VALUE = 1.0;
@@ -500,12 +510,13 @@ class KeyframeInterpolatorTest {
     }
 
     /**
-     * A track of several components gives the same values as one track per component, at any offset.
+     * A track of several components gives the same values as one track per component, at any offset. Slerp is
+     * excluded because a quaternion cannot be split into components.
      *
      * @param mode interpolation mode.
      */
     @ParameterizedTest
-    @EnumSource(Mode.class)
+    @EnumSource(mode = EnumSource.Mode.EXCLUDE, names = "SLERP")
     void interpolate_whenTrackHasSeveralComponents_matchesTracksOfOneComponent(final Mode mode) {
         final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < TRACKS; i++) {
@@ -537,10 +548,11 @@ class KeyframeInterpolatorTest {
         assumeTrue(threadBean.isThreadAllocatedMemoryEnabled());
 
         final var randomizer = new UniformRandomizer(new Random(SEED));
-        final var track = randomTrack(randomizer, MAX_KEYFRAMES, SPLIT_COMPONENTS, mode == Mode.BEZIER_SHARED_X);
+        final var components = componentsOf(mode);
+        final var track = randomTrack(randomizer, MAX_KEYFRAMES, components, mode == Mode.BEZIER_SHARED_X);
         final var interpolator = createInterpolator(mode, track);
         final var times = randomTimes(randomizer, track.x(), SHARED_SAMPLES);
-        final var result = new double[SPLIT_COMPONENTS];
+        final var result = new double[components];
         evaluateWithoutHint(interpolator, times, result);
         evaluateWithHint(interpolator, times, result);
 
@@ -568,10 +580,11 @@ class KeyframeInterpolatorTest {
     void interpolate_whenInstanceIsSharedByThreads_matchesSingleThread(final Mode mode)
             throws InterruptedException, ExecutionException {
         final var randomizer = new UniformRandomizer(new Random(SEED));
-        final var track = randomTrack(randomizer, MAX_KEYFRAMES, SPLIT_COMPONENTS, mode == Mode.BEZIER_SHARED_X);
+        final var components = componentsOf(mode);
+        final var track = randomTrack(randomizer, MAX_KEYFRAMES, components, mode == Mode.BEZIER_SHARED_X);
         final var interpolator = createInterpolator(mode, track);
         final var times = randomTimes(randomizer, track.x(), SHARED_SAMPLES);
-        final var expected = new double[times.length][SPLIT_COMPONENTS];
+        final var expected = new double[times.length][components];
         for (var i = 0; i < times.length; i++) {
             interpolator.interpolate(times[i], expected[i], 0);
         }
@@ -582,13 +595,13 @@ class KeyframeInterpolatorTest {
             final var order = randomOrder(randomizer, times.length);
             tasks.add(() -> {
                 start.await();
-                final var results = new double[ROUNDS][times.length][SPLIT_COMPONENTS];
-                final var result = new double[SPLIT_COMPONENTS];
+                final var results = new double[ROUNDS][times.length][components];
+                final var result = new double[components];
                 var hint = 0;
                 for (var round = 0; round < ROUNDS; round++) {
                     for (final var i : order) {
                         hint = interpolator.interpolate(times[i], hint, result, 0);
-                        System.arraycopy(result, 0, results[round][i], 0, SPLIT_COMPONENTS);
+                        System.arraycopy(result, 0, results[round][i], 0, components);
                     }
                 }
                 return results;
@@ -620,12 +633,13 @@ class KeyframeInterpolatorTest {
         final var randomizer = new UniformRandomizer(new Random(SEED));
         for (var i = 0; i < TRACKS; i++) {
             final var keyframes = randomizer.nextInt(1, MAX_COMPARED_KEYFRAMES + 1);
-            final var track = randomTrack(randomizer, keyframes, SPLIT_COMPONENTS, mode == Mode.BEZIER_SHARED_X)
+            final var components = componentsOf(mode);
+            final var track = randomTrack(randomizer, keyframes, components, mode == Mode.BEZIER_SHARED_X)
                     .roundedToFloat();
             final var doubles = createInterpolator(mode, track);
             final var floats = createFloatInterpolator(mode, track);
-            final var expected = new double[SPLIT_COMPONENTS];
-            final var result = new double[SPLIT_COMPONENTS];
+            final var expected = new double[components];
+            final var result = new double[components];
 
             for (final var time : randomTimes(randomizer, track.x(), SAMPLES)) {
                 final var expectedSegment = doubles.interpolate(time, expected, 0);
@@ -782,6 +796,16 @@ class KeyframeInterpolatorTest {
     }
 
     /**
+     * Gets the number of components of the values of the random tracks of a mode.
+     *
+     * @param mode interpolation mode.
+     * @return number of components.
+     */
+    private static int componentsOf(final Mode mode) {
+        return mode == Mode.SLERP ? SLERP_COMPONENTS : SPLIT_COMPONENTS;
+    }
+
+    /**
      * Creates the interpolator of a mode for a track.
      *
      * @param mode interpolation mode.
@@ -797,6 +821,8 @@ class KeyframeInterpolatorTest {
                     track.outTangents(), components);
             case BEZIER_SHARED_X, BEZIER_COMPONENT_X -> new BezierKeyframeInterpolator(track.x(), track.values(),
                     track.c1x(), track.c1y(), track.c2x(), track.c2y(), components);
+            case SLERP -> new SlerpKeyframeInterpolator(track.x(), track.values(), components,
+                    SLERP_QUATERNION_POSITION);
         };
     }
 
@@ -819,6 +845,7 @@ class KeyframeInterpolatorTest {
             case BEZIER_SHARED_X, BEZIER_COMPONENT_X -> new BezierKeyframeInterpolator(x, values,
                     toFloats(track.c1x()), toFloats(track.c1y()), toFloats(track.c2x()), toFloats(track.c2y()),
                     components);
+            case SLERP -> new SlerpKeyframeInterpolator(x, values, components, SLERP_QUATERNION_POSITION);
         };
     }
 
@@ -910,7 +937,11 @@ class KeyframeInterpolatorTest {
         /**
          * Cubic Bezier mode with one x of the control points per component.
          */
-        BEZIER_COMPONENT_X
+        BEZIER_COMPONENT_X,
+        /**
+         * Slerp mode, with a quaternion between linear components.
+         */
+        SLERP
     }
 
     /**

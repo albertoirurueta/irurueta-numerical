@@ -204,16 +204,49 @@ public abstract class KeyframeInterpolator {
     }
 
     /**
-     * Writes the values of a keyframe.
+     * Writes the values of a keyframe, as they are stored.
+     * <p>
+     * A mode can override this method when its values are not written as they are stored.
      *
      * @param keyframe index of the keyframe.
      * @param result array where the values of all the components are written, starting at offset.
      * @param offset position of result where the first component is written.
      */
-    final void copyKeyframe(final int keyframe, final double[] result, final int offset) {
+    void copyKeyframe(final int keyframe, final double[] result, final int offset) {
         final var start = keyframe * components;
         for (var c = 0; c < components; c++) {
             result[offset + c] = value(start + c);
+        }
+    }
+
+    /**
+     * Gets the fraction of the segment elapsed at x: 0 at its start and 1 at its end.
+     *
+     * @param segment segment, which must have a keyframe at its end.
+     * @param x time, which may be out of the segment.
+     * @return fraction of the segment, lower than 0 or greater than 1 if x is out of it.
+     */
+    final double fraction(final int segment, final double x) {
+        final var startTime = time(segment);
+        return (x - startTime) / (time(segment + 1) - startTime);
+    }
+
+    /**
+     * Writes the components in [from, to) on the straight line joining the keyframes of the segment.
+     *
+     * @param segment segment, which must have a keyframe at its end.
+     * @param s fraction of the segment.
+     * @param from first component to be written.
+     * @param to component following the last one to be written.
+     * @param result array where the components are written, each one at offset plus its index.
+     * @param offset position of result of the first component of the value.
+     */
+    final void evaluateLinearly(final int segment, final double s, final int from, final int to,
+                                final double[] result, final int offset) {
+        final var start = segment * components;
+        for (var c = from; c < to; c++) {
+            final var startValue = value(start + c);
+            result[offset + c] = startValue + s * (value(start + components + c) - startValue);
         }
     }
 

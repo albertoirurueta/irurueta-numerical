@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Bezier interpolation of keyframe tracks of one or several components, from `double[]` or `float[]` arrays. Instances
   are immutable and can be shared by threads, evaluation does not allocate memory, and a segment hint speeds up
   consecutive evaluations (#80).
+- `SlerpKeyframeInterpolator`: a keyframe interpolator where four components of each value are a quaternion,
+  interpolated with slerp through the shortest path and always written as a unit quaternion, and the other components are
+  interpolated linearly. It supports `double[]` and `float[]` arrays and extrapolation (#82).
 - `BlockLevenbergMarquardtGroupFitter`, with `BlockLevenbergMarquardtSampleGroup`,
   `BlockLevenbergMarquardtGroupReader`, `BlockLevenbergMarquardtGroupFunctionEvaluator` and
   `BlockLevenbergMarquardtBlockCovarianceListener`: a block fitter where each sample uses only some of the common
