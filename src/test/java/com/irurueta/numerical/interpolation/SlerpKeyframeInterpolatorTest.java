@@ -114,6 +114,11 @@ class SlerpKeyframeInterpolatorTest {
     private static final double NEGATION_PROBABILITY = 0.5;
 
     /**
+     * Time so far from the keyframes that the weights of both quaternions are not exact.
+     */
+    private static final double FAR = 1e300;
+
+    /**
      * Value written in the result before interpolating, to detect modified positions.
      */
     private static final double UNTOUCHED = -123.0;
@@ -367,6 +372,19 @@ class SlerpKeyframeInterpolatorTest {
             assertQuaternion(track.expected(0, before), interpolator, track.time(0, before));
             assertQuaternion(track.expected(KEYFRAMES - 2, after), interpolator, track.time(KEYFRAMES - 2, after));
         }
+    }
+
+    /**
+     * Far out of range, two equal quaternions give that quaternion when extrapolating.
+     *
+     * @param x time to interpolate at.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles = {FAR, -FAR})
+    void interpolate_whenExtrapolatingFarFromEqualQuaternions_returnsThatQuaternion(final double x) {
+        final var interpolator = new SlerpKeyframeInterpolator(X, concatenate(LAST, LAST), QUATERNION, 0, true);
+
+        assertQuaternion(LAST, interpolator, x);
     }
 
     /**

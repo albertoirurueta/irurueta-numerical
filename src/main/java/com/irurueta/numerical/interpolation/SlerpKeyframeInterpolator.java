@@ -247,18 +247,22 @@ public final class SlerpKeyframeInterpolator extends KeyframeInterpolator {
         // accurate for close quaternions, unlike the arc cosine of the dot product
         final var theta = 2.0 * Math.atan2(Math.sqrt(squaredDifference), Math.sqrt(squaredSum));
 
-        var startWeight = 1.0 - s;
-        var endWeight = s;
         // theta is not greater than pi / 2, so its sine is only zero when it is zero
         if (theta > 0.0) {
             final var sinTheta = Math.sin(theta);
-            startWeight = Math.sin(startWeight * theta) / sinTheta;
-            endWeight = Math.sin(endWeight * theta) / sinTheta;
-        }
-
-        for (var i = 0; i < QUATERNION_COMPONENTS; i++) {
-            result[position + i] = startWeight * (value(start + i) / startNorm)
-                    + endWeight * (value(end + i) / signedEndNorm);
+            final var startWeight = Math.sin((1.0 - s) * theta) / sinTheta;
+            final var endWeight = Math.sin(s * theta) / sinTheta;
+            for (var i = 0; i < QUATERNION_COMPONENTS; i++) {
+                result[position + i] = startWeight * (value(start + i) / startNorm)
+                        + endWeight * (value(end + i) / signedEndNorm);
+            }
+        } else {
+            // the weights 1 - s and s cancel each other far out of the segment, so the first quaternion is kept
+            // and only the difference is weighted
+            for (var i = 0; i < QUATERNION_COMPONENTS; i++) {
+                final var startValue = value(start + i) / startNorm;
+                result[position + i] = startValue + s * (value(end + i) / signedEndNorm - startValue);
+            }
         }
         normalize(result, position);
     }
