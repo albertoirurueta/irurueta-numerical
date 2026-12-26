@@ -102,13 +102,6 @@ public final class LinearKeyframeInterpolator extends KeyframeInterpolator {
      */
     @Override
     void evaluate(final int segment, final double x, final double[] result, final int offset) {
-        final var startTime = time(segment);
-        final var s = (x - startTime) / (time(segment + 1) - startTime);
-        final var components = getNumberOfComponents();
-        final var start = segment * components;
-        for (var c = 0; c < components; c++) {
-            final var startValue = value(start + c);
-            result[offset + c] = startValue + s * (value(start + components + c) - startValue);
-        }
+        evaluateLinearly(segment, fraction(segment, x), 0, getNumberOfComponents(), result, offset);
     }
 }

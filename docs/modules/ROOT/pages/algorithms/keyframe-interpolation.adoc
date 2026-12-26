@@ -1,8 +1,8 @@
 = Keyframe Interpolation
-:description: Explains the step, linear, cubic Hermite and cubic Bezier keyframe interpolators, which evaluate tracks \
-of one or several components at increasing times, such as the ones of an animation.
-:keywords: keyframe, animation, step interpolation, linear interpolation, Hermite spline, Bezier curve, glTF, \
-COLLADA, CUBICSPLINE, KeyframeInterpolator
+:description: Explains the step, linear, cubic Hermite, cubic Bezier and slerp keyframe interpolators, which evaluate \
+tracks of one or several components at increasing times, such as the ones of an animation.
+:keywords: keyframe, animation, step interpolation, linear interpolation, Hermite spline, Bezier curve, slerp, \
+quaternion, rotation interpolation, glTF, COLLADA, CUBICSPLINE, KeyframeInterpolator, SlerpKeyframeInterpolator
 :stem: latexmath
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
@@ -18,6 +18,7 @@ The other one-dimensional interpolators, such as `LinearInterpolator` or `CubicS
 tabulated function. Keyframe interpolators play back a track. Use a keyframe interpolator when:
 
 * each value has several components that share the same times;
+* four of those components are a rotation quaternion, to be interpolated spherically;
 * the value must be held (or a segment deliberately continued) out of the range of the keyframes;
 * the track can have a single keyframe;
 * the same instance is evaluated from several threads;
@@ -28,10 +29,11 @@ tabulated function. Keyframe interpolators play back a track. Use a keyframe int
 Keyframe interpolators form their own hierarchy, with `KeyframeInterpolator` as the base class, and they do not
 extend `BaseInterpolator`.
 
-Components are interpolated independently of each other. In particular, rotations stored as quaternions are not
-interpolated spherically, and the result is not normalized.
+In the step, linear, cubic Hermite and cubic Bezier modes, components are interpolated independently of each other. In
+those modes, rotations stored as quaternions are not interpolated spherically, and the result is not normalized. Use the
+<<slerp,slerp mode>> for them.
 
-== The four modes
+== The five modes
 
 A segment is the interval between two consecutive keyframes, and segment stem:[k] starts at keyframe stem:[k]. For a
 time stem:[x] of segment stem:[k], with values stem:[v_k], let:
@@ -41,7 +43,7 @@ time stem:[x] of segment stem:[k], with values stem:[v_k], let:
 d = x_{k+1} - x_k, \qquad s = \frac{x - x_k}{d}
 ++++
 
-The formulas below apply to each component separately.
+The formulas of the first four modes apply to each component separately. The slerp mode treats four components together.
 
 === Step
 
@@ -120,6 +122,39 @@ segment, and converts them into control points:
 P_1 = P_0 + \frac{T_0}{3}, \qquad P_2 = P_3 - \frac{T_1}{3}
 ++++
 
+[#slerp]
+=== Slerp
+
+`SlerpKeyframeInterpolator` treats four consecutive components of each value as a quaternion, which is interpolated
+spherically, so that the rotation turns at a constant angular speed about a fixed axis. The other components, before and
+after the quaternion, follow the <<_linear,linear mode>>. This way a track can hold a whole transformation, and no
+component is computed twice.
+
+The `quaternionPosition` argument is the component where the quaternion starts, from 0 to `components - 4`, so each
+value has at least four components and one quaternion. A track with several quaternions needs one interpolator for each.
+The four components are treated alike, so the scalar can be first or last, as in glTF.
+
+With stem:[q_0] and stem:[q_1] the quaternions of keyframes stem:[k] and stem:[k + 1], both normalized, and stem:[q_1]
+negated if stem:[q_0 \cdot q_1 < 0]:
+
+[stem]
+++++
+\theta = 2\,\operatorname{atan2}(\lVert q_1 - q_0 \rVert, \lVert q_1 + q_0 \rVert), \qquad
+q = \frac{\sin((1 - s)\,\theta)\,q_0 + \sin(s\,\theta)\,q_1}{\sin\theta}
+++++
+
+When stem:[\theta = 0], the quaternion is stem:[(1 - s)\,q_0 + s\,q_1]. The angle is computed with `atan2`, which,
+unlike the arc cosine of the dot product, is accurate for close quaternions.
+
+* *Shortest path.* stem:[q] and stem:[-q] are the same rotation, so negating stem:[q_1] makes the rotation turn by the
+  smaller angle.
+* *Normalization.* The quaternion written is always unit, also at keyframes, out of range and with one keyframe.
+  Keyframes do not need to be unit: they are normalized when they are read, and the arrays are not modified.
+* *Sign at the keyframes.* At a keyframe, the quaternion has the sign of that keyframe, and inside a segment it has the
+  sign of its first keyframe. When the quaternions of a segment have a negative dot product, the four components change
+  sign on reaching its end, although the rotation is the same. If continuous components are needed, align the signs of
+  the keyframes beforehand.
+
 == Layout of the arrays
 
 Times (`x`) have one value per keyframe, and they must be finite and strictly increasing. Values are stored keyframe
@@ -137,6 +172,8 @@ therefore `n - 1` segments:
 |`startControlX`, `endControlX` |`n - 1` or `(n - 1) * components` |Bezier
 |===
 
+The slerp mode uses only `x` and `values`, plus the position of the quaternion.
+
 The x of the Bezier control points can be shared by all components (one value per segment, and the parameter is solved
 once per evaluation), or given per component (position `k * components + c` for segment `k`, and the parameter is solved
 once per component). Both x arrays must use the same layout. The tangent arrays of `fromHermite` use the same layouts as
@@ -144,7 +181,9 @@ the control point arrays.
 
 Constructors throw `IllegalArgumentException` if an array is null or has a wrong length, there are no keyframes,
 `components` is lower than 1, or times are not finite and strictly increasing. Control points and tangents that are not
-finite are not checked.
+finite are not checked. The constructors of `SlerpKeyframeInterpolator` also throw it if `quaternionPosition` is not in
+the range from 0 to `components - 4` (so there must be at least four components), or if the norm of the quaternion of
+any keyframe is zero or not finite, as it has no rotation. Hence evaluating never fails because of the quaternions.
 
 Arrays are referenced, not copied, so they must not be modified while the interpolator is in use. The exception is
 `fromHermite`, which creates four `double[]` arrays with the control points once (times and values are still
@@ -155,9 +194,11 @@ referenced).
 Before the first keyframe the first value is held, and after the last one, the last value. A track with one keyframe
 always gives its value.
 
-`LinearKeyframeInterpolator` and `HermiteKeyframeInterpolator` have constructors with an `extrapolate` argument which,
-when `true`, continues the first or the last segment instead. Step and Bezier interpolators always hold: a step has
-nothing to extrapolate, and the parameter of a Bezier curve is only defined from 0 to 1.
+`LinearKeyframeInterpolator`, `HermiteKeyframeInterpolator` and `SlerpKeyframeInterpolator` have constructors with an
+`extrapolate` argument which, when `true`, continues the first or the last segment instead. In the slerp mode, the
+rotation keeps turning at the same angular speed, and the quaternion, held or extrapolated, is unit. Step and Bezier
+interpolators always hold: a step has nothing to extrapolate, and the
+parameter of a Bezier curve is only defined from 0 to 1.
 
 == Evaluating, hints and threads
 
@@ -227,6 +268,31 @@ for (var i = 0; i <= frames; i++) {
 }
 ----
 
+A whole transformation can also be stored in a single track, with a translation (3 components), a rotation
+quaternion (4) and a scale (1) in each value. The slerp mode interpolates the rotation spherically and the rest
+linearly:
+
+[source,java]
+----
+final var times = new double[]{0.0, 1.0};
+final var halfSqrt2 = Math.sqrt(2.0) / 2.0;
+// translation (x, y, z), rotation quaternion (w, x, y, z) and scale of each keyframe
+final var values = new double[]{
+        0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0,
+        // rotation of 90 degrees about the z axis
+        2.0, 4.0, 6.0, halfSqrt2, 0.0, 0.0, halfSqrt2, 3.0
+};
+
+// eight components, and the quaternion starts at component 3
+final var transformation = new SlerpKeyframeInterpolator(times, values, 8, 3);
+
+final var frame = new double[8];
+transformation.interpolate(0.5, frame, 0);
+
+// frame[0..2] is the translation (1, 2, 3), frame[3..6] the rotation of 45 degrees about the
+// z axis (0.9239, 0, 0, 0.3827), and frame[7] the scale 2
+----
+
 The other modes are built in a similar way:
 
 [source,java]
@@ -267,4 +333,8 @@ final var fromTangents = BezierKeyframeInterpolator.fromHermite(times, values,
 |`BezierKeyframeInterpolator`
 |https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/interpolation/BezierKeyframeInterpolator.html[Javadoc]
 |https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/interpolation/BezierKeyframeInterpolator.java[Source]
+
+|`SlerpKeyframeInterpolator`
+|https://albertoirurueta.github.io/irurueta-numerical/mvn-site/apidocs/com/irurueta/numerical/interpolation/SlerpKeyframeInterpolator.html[Javadoc]
+|https://github.com/albertoirurueta/irurueta-numerical/blob/develop/src/main/java/com/irurueta/numerical/interpolation/SlerpKeyframeInterpolator.java[Source]
 |===

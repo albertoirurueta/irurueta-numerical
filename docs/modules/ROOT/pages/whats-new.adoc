@@ -11,6 +11,9 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
   `HermiteKeyframeInterpolator` and `BezierKeyframeInterpolator`, with their base class `KeyframeInterpolator`. They
   accept `double[]` or `float[]` tracks with any number of components, are immutable so that threads can share them,
   and do not allocate memory when evaluating. See xref:algorithms/keyframe-interpolation.adoc[].
+* ✨ Added `SlerpKeyframeInterpolator`, a keyframe interpolator that treats four components of each value as a
+  quaternion and interpolates it with slerp through the shortest path, always giving a unit quaternion, while the other
+  components are linear. See xref:algorithms/keyframe-interpolation.adoc#slerp[].
 * ✨ Added `BlockLevenbergMarquardtGroupFitter`, a block fitter where each sample uses only some of the common
   parameters and the samples are read on demand by groups of blocks, so that only one group is in memory. The
   covariances of the blocks are passed to a listener. It comes with `BlockLevenbergMarquardtSampleGroup`,
