@@ -108,7 +108,8 @@ The two methods every listener must implement are the actual model-fitting logic
 * `estimatePreliminarSolutions(int[] samplesIndices, List<T> solutions)` — given the indices of a randomly (or
   progressively) selected minimal subset, compute one or more candidate models and add them to `solutions`.
 * `computeResidual(T currentEstimation, int i)` — given a candidate model and a sample index, return how far
-  that sample is from what the model predicts.
+  that sample is from what the model predicts. The sign of the returned value is ignored by the five algorithms,
+  which only use its absolute value.
 
 === Subset selection
 

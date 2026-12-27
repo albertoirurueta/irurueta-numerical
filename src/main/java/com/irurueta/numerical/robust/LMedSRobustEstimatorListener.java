@@ -55,6 +55,10 @@ public interface LMedSRobustEstimatorListener<T>
     /**
      * Computes residual for sample located at i-th position using estimation
      * on current iteration.
+     * <p>
+     * The residual may have any sign, because the robust estimators only use its
+     * absolute value. When the estimator uses a threshold, the residual must be
+     * in the same units as that threshold.
      *
      * @param currentEstimation a preliminar estimation that has been found for
      *                          current iteration.
