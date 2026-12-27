@@ -256,7 +256,7 @@ public class RANSACRobustEstimator<T> extends ConfidenceRobustEstimator<T> {
                     // compute number of inliers
                     currentInliers = 0;
                     for (var i = 0; i < totalSamples; i++) {
-                        final var error = listener.computeResidual(iterResult, i);
+                        final var error = Math.abs(listener.computeResidual(iterResult, i));
                         if (error <= threshold) {
                             currentInliers++;
                             // keep inlier data if needed

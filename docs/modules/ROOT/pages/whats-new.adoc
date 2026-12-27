@@ -42,6 +42,8 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
   samples x outputs - parameters. In the six fitters, parameters held during the last fit are no longer subtracted.
 * 🐛 `getMse()` of the six Levenberg-Marquardt fitters now always belongs to the estimated parameters, and `getP()` and
   `getQ()` of `LevenbergMarquardtSingleDimensionFitter` no longer fail when there are no degrees of freedom.
+* 🐛 `RANSACRobustEstimator` now uses the absolute value of the residuals, as the other robust estimators do. Before,
+  any negative residual counted as an inlier. The residuals kept in its inliers data are absolute values too.
 * ⬆️ Updated `irurueta-algebra` to 1.8.0-SNAPSHOT and `irurueta-statistics` to 1.5.0-SNAPSHOT, which it requires.
 * ⬆️ Updated `irurueta-sorting` to 1.5.0-SNAPSHOT.
 

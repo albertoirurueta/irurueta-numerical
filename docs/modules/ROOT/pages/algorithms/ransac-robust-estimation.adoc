@@ -25,7 +25,7 @@ treats every sample within it as an inlier after the fact:
 
 [stem]
 ++++
-\text{inlier}(x_i, \theta) \iff \mathrm{residual}(x_i, \theta) \le \tau
+\text{inlier}(x_i, \theta) \iff \left|\mathrm{residual}(x_i, \theta)\right| \le \tau
 ++++
 
 where stem:[\theta] is a candidate model and stem:[\tau] is a threshold supplied by the caller, since RANSAC
@@ -52,7 +52,7 @@ once the *actual* iteration count reaches this dynamically shrinking target, or 
 flowchart TD
     A["Initialize: best inlier count = 0,\nrequired iterations = infinite"] --> B["Draw a random minimal subset of m samples"]
     B --> C["Fit one or more candidate models to the subset"]
-    C --> D["For each candidate: count samples with\nresidual <= threshold (its consensus set)"]
+    C --> D["For each candidate: count samples with\n|residual| <= threshold (its consensus set)"]
     D --> E{"more inliers than the best so far?"}
     E -->|"yes"| F["Keep as new best model;\nre-estimate required iterations N from the new inlier ratio"]
     E -->|"no"| G["Discard this candidate"]

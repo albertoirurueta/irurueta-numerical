@@ -423,6 +423,33 @@ class MSACRobustEstimatorTest {
     }
 
     /**
+     * Checks that a listener returning negative residuals gives the same result as one returning positive residuals,
+     * and that outliers are still rejected.
+     */
+    @Test
+    void estimate_whenNegativeResiduals_returnsSameResultAsPositiveResiduals()
+            throws LockedException, NotReadyException, RobustEstimatorException {
+        final var samples = createSamples(randomNumSamples(), PERCENTAGE_OUTLIER);
+        final var estimator1 = createSeededEstimator(samples);
+        final var estimator2 = createSeededEstimator(samples);
+        final var listener = createListener(samples, THRESHOLD);
+        // doAnswer, because when(...) would call the answer already stubbed with null arguments
+        doAnswer((final var invocation) -> -computeResidual(samples,
+                invocation.getArgument(0), invocation.getArgument(1)))
+                .when(listener).computeResidual(any(), anyInt());
+        estimator2.setListener(listener);
+
+        final var params1 = estimator1.estimate();
+        final var params2 = estimator2.estimate();
+
+        assertArrayEquals(params1, params2, 0.0);
+        assertSameInliersData(estimator1, estimator2);
+        assertEquals(estimator1.getNIters(), estimator2.getNIters());
+        // outliers are still rejected
+        assertTrue(estimator2.getInliersData().getNumInliers() < samples.numSamples());
+    }
+
+    /**
      * Creates an estimator with a seed that keeps inliers and residuals.
      *
      * @param samples synthetic samples used by the listener.

@@ -62,6 +62,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   if it had been rejected. It now belongs to the estimated parameters (#73).
 - `getP()` and `getQ()` of `LevenbergMarquardtSingleDimensionFitter` return 1 and 0 when there are no degrees of
   freedom, as the other fitters do, instead of throwing `IllegalArgumentException` (#73).
+- `RANSACRobustEstimator` uses the absolute value of the residuals, as the other robust estimators do. Before, any
+  negative residual counted as an inlier. The residuals kept in its inliers data are absolute values too (#84).
 
 ## [1.8.0] - 2026-12-14
 
