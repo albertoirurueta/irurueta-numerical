@@ -15,10 +15,14 @@
  */
 package com.irurueta.numerical.signal.processing;
 
+import com.irurueta.algebra.AlgebraException;
 import com.irurueta.algebra.Matrix;
+import com.irurueta.algebra.Utils;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.numerical.signal.processing.AccelerationFileLoader.Data;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.File;
 import java.io.IOException;
@@ -184,6 +188,106 @@ class KalmanFilterTest {
      * Maximum error allowed in the speed estimated from a noisy series.
      */
     private static final double SPEED_TOLERANCE = 0.01;
+
+    /**
+     * Process noise variance of the local level model used to check the steady state.
+     */
+    private static final double LEVEL_PROCESS_VARIANCE = 0.5;
+
+    /**
+     * Measurement noise variance of the local level model used to check the steady state.
+     */
+    private static final double LEVEL_MEASUREMENT_VARIANCE = 2.0;
+
+    /**
+     * Initial error variance of the local level model, far from its steady state.
+     */
+    private static final double LEVEL_INITIAL_VARIANCE = 100.0;
+
+    /**
+     * Number of steps needed by the local level model to reach its steady state.
+     */
+    private static final int STEADY_STATE_STEPS = 200;
+
+    /**
+     * Process noise variance of the short series whose log-likelihood is computed by hand.
+     */
+    private static final double SERIES_PROCESS_VARIANCE = 1.0;
+
+    /**
+     * Measurement noise variance of the short series whose log-likelihood is computed by hand.
+     */
+    private static final double SERIES_MEASUREMENT_VARIANCE = 2.0;
+
+    /**
+     * Innovation variance of every step of the short series.
+     */
+    private static final double SERIES_INNOVATION_VARIANCE = 4.0;
+
+    /**
+     * Accumulated log-likelihood of the short series: -(3*ln(2*pi)+3*ln(4)+26/4)/2.
+     */
+    private static final double SERIES_LOG_LIKELIHOOD = -8.0862571413;
+
+    /**
+     * Maximum error of the values given with ten decimal digits.
+     */
+    private static final double LOG_LIKELIHOOD_ERROR = 1e-10;
+
+    /**
+     * Negative a priori error variance, which makes the innovation covariance negative definite.
+     */
+    private static final double INDEFINITE_ERROR_VARIANCE = -3.0;
+
+    /**
+     * Time step of the constant acceleration model used in long runs.
+     */
+    private static final double LONG_RUN_TIME_STEP = 0.02;
+
+    /**
+     * Number of dynamic parameters of the constant acceleration model: position, speed and acceleration.
+     */
+    private static final int ACCELERATION_STATE_SIZE = 3;
+
+    /**
+     * Very small measurement noise variance used in long runs.
+     */
+    private static final double SMALL_MEASUREMENT_VARIANCE = 1e-9;
+
+    /**
+     * Number of iterations of the long runs.
+     */
+    private static final int LONG_RUN_ITERATIONS = 100_000;
+
+    /**
+     * Measurement noise variance of the ill-conditioned problem.
+     */
+    private static final double ILL_CONDITIONED_MEASUREMENT_VARIANCE = 1e-15;
+
+    /**
+     * Initial error variance of the ill-conditioned problem.
+     */
+    private static final double ILL_CONDITIONED_INITIAL_VARIANCE = 1e6;
+
+    /**
+     * Number of iterations checked in the ill-conditioned problem.
+     */
+    private static final int ILL_CONDITIONED_ITERATIONS = 1_000;
+
+    /**
+     * Process noise variance of the well conditioned problem.
+     */
+    private static final double WELL_CONDITIONED_PROCESS_VARIANCE = 1e-3;
+
+    /**
+     * Measurement noise variance of the well conditioned problem.
+     */
+    private static final double WELL_CONDITIONED_MEASUREMENT_VARIANCE = 1e-2;
+
+    /**
+     * Maximum error, relative to the largest expected element, when comparing two recursions.
+     */
+    private static final double RELATIVE_TOLERANCE = 1e-9;
 
     /**
      * Checks that control parameters default to the dynamic parameters when a negative value is provided.
@@ -2218,6 +2322,430 @@ class KalmanFilterTest {
     }
 
     /**
+     * Checks that the gain and error covariances of a scalar local level model converge to their closed form steady
+     * state values with both update formulas.
+     *
+     * @param josephForm whether the Joseph form is used.
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void predictAndCorrect_whenLocalLevelModel_convergesToSteadyState(final boolean josephForm)
+            throws SignalProcessingException, WrongSizeException {
+        final var q = LEVEL_PROCESS_VARIANCE;
+        final var r = LEVEL_MEASUREMENT_VARIANCE;
+        final var expectedErrorCovPre = (q + Math.sqrt(q * q + 4.0 * q * r)) / 2.0;
+        final var expectedGain = expectedErrorCovPre / (expectedErrorCovPre + r);
+        final var expectedErrorCovPost = expectedErrorCovPre - q;
+
+        final var filter = newLocalLevelFilter(q, r, LEVEL_INITIAL_VARIANCE);
+        filter.setJosephFormEnabled(josephForm);
+
+        final var measurement = new Matrix(1, 1);
+        for (var i = 0; i < STEADY_STATE_STEPS; i++) {
+            filter.predict();
+            filter.correct(measurement);
+        }
+
+        assertEquals(expectedErrorCovPre, filter.getErrorCovPre().getElementAtIndex(0), ABSOLUTE_ERROR);
+        assertEquals(expectedGain, filter.getGain().getElementAtIndex(0), ABSOLUTE_ERROR);
+        assertEquals(expectedErrorCovPost, filter.getErrorCovPost().getElementAtIndex(0), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks the innovation, its covariance and the log-likelihoods of a short series computed by hand.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void getAccumulatedLogLikelihood_whenShortSeries_matchesValueComputedByHand()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newLocalLevelFilter(SERIES_PROCESS_VARIANCE, SERIES_MEASUREMENT_VARIANCE, 1.0);
+        final var measurements = new double[]{4.0, 5.0, 2.5};
+        final var innovations = new double[]{4.0, 3.0, -1.0};
+
+        final var measurement = new Matrix(1, 1);
+        var expectedSum = 0.0;
+        for (var i = 0; i < measurements.length; i++) {
+            measurement.setElementAtIndex(0, measurements[i]);
+            filter.predict();
+            filter.correct(measurement);
+
+            final var expected = -(Math.log(2.0 * Math.PI) + Math.log(SERIES_INNOVATION_VARIANCE)
+                    + innovations[i] * innovations[i] / SERIES_INNOVATION_VARIANCE) / 2.0;
+            expectedSum += expected;
+
+            assertEquals(innovations[i], filter.getInnovation().getElementAtIndex(0), ABSOLUTE_ERROR);
+            assertEquals(SERIES_INNOVATION_VARIANCE, filter.getInnovationCov().getElementAtIndex(0),
+                    ABSOLUTE_ERROR);
+            assertEquals(expected, filter.getLogLikelihood(), ABSOLUTE_ERROR);
+        }
+
+        assertEquals(SERIES_LOG_LIKELIHOOD, filter.getAccumulatedLogLikelihood(), LOG_LIKELIHOOD_ERROR);
+        assertEquals(expectedSum, filter.getAccumulatedLogLikelihood(), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks the innovation, its covariance and the log-likelihood with two measurements computed by hand.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void getLogLikelihood_whenSeveralMeasurements_matchesValueComputedByHand()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(2, 2);
+        filter.setErrorCovPre(newMatrix(2, 2, new double[]{3.0, 2.0, 2.0, 2.0}));
+        filter.setMeasurementNoiseCov(newMatrix(2, 2, new double[]{1.0, 0.0, 0.0, 1.0}));
+
+        filter.correct(newMatrix(2, 1, new double[]{1.0, 2.0}));
+
+        // |S| = 8 and yt * inv(S) * y = 11/8
+        final var determinant = 8.0;
+        final var squaredDistance = 11.0 / 8.0;
+        final var expected = -(2.0 * Math.log(2.0 * Math.PI) + Math.log(determinant) + squaredDistance) / 2.0;
+
+        assertArrayEquals(new double[]{1.0, 2.0}, filter.getInnovation().getBuffer(), ABSOLUTE_ERROR);
+        assertArrayEquals(new double[]{4.0, 2.0, 2.0, 3.0}, filter.getInnovationCov().getBuffer(),
+                ABSOLUTE_ERROR);
+        assertEquals(expected, filter.getLogLikelihood(), ABSOLUTE_ERROR);
+        assertEquals(expected, filter.getAccumulatedLogLikelihood(), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks that a new filter has a zero innovation, innovation covariance and log-likelihoods.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void getLogLikelihood_whenNoCorrectionDone_returnsZeroValues() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        assertArrayEquals(new double[MEASURE_PARAMETERS], filter.getInnovation().getBuffer());
+        assertEquals(1, filter.getInnovation().getColumns());
+        assertEquals(MEASURE_PARAMETERS, filter.getInnovationCov().getRows());
+        assertEquals(MEASURE_PARAMETERS, filter.getInnovationCov().getColumns());
+        assertArrayEquals(new double[MEASURE_PARAMETERS * MEASURE_PARAMETERS],
+                filter.getInnovationCov().getBuffer());
+        assertEquals(0.0, filter.getLogLikelihood());
+        assertEquals(0.0, filter.getAccumulatedLogLikelihood());
+    }
+
+    /**
+     * Checks that resetting the accumulated log-likelihood keeps the values of the last correction.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void resetAccumulatedLogLikelihood_whenCorrected_resetsOnlyAccumulatedValue()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newCorrectedFilter();
+        final var logLikelihood = filter.getLogLikelihood();
+
+        filter.resetAccumulatedLogLikelihood();
+
+        assertEquals(0.0, filter.getAccumulatedLogLikelihood());
+        assertEquals(logLikelihood, filter.getLogLikelihood());
+        assertNotEquals(0.0, filter.getInnovation().getElementAtIndex(0));
+    }
+
+    /**
+     * Checks that predicting without correcting does not change the values of the last correction.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predict_whenNoCorrectionFollows_keepsInnovationAndLogLikelihoods()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newCorrectedFilter();
+        final var innovation = new Matrix(filter.getInnovation());
+        final var innovationCov = new Matrix(filter.getInnovationCov());
+        final var logLikelihood = filter.getLogLikelihood();
+        final var accumulated = filter.getAccumulatedLogLikelihood();
+
+        filter.predict();
+
+        assertEquals(innovation, filter.getInnovation());
+        assertEquals(innovationCov, filter.getInnovationCov());
+        assertEquals(logLikelihood, filter.getLogLikelihood());
+        assertEquals(accumulated, filter.getAccumulatedLogLikelihood());
+    }
+
+    /**
+     * Checks that changing the measure parameters resets the last correction with the new sizes, keeping the
+     * accumulated log-likelihood, and that later corrections are added to it.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void setMeasureParameters_whenCorrected_resetsLastValuesAndKeepsAccumulatedLogLikelihood()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newCorrectedFilter();
+        final var accumulated = filter.getAccumulatedLogLikelihood();
+
+        filter.setMeasureParameters(2);
+
+        assertEquals(2, filter.getInnovation().getRows());
+        assertEquals(2, filter.getInnovationCov().getRows());
+        assertEquals(2, filter.getInnovationCov().getColumns());
+        assertArrayEquals(new double[2], filter.getInnovation().getBuffer());
+        assertEquals(0.0, filter.getLogLikelihood());
+        assertEquals(accumulated, filter.getAccumulatedLogLikelihood());
+
+        filter.predict();
+        filter.correct(new Matrix(2, 1));
+
+        assertNotEquals(0.0, filter.getLogLikelihood());
+        assertEquals(accumulated + filter.getLogLikelihood(), filter.getAccumulatedLogLikelihood(), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks that an innovation covariance which is not positive definite, although its determinant is positive, gives
+     * a log-likelihood that is not a number until the accumulated value is reset.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void getLogLikelihood_whenInnovationCovarianceNotPositiveDefinite_returnsNaN()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(2, 2);
+        filter.setErrorCovPre(newMatrix(2, 2,
+                new double[]{INDEFINITE_ERROR_VARIANCE, 0.0, 0.0, INDEFINITE_ERROR_VARIANCE}));
+        filter.setMeasurementNoiseCov(newMatrix(2, 2, new double[]{1.0, 0.0, 0.0, 1.0}));
+
+        filter.correct(new Matrix(2, 1));
+
+        assertTrue(Double.isNaN(filter.getLogLikelihood()));
+        assertTrue(Double.isNaN(filter.getAccumulatedLogLikelihood()));
+
+        filter.predict();
+        filter.correct(new Matrix(2, 1));
+
+        assertTrue(Double.isNaN(filter.getAccumulatedLogLikelihood()));
+
+        filter.resetAccumulatedLogLikelihood();
+
+        assertEquals(0.0, filter.getAccumulatedLogLikelihood());
+    }
+
+    /**
+     * Checks that a failed correction does not change the log-likelihoods.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void correct_whenWrongMeasurementSize_keepsAccumulatedLogLikelihood()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newCorrectedFilter();
+        final var logLikelihood = filter.getLogLikelihood();
+        final var accumulated = filter.getAccumulatedLogLikelihood();
+        final var wrongMeasurement = new Matrix(2, 1);
+
+        assertThrows(SignalProcessingException.class, () -> filter.correct(wrongMeasurement));
+
+        assertEquals(logLikelihood, filter.getLogLikelihood());
+        assertEquals(accumulated, filter.getAccumulatedLogLikelihood());
+    }
+
+    /**
+     * Checks that the innovation and its covariance are not allocated again on each correction.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void getInnovation_whenSeveralCorrections_returnsSameInstances()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newCorrectedFilter();
+        final var innovation = filter.getInnovation();
+        final var innovationCov = filter.getInnovationCov();
+
+        final var measurement = new Matrix(1, 1);
+        for (var i = 0; i < TIMES; i++) {
+            filter.predict();
+            filter.correct(measurement);
+        }
+
+        assertSame(innovation, filter.getInnovation());
+        assertSame(innovationCov, filter.getInnovationCov());
+    }
+
+    /**
+     * Checks that the standard update keeps a symmetric positive semi-definite covariance after many iterations with
+     * a very small measurement noise.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predictAndCorrect_whenManyIterationsWithStandardForm_keepsErrorCovarianceSymmetricPositiveSemiDefinite()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newConstantAccelerationFilter(SMALL_MEASUREMENT_VARIANCE);
+
+        final var measurement = new Matrix(1, 1);
+        for (var i = 0; i < LONG_RUN_ITERATIONS; i++) {
+            filter.predict();
+            filter.correct(measurement);
+        }
+
+        assertTrue(Utils.isSymmetric(filter.getErrorCovPost(), 0.0));
+        assertTrue(Utils.isSymmetricPositiveSemiDefinite(filter.getErrorCovPost()));
+    }
+
+    /**
+     * Checks that the Joseph form keeps a symmetric positive semi-definite covariance after many iterations with a
+     * very small measurement noise.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predictAndCorrect_whenManyIterationsWithJosephForm_keepsErrorCovarianceSymmetricPositiveSemiDefinite()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newConstantAccelerationFilter(SMALL_MEASUREMENT_VARIANCE);
+        filter.setJosephFormEnabled(true);
+
+        final var measurement = new Matrix(1, 1);
+        for (var i = 0; i < LONG_RUN_ITERATIONS; i++) {
+            filter.predict();
+            filter.correct(measurement);
+        }
+
+        assertTrue(Utils.isSymmetric(filter.getErrorCovPost(), 0.0));
+        assertTrue(Utils.isSymmetricPositiveSemiDefinite(filter.getErrorCovPost()));
+    }
+
+    /**
+     * Checks that the Joseph form keeps a valid covariance at every step of an ill-conditioned problem.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predictAndCorrect_whenIllConditionedWithJosephForm_keepsEveryErrorCovarianceValid()
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = newConstantAccelerationFilter(ILL_CONDITIONED_MEASUREMENT_VARIANCE);
+        final var errorCov = Matrix.identity(ACCELERATION_STATE_SIZE, ACCELERATION_STATE_SIZE);
+        errorCov.multiplyByScalar(ILL_CONDITIONED_INITIAL_VARIANCE);
+        filter.setErrorCovPost(errorCov);
+        filter.setJosephFormEnabled(true);
+
+        final var measurement = new Matrix(1, 1);
+        for (var i = 0; i < ILL_CONDITIONED_ITERATIONS; i++) {
+            filter.predict();
+            filter.correct(measurement);
+
+            assertTrue(Utils.isSymmetric(filter.getErrorCovPost(), 0.0));
+            assertTrue(Utils.isSymmetricPositiveSemiDefinite(filter.getErrorCovPost()));
+        }
+    }
+
+    /**
+     * Checks that the default update gives the same state, gain and covariance as the recursion that does not
+     * symmetrize the covariances.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws AlgebraException if the reference recursion fails.
+     */
+    @Test
+    void predictAndCorrect_whenDefaultMode_matchesPreviousRecursion()
+            throws SignalProcessingException, AlgebraException {
+        final var filter = newWellConditionedFilter();
+        final var a = filter.getTransitionMatrix();
+        final var h = filter.getMeasurementMatrix();
+        final var q = filter.getProcessNoiseCov();
+        final var r = filter.getMeasurementNoiseCov();
+        var x = new Matrix(ACCELERATION_STATE_SIZE, 1);
+        var p = Matrix.identity(ACCELERATION_STATE_SIZE, ACCELERATION_STATE_SIZE);
+
+        final var random = new Random(SEED);
+        final var measurement = new Matrix(1, 1);
+        for (var i = 0; i < N_SAMPLES; i++) {
+            measurement.setElementAtIndex(0, random.nextGaussian());
+            filter.predict();
+            filter.correct(measurement);
+
+            final var xPre = a.multiplyAndReturnNew(x);
+            final var pPre = a.multiplyAndReturnNew(p).multiplyAndReturnNew(a.transposeAndReturnNew())
+                    .addAndReturnNew(q);
+            final var hp = h.multiplyAndReturnNew(pPre);
+            final var s = hp.multiplyAndReturnNew(h.transposeAndReturnNew()).addAndReturnNew(r);
+            final var gain = Utils.solve(s, hp).transposeAndReturnNew();
+            final var innovation = measurement.subtractAndReturnNew(h.multiplyAndReturnNew(xPre));
+            x = xPre.addAndReturnNew(gain.multiplyAndReturnNew(innovation));
+            p = pPre.subtractAndReturnNew(gain.multiplyAndReturnNew(hp));
+
+            assertRelativeEquals(x, filter.getStatePost());
+            assertRelativeEquals(gain, filter.getGain());
+            assertRelativeEquals(p, filter.getErrorCovPost());
+        }
+    }
+
+    /**
+     * Checks that both update formulas give the same results in a well conditioned problem.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predictAndCorrect_whenWellConditioned_givesSameResultsWithBothForms()
+            throws SignalProcessingException, WrongSizeException {
+        final var standard = newWellConditionedFilter();
+        final var joseph = newWellConditionedFilter();
+        joseph.setJosephFormEnabled(true);
+
+        final var random = new Random(SEED);
+        final var measurement = new Matrix(1, 1);
+        for (var i = 0; i < N_SAMPLES; i++) {
+            measurement.setElementAtIndex(0, random.nextGaussian());
+            standard.predict();
+            standard.correct(measurement);
+            joseph.predict();
+            joseph.correct(measurement);
+
+            assertRelativeEquals(standard.getStatePost(), joseph.getStatePost());
+            assertRelativeEquals(standard.getGain(), joseph.getGain());
+            assertRelativeEquals(standard.getErrorCovPost(), joseph.getErrorCovPost());
+        }
+
+        assertEquals(standard.getAccumulatedLogLikelihood(), joseph.getAccumulatedLogLikelihood(),
+                RELATIVE_TOLERANCE * Math.abs(standard.getAccumulatedLogLikelihood()));
+    }
+
+    /**
+     * Checks that the Joseph form is disabled by default.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void isJosephFormEnabled_whenDefault_returnsFalse() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        assertFalse(filter.isJosephFormEnabled());
+    }
+
+    /**
+     * Checks that the Joseph form can be enabled.
+     *
+     * @throws SignalProcessingException if the filter cannot be created.
+     */
+    @Test
+    void setJosephFormEnabled_whenTrue_updatesValue() throws SignalProcessingException {
+        final var filter = new KalmanFilter(DYNAMIC_PARAMETERS, MEASURE_PARAMETERS);
+
+        filter.setJosephFormEnabled(true);
+
+        assertTrue(filter.isJosephFormEnabled());
+    }
+
+    /**
      * Asserts the sizes of the matrices that do not depend on the control parameters.
      *
      * @param filter filter to be checked.
@@ -2441,5 +2969,90 @@ class KalmanFilterTest {
         final var result = new Matrix(rows, columns);
         result.setSubmatrix(0, 0, rows - 1, columns - 1, values, true);
         return result;
+    }
+
+    /**
+     * Creates a scalar local level filter: A = H = 1, with a zero initial state.
+     *
+     * @param processVariance     process noise variance.
+     * @param measurementVariance measurement noise variance.
+     * @param initialVariance     initial error variance.
+     * @return a new filter.
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    private static KalmanFilter newLocalLevelFilter(
+            final double processVariance, final double measurementVariance, final double initialVariance)
+            throws SignalProcessingException, WrongSizeException {
+        final var filter = new KalmanFilter(1, 1);
+        filter.setProcessNoiseCov(newMatrix(1, 1, new double[]{processVariance}));
+        filter.setMeasurementNoiseCov(newMatrix(1, 1, new double[]{measurementVariance}));
+        filter.setErrorCovPost(newMatrix(1, 1, new double[]{initialVariance}));
+        return filter;
+    }
+
+    /**
+     * Creates a local level filter that has already done one correction with a non-zero innovation.
+     *
+     * @return a new corrected filter.
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    private static KalmanFilter newCorrectedFilter() throws SignalProcessingException, WrongSizeException {
+        final var filter = newLocalLevelFilter(SERIES_PROCESS_VARIANCE, SERIES_MEASUREMENT_VARIANCE, 1.0);
+        filter.predict();
+        filter.correct(newMatrix(1, 1, new double[]{1.0}));
+        return filter;
+    }
+
+    /**
+     * Creates a constant acceleration filter with position, speed and acceleration as state, where only the position
+     * is measured. There is no process noise and the initial error covariance is the identity.
+     *
+     * @param measurementVariance measurement noise variance.
+     * @return a new filter.
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    private static KalmanFilter newConstantAccelerationFilter(final double measurementVariance)
+            throws SignalProcessingException, WrongSizeException {
+        final var t = LONG_RUN_TIME_STEP;
+        final var filter = new KalmanFilter(ACCELERATION_STATE_SIZE, 1);
+        filter.setTransitionMatrix(newMatrix(ACCELERATION_STATE_SIZE, ACCELERATION_STATE_SIZE, new double[]{
+            1.0, 0.0, 0.0,
+            t, 1.0, 0.0,
+            0.5 * t * t, t, 1.0}));
+        filter.setProcessNoiseCov(new Matrix(ACCELERATION_STATE_SIZE, ACCELERATION_STATE_SIZE));
+        filter.setMeasurementNoiseCov(newMatrix(1, 1, new double[]{measurementVariance}));
+        return filter;
+    }
+
+    /**
+     * Creates a constant acceleration filter with process and measurement noise large enough to be well conditioned.
+     *
+     * @return a new filter.
+     * @throws SignalProcessingException if the filter cannot be created.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    private static KalmanFilter newWellConditionedFilter() throws SignalProcessingException, WrongSizeException {
+        final var filter = newConstantAccelerationFilter(WELL_CONDITIONED_MEASUREMENT_VARIANCE);
+        final var processNoiseCov = Matrix.identity(ACCELERATION_STATE_SIZE, ACCELERATION_STATE_SIZE);
+        processNoiseCov.multiplyByScalar(WELL_CONDITIONED_PROCESS_VARIANCE);
+        filter.setProcessNoiseCov(processNoiseCov);
+        return filter;
+    }
+
+    /**
+     * Checks that two matrices are equal up to an error relative to the largest element of the expected one.
+     *
+     * @param expected expected matrix.
+     * @param actual   actual matrix.
+     */
+    private static void assertRelativeEquals(final Matrix expected, final Matrix actual) {
+        var scale = 0.0;
+        for (final var value : expected.getBuffer()) {
+            scale = Math.max(scale, Math.abs(value));
+        }
+        assertArrayEquals(expected.getBuffer(), actual.getBuffer(), RELATIVE_TOLERANCE * scale);
     }
 }
