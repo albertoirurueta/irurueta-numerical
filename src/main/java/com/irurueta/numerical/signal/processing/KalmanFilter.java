@@ -55,6 +55,9 @@ import java.io.Serializable;
  * extended Kalman filter by linearizing extended Kalman filter equation in the
  * current system state neighborhood, in this case A, B, H (and, probably,
  * Q and R) should be updated on every step.
+ * In that case, read the last corrected state ({@link #getStatePost()}) before
+ * calling <code>predict</code>, because <code>predict</code> replaces it with
+ * the predicted state.
  */
 public class KalmanFilter implements Serializable {
 

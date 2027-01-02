@@ -119,8 +119,24 @@ forecast = filter.predict();
 ----
 
 IMPORTANT: Each call to `predict` moves the filter one step forward. To look ahead between two time steps without
-moving it, keep copies of `getStatePost()` and `getErrorCovPost()` before forecasting, and restore them afterwards with
-`setStatePost(Matrix)` and `setErrorCovPost(Matrix)`.
+moving it, keep copies of `getStatePost()` and `getErrorCovPost()` before forecasting, and copy them back afterwards:
+
+[source,java]
+----
+final var savedState = new Matrix(filter.getStatePost());
+final var savedErrorCov = new Matrix(filter.getErrorCovPost());
+
+final var forecast = new Matrix(filter.predict());
+
+filter.getStatePost().copyFrom(savedState);
+filter.getErrorCovPost().copyFrom(savedErrorCov);
+----
+
+Do not restore the covariance with `setErrorCovPost(Matrix)`: it only accepts symmetric matrices, and rounding can make
+the covariance computed by the filter slightly asymmetric.
+
+In an extended Kalman filter, evaluate the non-linear model on `getStatePost()` before calling `predict`, because
+`predict` replaces the corrected state with the predicted one.
 
 == Library implementation
 
