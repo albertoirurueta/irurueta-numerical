@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BlockLevenbergMarquardtMultiVariateModel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.fitting</a> &gt; <span class="el_source">BlockLevenbergMarquardtMultiVariateModel.java</span></div><h1>BlockLevenbergMarquardtMultiVariateModel.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.fitting;
+
+import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.Matrix;
+import com.irurueta.numerical.EvaluationException;
+
+/**
+ * Model of the block Levenberg-Marquardt solver for multi variate functions, having one point per row of a matrix, one
+ * sample of outputs per row of another matrix and Jacobians stored as matrices.
+ */
+final class BlockLevenbergMarquardtMultiVariateModel extends BaseBlockLevenbergMarquardtModel&lt;Matrix&gt; {
+
+    /**
+     * Evaluator of the function being fitted.
+     */
+    private final BlockLevenbergMarquardtMultiVariateFunctionEvaluator evaluator;
+
+    /**
+     * Input points, one per row.
+     */
+    private final Matrix x;
+
+    /**
+     * Measured values, one sample per row.
+     */
+    private final Matrix y;
+
+    /**
+     * Point of the sample being evaluated.
+     */
+    private double[] point;
+
+    /**
+     * Function evaluation of the sample being evaluated.
+     */
+    private double[] result;
+
+    /**
+     * Jacobian respect to the common parameters.
+     */
+    private Matrix commonJacobian;
+
+    /**
+     * Constructor. The matrices are not copied.
+     *
+     * @param evaluator evaluator of the function being fitted.
+     * @param x         input points, one per row.
+     * @param y         measured values, one sample per row.
+     */
+    BlockLevenbergMarquardtMultiVariateModel(final BlockLevenbergMarquardtMultiVariateFunctionEvaluator evaluator,
+<span class="fc" id="L66">                                             final Matrix x, final Matrix y) {</span>
+<span class="fc" id="L67">        this.evaluator = evaluator;</span>
+<span class="fc" id="L68">        this.x = x;</span>
+<span class="fc" id="L69">        this.y = y;</span>
+<span class="fc" id="L70">    }</span>
+
+    /**
+     * Allocates the buffers for a block structure.
+     *
+     * @param structure block structure of the problem.
+     * @throws AlgebraException if matrices cannot be created.
+     */
+    @Override
+    public void initialize(final BlockLevenbergMarquardtSolver.BlockStructure structure) throws AlgebraException {
+<span class="fc" id="L80">        point = new double[x.getColumns()];</span>
+<span class="fc" id="L81">        result = new double[evaluator.getNumberOfVariables()];</span>
+<span class="fc" id="L82">        commonJacobian = new Matrix(result.length, structure.getNumberOfCommonParameters());</span>
+<span class="fc" id="L83">        super.initialize(structure);</span>
+<span class="fc" id="L84">    }</span>
+
+    /**
+     * Gets number of output values of the function.
+     *
+     * @return number of outputs.
+     */
+    @Override
+    public int getNumberOfOutputs() {
+<span class="fc" id="L93">        return result.length;</span>
+    }
+
+    /**
+     * Gets residual of the last evaluated sample.
+     *
+     * @param i      sample position.
+     * @param output output position.
+     * @return residual.
+     */
+    @Override
+    public double getResidual(final int i, final int output) {
+<span class="fc" id="L105">        return y.getElementAt(i, output) - result[output];</span>
+    }
+
+    /**
+     * Gets derivative of the last evaluated sample respect to a common parameter.
+     *
+     * @param output    output position.
+     * @param parameter position of the parameter among the common ones.
+     * @return derivative.
+     */
+    @Override
+    public double getCommonDerivative(final int output, final int parameter) {
+<span class="fc" id="L117">        return commonJacobian.getElementAt(output, parameter);</span>
+    }
+
+    /**
+     * Gets derivative respect to a parameter of the block of the last evaluated sample.
+     *
+     * @param output    output position.
+     * @param parameter position of the parameter within its block.
+     * @return derivative.
+     */
+    @Override
+    public double getBlockDerivative(final int output, final int parameter) {
+<span class="fc" id="L129">        return getLastBlockDerivatives().getElementAt(output, parameter);</span>
+    }
+
+    /**
+     * Creates the Jacobian respect to the parameters of a block.
+     *
+     * @param size number of parameters of the block.
+     * @return Jacobian having a row for each output and a column for each block parameter.
+     * @throws AlgebraException if the matrix cannot be created.
+     */
+    @Override
+    Matrix createBlockDerivatives(final int size) throws AlgebraException {
+<span class="fc" id="L141">        return new Matrix(result.length, size);</span>
+    }
+
+    /**
+     * Evaluates the function being fitted at sample i.
+     *
+     * @param i           sample position.
+     * @param block       position of the block of the sample.
+     * @param common      common parameters.
+     * @param params      parameters of the block of the sample.
+     * @param derivatives Jacobian respect to the block parameters.
+     * @throws AlgebraException    if there are numerical instabilities.
+     * @throws EvaluationException if function evaluation fails.
+     */
+    @Override
+    void evaluateSample(final int i, final int block, final double[] common, final double[] params,
+                        final Matrix derivatives) throws AlgebraException, EvaluationException {
+<span class="fc" id="L158">        x.getSubmatrixAsArray(i, 0, i, x.getColumns() - 1, point);</span>
+<span class="fc" id="L159">        evaluator.evaluate(i, block, point, result, common, params, commonJacobian, derivatives);</span>
+<span class="fc" id="L160">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

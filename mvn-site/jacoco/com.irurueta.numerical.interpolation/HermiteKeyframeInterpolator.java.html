@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HermiteKeyframeInterpolator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.interpolation</a> &gt; <span class="el_source">HermiteKeyframeInterpolator.java</span></div><h1>HermiteKeyframeInterpolator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.interpolation;
+
+/**
+ * Keyframe interpolator using a cubic Hermite spline whose tangents are given for each keyframe.
+ * &lt;p&gt;
+ * Every keyframe has, for each component, an in-tangent (used by the segment that ends at it) and an out-tangent (used
+ * by the segment that starts at it), both being derivatives with respect to the time of the keyframes. For a time
+ * {@code x} of segment {@code k}, with {@code d = x[k + 1] - x[k]} and {@code s = (x - x[k]) / d}, each component is:
+ * &lt;pre&gt;
+ * p(s) = (2s&amp;sup3; - 3s&amp;sup2; + 1) v[k] + d (s&amp;sup3; - 2s&amp;sup2; + s) b[k]
+ *      + (-2s&amp;sup3; + 3s&amp;sup2;) v[k + 1] + d (s&amp;sup3; - s&amp;sup2;) a[k + 1]
+ * &lt;/pre&gt;
+ * where {@code v} are the values, {@code b} the out-tangents and {@code a} the in-tangents.
+ * &lt;p&gt;
+ * This is the {@code CUBICSPLINE} interpolation of glTF 2.0. The in-tangent of the first keyframe and the out-tangent
+ * of the last one are not used. glTF interleaves the in-tangent, value and out-tangent of each keyframe in a single
+ * array, so they have to be separated into three arrays when reading it.
+ * &lt;p&gt;
+ * Out of the range of the keyframes the first or the last value is held, unless extrapolation is requested, in which
+ * case the first or the last segment is continued.
+ * &lt;p&gt;
+ * Instances are immutable and can be shared by several threads. The arrays provided to the constructors are
+ * referenced, not copied, and they must not be modified.
+ */
+public final class HermiteKeyframeInterpolator extends KeyframeInterpolator {
+
+    /**
+     * In-tangents of the keyframes, stored as the values.
+     */
+    private final KeyframeArray incoming;
+
+    /**
+     * Out-tangents of the keyframes, stored as the values.
+     */
+    private final KeyframeArray outgoing;
+
+    /**
+     * Constructor of an interpolator that holds the first and last values out of range.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing. It must not be modified.
+     * @param values values of the keyframes, stored keyframe after keyframe. It must not be modified.
+     * @param inTangents in-tangents of the keyframes, stored as the values. It must not be modified.
+     * @param outTangents out-tangents of the keyframes, stored as the values. It must not be modified.
+     * @param components number of components of each value.
+     * @throws IllegalArgumentException if an array is null, there are no keyframes, the number of components is lower
+     *                                  than 1, the length of values or tangents is not the number of keyframes times
+     *                                  the number of components, or times are not finite and strictly increasing.
+     */
+    public HermiteKeyframeInterpolator(final double[] x, final double[] values, final double[] inTangents,
+                                       final double[] outTangents, final int components) {
+<span class="fc" id="L66">        this(x, values, inTangents, outTangents, components, false);</span>
+<span class="fc" id="L67">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing. It must not be modified.
+     * @param values values of the keyframes, stored keyframe after keyframe. It must not be modified.
+     * @param inTangents in-tangents of the keyframes, stored as the values. It must not be modified.
+     * @param outTangents out-tangents of the keyframes, stored as the values. It must not be modified.
+     * @param components number of components of each value.
+     * @param extrapolate true to continue the first and last segments out of range, false to hold the first and last
+     *                    values.
+     * @throws IllegalArgumentException if an array is null, there are no keyframes, the number of components is lower
+     *                                  than 1, the length of values or tangents is not the number of keyframes times
+     *                                  the number of components, or times are not finite and strictly increasing.
+     */
+    public HermiteKeyframeInterpolator(final double[] x, final double[] values, final double[] inTangents,
+                                       final double[] outTangents, final int components, final boolean extrapolate) {
+<span class="fc" id="L85">        this(KeyframeArray.of(x), KeyframeArray.of(values), KeyframeArray.of(inTangents),</span>
+<span class="fc" id="L86">                KeyframeArray.of(outTangents), components, extrapolate);</span>
+<span class="fc" id="L87">    }</span>
+
+    /**
+     * Constructor of an interpolator using float arrays, whose values are widened to double when they are read, and
+     * holding the first and last values out of range.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing. It must not be modified.
+     * @param values values of the keyframes, stored keyframe after keyframe. It must not be modified.
+     * @param inTangents in-tangents of the keyframes, stored as the values. It must not be modified.
+     * @param outTangents out-tangents of the keyframes, stored as the values. It must not be modified.
+     * @param components number of components of each value.
+     * @throws IllegalArgumentException if an array is null, there are no keyframes, the number of components is lower
+     *                                  than 1, the length of values or tangents is not the number of keyframes times
+     *                                  the number of components, or times are not finite and strictly increasing.
+     */
+    public HermiteKeyframeInterpolator(final float[] x, final float[] values, final float[] inTangents,
+                                       final float[] outTangents, final int components) {
+<span class="fc" id="L104">        this(x, values, inTangents, outTangents, components, false);</span>
+<span class="fc" id="L105">    }</span>
+
+    /**
+     * Constructor using float arrays, whose values are widened to double when they are read.
+     *
+     * @param x times of the keyframes, which must be finite and strictly increasing. It must not be modified.
+     * @param values values of the keyframes, stored keyframe after keyframe. It must not be modified.
+     * @param inTangents in-tangents of the keyframes, stored as the values. It must not be modified.
+     * @param outTangents out-tangents of the keyframes, stored as the values. It must not be modified.
+     * @param components number of components of each value.
+     * @param extrapolate true to continue the first and last segments out of range, false to hold the first and last
+     *                    values.
+     * @throws IllegalArgumentException if an array is null, there are no keyframes, the number of components is lower
+     *                                  than 1, the length of values or tangents is not the number of keyframes times
+     *                                  the number of components, or times are not finite and strictly increasing.
+     */
+    public HermiteKeyframeInterpolator(final float[] x, final float[] values, final float[] inTangents,
+                                       final float[] outTangents, final int components, final boolean extrapolate) {
+<span class="fc" id="L123">        this(KeyframeArray.of(x), KeyframeArray.of(values), KeyframeArray.of(inTangents),</span>
+<span class="fc" id="L124">                KeyframeArray.of(outTangents), components, extrapolate);</span>
+<span class="fc" id="L125">    }</span>
+
+    /**
+     * Constructor using views of the arrays of the caller.
+     *
+     * @param x times of the keyframes.
+     * @param values values of the keyframes.
+     * @param inTangents in-tangents of the keyframes.
+     * @param outTangents out-tangents of the keyframes.
+     * @param components number of components of each value.
+     * @param extrapolate true to continue the first and last segments out of range.
+     * @throws IllegalArgumentException if the keyframes are not valid or the length of the tangents is not the one of
+     *                                  the values.
+     */
+    private HermiteKeyframeInterpolator(final KeyframeArray x, final KeyframeArray values,
+                                        final KeyframeArray inTangents, final KeyframeArray outTangents,
+                                        final int components, final boolean extrapolate) {
+<span class="fc" id="L142">        super(x, values, components, extrapolate);</span>
+<span class="fc" id="L143">        requireLength(inTangents, values.length(), &quot;inTangents&quot;);</span>
+<span class="fc" id="L144">        requireLength(outTangents, values.length(), &quot;outTangents&quot;);</span>
+
+<span class="fc" id="L146">        this.incoming = inTangents;</span>
+<span class="fc" id="L147">        this.outgoing = outTangents;</span>
+<span class="fc" id="L148">    }</span>
+
+    /**
+     * Writes the values of the cubic Hermite spline of a segment.
+     *
+     * @param segment segment to be evaluated.
+     * @param x time to interpolate at, which is out of the segment when extrapolating.
+     * @param result array where the values of all the components are written, starting at offset.
+     * @param offset position of result where the first component is written.
+     */
+    @Override
+    void evaluate(final int segment, final double x, final double[] result, final int offset) {
+<span class="fc" id="L160">        final var start = time(segment);</span>
+<span class="fc" id="L161">        final var length = time(segment + 1) - start;</span>
+<span class="fc" id="L162">        final var s = (x - start) / length;</span>
+<span class="fc" id="L163">        final var s2 = s * s;</span>
+<span class="fc" id="L164">        final var s3 = s2 * s;</span>
+
+        // Hermite basis functions, the ones of the tangents already scaled by the length of the segment
+<span class="fc" id="L167">        final var startValueWeight = 2.0 * s3 - 3.0 * s2 + 1.0;</span>
+<span class="fc" id="L168">        final var startTangentWeight = length * (s3 - 2.0 * s2 + s);</span>
+<span class="fc" id="L169">        final var endValueWeight = -2.0 * s3 + 3.0 * s2;</span>
+<span class="fc" id="L170">        final var endTangentWeight = length * (s3 - s2);</span>
+
+<span class="fc" id="L172">        final var components = getNumberOfComponents();</span>
+<span class="fc" id="L173">        final var first = segment * components;</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        for (var c = 0; c &lt; components; c++) {</span>
+<span class="fc" id="L175">            final var from = first + c;</span>
+<span class="fc" id="L176">            final var to = from + components;</span>
+<span class="fc" id="L177">            result[offset + c] = startValueWeight * value(from) + startTangentWeight * outgoing.get(from)</span>
+<span class="fc" id="L178">                    + endValueWeight * value(to) + endTangentWeight * incoming.get(to);</span>
+        }
+<span class="fc" id="L180">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

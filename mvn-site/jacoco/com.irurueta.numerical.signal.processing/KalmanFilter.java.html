@@ -1,0 +1,1098 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KalmanFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-numerical</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.numerical.signal.processing</a> &gt; <span class="el_source">KalmanFilter.java</span></div><h1>KalmanFilter.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2015 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.numerical.signal.processing;
+
+import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.InPlaceLU;
+import com.irurueta.algebra.Matrix;
+import com.irurueta.algebra.Utils;
+import com.irurueta.algebra.WrongSizeException;
+import java.io.Serializable;
+
+/**
+ * Implementation of a Kalman filter.
+ * This class contains the state of a Kalman kilter.
+ * The state of a Kalman filter is updated by
+ * &lt;code&gt;predict&lt;/code&gt; and &lt;code&gt;correct&lt;/code&gt; functions.
+ * &lt;p&gt;
+ * The source code, notation and formulae below are borrowed from the JKalman
+ * tutorial &lt;a href=&quot;http://www.cs.unc.edu/~welch/kalman/&quot;&gt;[Welch95]&lt;/a&gt;:
+ * &lt;pre&gt;
+ * {@code
+ * x&lt;sub&gt;k&lt;/sub&gt;=A*x&lt;sub&gt;k-1&lt;/sub&gt;+B*u&lt;sub&gt;k&lt;/sub&gt;+w&lt;sub&gt;k&lt;/sub&gt;
+ * z&lt;sub&gt;k&lt;/sub&gt;=Hx&lt;sub&gt;k&lt;/sub&gt;+v&lt;sub&gt;k&lt;/sub&gt;,
+ * }
+ * &lt;/pre&gt;
+ * &lt;p&gt;where:
+ * &lt;pre&gt;
+ * {@code x&lt;sub&gt;k&lt;/sub&gt; (x&lt;sub&gt;k-1&lt;/sub&gt;)} - state of the system at the moment k (k-1)
+ * {@code z&lt;sub&gt;k&lt;/sub&gt;} - measurement of the system state at the moment k
+ * {@code u&lt;sub&gt;k&lt;/sub&gt;} - external control applied at the moment k
+ * {@code w&lt;sub&gt;k&lt;/sub&gt;} and {@code v&lt;sub&gt;k&lt;/sub&gt;} are normally-distributed process and
+ * measurement noise, respectively:
+ * p(w) ~ N(0,Q)
+ * p(v) ~ N(0,R),
+ * that is,
+ * Q - process noise covariance matrix, constant or variable,
+ * R - measurement noise covariance matrix, constant or variable
+ * &lt;/pre&gt;
+ * &lt;p&gt;
+ * In case of standard Kalman filter, all the matrices: A, B, H, Q and R
+ * are initialized once after Kalman structure is allocated via constructor.
+ * However, the same structure and the same functions may be used to simulate
+ * extended Kalman filter by linearizing extended Kalman filter equation in the
+ * current system state neighborhood, in this case A, B, H (and, probably,
+ * Q and R) should be updated on every step.
+ * In that case, read the last corrected state ({@link #getStatePost()}) before
+ * calling &lt;code&gt;predict&lt;/code&gt;, because &lt;code&gt;predict&lt;/code&gt; replaces it with
+ * the predicted state.
+ * &lt;p&gt;
+ * Each correction also exposes the innovation (the difference between the measurement and its prediction), its
+ * covariance and the Gaussian log-likelihood of the measurement, whose sum over a series can be maximized to estimate
+ * the parameters of the model.
+ * &lt;p&gt;
+ * Rounding errors can make an error covariance matrix lose its symmetry and even become indefinite in long runs. Both
+ * &lt;code&gt;predict&lt;/code&gt; and &lt;code&gt;correct&lt;/code&gt; symmetrize the covariances they compute, and the Joseph form of the
+ * covariance update can be enabled with {@link #setJosephFormEnabled(boolean)} for ill-conditioned problems.
+ */
+public class KalmanFilter implements Serializable {
+
+    /**
+     * Independent process noise variance assumed when no process noise
+     * covariance matrix is provided.
+     * The lower the process variance the smoother the estimated state will
+     * typically be.
+     */
+    public static final double DEFAULT_PROCESS_NOISE_VARIANCE = 1e-6;
+
+    /**
+     * Independent measurement noise variance assumed when no measurement noise
+     * covariance matrix is provided.
+     */
+    public static final double DEFAULT_MEASUREMENT_NOISE_VARIANCE = 1e-1;
+
+    /**
+     * Natural logarithm of 2 pi, used by the Gaussian log-likelihood.
+     */
+<span class="fc" id="L90">    private static final double LOG_2_PI = Math.log(2.0 * Math.PI);</span>
+
+    /**
+     * One half, used by the Gaussian log-likelihood.
+     */
+    private static final double ONE_HALF = 0.5;
+
+    /**
+     * Number of measurement vector dimensions (measure parameters).
+     */
+    private int mp;
+
+    /**
+     * Number of state vector dimensions (dynamic parameters).
+     */
+    private final int dp;
+
+    /**
+     * Number of control vector dimensions (control parameters).
+     */
+    private final int cp;
+
+    /**
+     * Predicted state (x'(k)): x(k)=A*x(k-1)+B*u(k).
+     */
+    private Matrix statePre;
+
+    /**
+     * Corrected state (x(k)): x(k)=x'(k)+K(k)*(z(k)-H*x'(k)).
+     */
+    private Matrix statePost;
+
+    /**
+     * State transition matrix (A).
+     */
+    private Matrix transitionMatrix;
+
+    /**
+     * Control matrix (B) (it is not used if there is no control).
+     */
+    private Matrix controlMatrix;
+
+    /**
+     * Measurement matrix (H).
+     */
+    private Matrix measurementMatrix;
+
+    /**
+     * Process noise covariance matrix (Q).
+     */
+    private Matrix processNoiseCov;
+
+    /**
+     * Measurement noise covariance matrix (R).
+     */
+    private Matrix measurementNoiseCov;
+
+    /**
+     * Priori error estimate covariance matrix (P'(k)): P'(k)=A*P(k-1)*At + Q).
+     */
+    private Matrix errorCovPre;
+
+    /**
+     * Kalman gain matrix (K(k)): K(k)=P'(k)*Ht*inv(H*P'(k)*Ht+R).
+     */
+    private Matrix gain;
+
+    /**
+     * Posteriori error estimate covariance matrix (P(k)): P(k)=(I-K(k)*H)*P'(k).
+     */
+    private Matrix errorCovPost;
+
+    /**
+     * Innovation of the last correction (y(k)): y(k)=z(k)-H*x'(k).
+     */
+    private Matrix innovation;
+
+    /**
+     * Innovation covariance matrix of the last correction (S(k)): S(k)=H*P'(k)*Ht+R.
+     */
+    private Matrix innovationCov;
+
+    /**
+     * Gaussian log-likelihood of the measurement of the last correction.
+     */
+    private double logLikelihood;
+
+    /**
+     * Sum of the log-likelihoods of the corrections done since creation or since the last reset.
+     */
+    private double accumulatedLogLikelihood;
+
+    /**
+     * Indicates whether the error covariance is updated using the Joseph form.
+     */
+    private boolean josephFormEnabled;
+
+    /**
+     * Work array of mp * mp elements to factorize the innovation covariance.
+     */
+    private double[] luBuffer;
+
+    /**
+     * Work array of mp elements holding the row permutation of the factorization of the innovation covariance.
+     */
+    private int[] pivot;
+
+    /**
+     * Work array of mp elements holding the solution of S*x=y.
+     */
+    private double[] solution;
+
+    // temporary matrices to be reused to avoid unnecessary re-allocations
+
+    /**
+     * Temporary matrix 1.
+     */
+    private final Matrix temp1;
+
+    /**
+     * Temporary matrix 2.
+     */
+    private Matrix temp2;
+
+    /**
+     * Temporary matrix 4.
+     */
+    private Matrix temp4;
+
+    /**
+     * Temporary matrix 6.
+     */
+    private Matrix temp6;
+
+    /**
+     * Temporary matrix 7.
+     */
+    private final Matrix temp7;
+
+    /**
+     * Temporary matrix 8.
+     */
+    private Matrix temp8;
+
+    /**
+     * Allocates a Kalman filter and all its matrices and initializes them.
+     *
+     * @param dynamParams   number of dynamic parameters (state vector dimensions).
+     * @param measureParams number of measurement parameters (measurement vector
+     *                      dimensions).
+     * @param controlParams number of control parameters (control vector.
+     *                      dimensions). If zero, no control parameters are used. If less than zero,
+     *                      it is assumed that this is equal to the number of dynamic parameters.
+     * @throws IllegalArgumentException  if either the number of dynamic or
+     *                                   measurement parameters is zero or negative.
+     * @throws SignalProcessingException if something else fails.
+     */
+    public KalmanFilter(final int dynamParams, final int measureParams, final int controlParams)
+<span class="fc" id="L248">            throws SignalProcessingException {</span>
+
+<span class="fc bfc" id="L250" title="All 4 branches covered.">        if (dynamParams &lt;= 0 || measureParams &lt;= 0) {</span>
+<span class="fc" id="L251">            throw new IllegalArgumentException(&quot;Kalman filter: Illegal dimensions&quot;);</span>
+        }
+
+        // init
+<span class="fc" id="L255">        dp = dynamParams;</span>
+<span class="fc" id="L256">        mp = measureParams;</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        cp = controlParams &lt; 0 ? dynamParams : controlParams;</span>
+
+        try {
+<span class="fc" id="L260">            statePre = new Matrix(dp, 1);</span>
+
+            // following variables must be initialized properly in advance
+<span class="fc" id="L263">            statePost = new Matrix(dp, 1);</span>
+<span class="fc" id="L264">            transitionMatrix = Matrix.identity(dp, dp);</span>
+
+<span class="fc" id="L266">            processNoiseCov = Matrix.identity(dp, dp);</span>
+<span class="fc" id="L267">            processNoiseCov.multiplyByScalar(DEFAULT_PROCESS_NOISE_VARIANCE);</span>
+
+<span class="fc" id="L269">            measurementMatrix = Matrix.identity(mp, dp);</span>
+<span class="fc" id="L270">            measurementNoiseCov = Matrix.identity(mp, mp);</span>
+<span class="fc" id="L271">            measurementNoiseCov.multiplyByScalar(DEFAULT_MEASUREMENT_NOISE_VARIANCE);</span>
+
+<span class="fc" id="L273">            errorCovPre = new Matrix(dp, dp);</span>
+<span class="fc" id="L274">            errorCovPost = Matrix.identity(dp, dp);</span>
+
+<span class="fc" id="L276">            gain = new Matrix(dp, mp);</span>
+
+<span class="fc bfc" id="L278" title="All 2 branches covered.">            if (cp &gt; 0) {</span>
+<span class="fc" id="L279">                controlMatrix = new Matrix(dp, cp);</span>
+            } else {
+                // no control parameters
+<span class="fc" id="L282">                controlMatrix = null;</span>
+            }
+
+<span class="fc" id="L285">            temp1 = new Matrix(dp, dp);</span>
+<span class="fc" id="L286">            temp2 = new Matrix(mp, dp);</span>
+<span class="fc" id="L287">            innovationCov = new Matrix(mp, mp);</span>
+<span class="fc" id="L288">            temp4 = new Matrix(mp, dp);</span>
+<span class="fc" id="L289">            innovation = new Matrix(mp, 1);</span>
+
+<span class="fc" id="L291">            luBuffer = new double[mp * mp];</span>
+<span class="fc" id="L292">            pivot = new int[mp];</span>
+<span class="fc" id="L293">            solution = new double[mp];</span>
+
+<span class="fc bfc" id="L295" title="All 2 branches covered.">            if (cp &gt; 0) {</span>
+<span class="fc" id="L296">                temp6 = new Matrix(dp, 1);</span>
+            }
+
+<span class="fc" id="L299">            temp7 = new Matrix(dp, dp);</span>
+<span class="fc" id="L300">            temp8 = new Matrix(dp, mp);</span>
+<span class="nc" id="L301">        } catch (final AlgebraException ex) {</span>
+<span class="nc" id="L302">            throw new SignalProcessingException(ex);</span>
+<span class="fc" id="L303">        }</span>
+<span class="fc" id="L304">    }</span>
+
+    /**
+     * Constructor in case of no control parameters.
+     *
+     * @param dynamParams   number of dynamic parameters (state vector dimensions).
+     * @param measureParams number of measurement parameters (measurement vector
+     *                      dimensions).
+     * @throws IllegalArgumentException  if either the number of dynamic or
+     *                                   measurement parameters is zero or negative.
+     * @throws SignalProcessingException if something else fails.
+     */
+    public KalmanFilter(final int dynamParams, final int measureParams) throws SignalProcessingException {
+<span class="fc" id="L317">        this(dynamParams, measureParams, 0);</span>
+<span class="fc" id="L318">    }</span>
+
+    /**
+     * Estimates subsequent model state without control parameters.
+     * The prediction is also stored at &lt;code&gt;statePost&lt;/code&gt; and &lt;code&gt;errorCovPost&lt;/code&gt;, so calling this method
+     * several times in a row predicts several steps ahead, with the error covariance projected at each step.
+     *
+     * @return estimated state.
+     * @throws SignalProcessingException if something fails.
+     * @see #predict(Matrix)
+     */
+    public Matrix predict() throws SignalProcessingException {
+<span class="fc" id="L330">        return predict(null);</span>
+    }
+
+    /**
+     * Estimates subsequent model state.
+     * The function estimates the subsequent stochastic model state by its
+     * current state and stores it at &lt;code&gt;statePre&lt;/code&gt;:
+     * &lt;pre&gt;
+     * {@code
+     * x'&lt;sub&gt;k&lt;/sub&gt;=A*x&lt;sub&gt;k&lt;/sub&gt;+B*u&lt;sub&gt;k&lt;/sub&gt;
+     * P'&lt;sub&gt;k&lt;/sub&gt;=A*P&lt;sub&gt;k-1&lt;/sub&gt;*A&lt;sup&gt;T&lt;/sup&gt; + Q,
+     * where
+     * x'&lt;sub&gt;k&lt;/sub&gt; is predicted state (statePre),
+     * x&lt;sub&gt;k-1&lt;/sub&gt; is corrected state on the previous step (statePost)
+     *     (should be initialized somehow in the beginning, zero vector by
+     * default),
+     * u&lt;sub&gt;k&lt;/sub&gt; is external control (&lt;code&gt;control&lt;/code&gt; parameter),
+     * P'&lt;sub&gt;k&lt;/sub&gt; is prior error covariance matrix (error_cov_pre)
+     * P&lt;sub&gt;k-1&lt;/sub&gt; is posteriori error covariance matrix on the previous
+     * step (error_cov_post)
+     *     (should be initialized somehow in the beginning, identity matrix by
+     * default),
+     * }
+     * &lt;/pre&gt;
+     * &lt;p&gt;
+     * The predicted state and error covariance are also stored at &lt;code&gt;statePost&lt;/code&gt; and
+     * &lt;code&gt;errorCovPost&lt;/code&gt;, so calling this method several times in a row predicts several steps ahead, with the
+     * error covariance projected at each step. A later call to {@link #correct(Matrix)} replaces them with the
+     * corrected values.
+     * &lt;p&gt;
+     * The error covariance is symmetrized, so &lt;code&gt;errorCovPre&lt;/code&gt; and &lt;code&gt;errorCovPost&lt;/code&gt; are exactly
+     * symmetric after this method. The innovation, its covariance and the log-likelihoods are not changed.
+     *
+     * @param control control vector (u&lt;sub&gt;k&lt;/sub&gt;), should be null if there is
+     *                no external control (&lt;code&gt;controlParams&lt;/code&gt;=0). If provided and
+     *                filter uses control parameters, it must be a 1 column matrix having
+     *                cp rows (where cp = number of control parameters), otherwise a
+     *                SignalProcessingException will be raised.
+     * @return estimated state as a 1 column matrix having dp rows (where dp =
+     * number of dynamic parameters).
+     * @throws SignalProcessingException if something fails.
+     */
+    public Matrix predict(final Matrix control) throws SignalProcessingException {
+        try {
+            // (1) Project the state ahead
+            // update the state: x'(k) = A*x(k)
+<span class="fc" id="L376">            transitionMatrix.multiply(statePost, statePre);</span>
+<span class="pc bpc" id="L377" title="1 of 4 branches missed.">            if (control != null &amp;&amp; cp &gt; 0) {</span>
+                // x'(k) = x'(k) + B*u(k)
+<span class="fc" id="L379">                controlMatrix.multiply(control, temp6);</span>
+<span class="fc" id="L380">                statePre.add(temp6);</span>
+            }
+
+            // (2) Project the error covariance ahead
+            // update error covariance matrices: temp1 = A * P(k)
+<span class="fc" id="L385">            transitionMatrix.multiply(errorCovPost, temp1);</span>
+            // P'(k) = temp1 * At + Q
+<span class="fc" id="L387">            transitionMatrix.transpose(temp7);</span>
+<span class="fc" id="L388">            temp1.multiply(temp7);</span>
+<span class="fc" id="L389">            temp1.add(processNoiseCov);</span>
+<span class="fc" id="L390">            errorCovPre.copyFrom(temp1);</span>
+            // remove the asymmetry introduced by rounding errors
+<span class="fc" id="L392">            errorCovPre.symmetrize();</span>
+
+            // (3) Use the prediction as the starting point of the next one, in case there is no measurement to
+            // correct it. A call to correct() overwrites both values.
+<span class="fc" id="L396">            statePost.copyFrom(statePre);</span>
+<span class="fc" id="L397">            errorCovPost.copyFrom(errorCovPre);</span>
+
+<span class="fc" id="L399">            return statePre;</span>
+<span class="nc" id="L400">        } catch (final AlgebraException e) {</span>
+<span class="nc" id="L401">            throw new SignalProcessingException(e);</span>
+        }
+    }
+
+    /**
+     * Adjusts model state.
+     * This method adjusts stochastic model state on the basis of the given
+     * measurement of the model state:
+     * &lt;pre&gt;
+     * {@code
+     * K&lt;sub&gt;k&lt;/sub&gt;=P'&lt;sub&gt;k&lt;/sub&gt;*H&lt;sup&gt;T&lt;/sup&gt;*(H*P'&lt;sub&gt;k&lt;/sub&gt;*H&lt;sup&gt;T&lt;/sup&gt;+R)&lt;sup&gt;-1&lt;/sup&gt;
+     * x&lt;sub&gt;k&lt;/sub&gt;=x'&lt;sub&gt;k&lt;/sub&gt;+K&lt;sub&gt;k&lt;/sub&gt;*(z&lt;sub&gt;k&lt;/sub&gt;-H*x'&lt;sub&gt;k&lt;/sub&gt;)
+     * P&lt;sub&gt;k&lt;/sub&gt;=(I-K&lt;sub&gt;k&lt;/sub&gt;*H)*P'&lt;sub&gt;k&lt;/sub&gt;
+     * where
+     * z&lt;sub&gt;k&lt;/sub&gt; - given measurement (&lt;code&gt;measurement&lt;/code&gt; parameter)
+     * K&lt;sub&gt;k&lt;/sub&gt; - Kalman &quot;gain&quot; matrix.
+     * }
+     * &lt;/pre&gt;
+     * &lt;p&gt;
+     * When {@link #isJosephFormEnabled()} is true, the error covariance is updated with the Joseph form instead:
+     * &lt;pre&gt;
+     * {@code
+     * P&lt;sub&gt;k&lt;/sub&gt;=(I-K&lt;sub&gt;k&lt;/sub&gt;*H)*P'&lt;sub&gt;k&lt;/sub&gt;*(I-K&lt;sub&gt;k&lt;/sub&gt;*H)&lt;sup&gt;T&lt;/sup&gt;
+     *     +K&lt;sub&gt;k&lt;/sub&gt;*R*K&lt;sub&gt;k&lt;/sub&gt;&lt;sup&gt;T&lt;/sup&gt;
+     * }
+     * &lt;/pre&gt;
+     * &lt;p&gt;
+     * Both formulas give the same result in exact arithmetic. The Joseph form is a sum of two positive semi-definite
+     * terms, so it resists rounding errors better, and it is preferable in ill-conditioned problems (for instance,
+     * measurements much more precise than the prior), at the cost of some more matrix products. In both cases the
+     * resulting covariance is symmetrized, so it is exactly symmetric.
+     * &lt;p&gt;
+     * The innovation y&lt;sub&gt;k&lt;/sub&gt;=z&lt;sub&gt;k&lt;/sub&gt;-H*x'&lt;sub&gt;k&lt;/sub&gt;, its covariance
+     * S&lt;sub&gt;k&lt;/sub&gt;=H*P'&lt;sub&gt;k&lt;/sub&gt;*H&lt;sup&gt;T&lt;/sup&gt;+R and the log-likelihood of the measurement are stored too, and the
+     * latter is added to the accumulated log-likelihood. If this method fails, the accumulated log-likelihood is not
+     * changed, and the innovation, its covariance and the gain may hold partial results.
+     * &lt;p&gt;
+     * The function stores adjusted state at &lt;code&gt;statePost&lt;/code&gt; and returns
+     * it on output.
+     * &lt;p&gt;
+     * Correction is optional at each step: when there is no measurement, do not call this method and the next
+     * prediction starts from the previous one.
+     * &lt;p&gt;
+     * The returned matrix is the internal one, and later calls to &lt;code&gt;predict&lt;/code&gt; or &lt;code&gt;correct&lt;/code&gt;
+     * overwrite it. Copy it if its values need to be kept.
+     *
+     * @param measurement matrix containing the measurement vector. Matrix must
+     *                    have 1 column and mp rows (mp = measurement parameters).
+     * @return adjusted model state.
+     * @throws SignalProcessingException if something fails.
+     */
+    public Matrix correct(final Matrix measurement) throws SignalProcessingException {
+        try {
+            // (1) compute the Kalman gain
+            // temp2 = H*P'(k)
+<span class="fc" id="L456">            measurementMatrix.multiply(errorCovPre, temp2);</span>
+
+            // S(k) = temp2*Ht + R
+<span class="fc" id="L459">            measurementMatrix.transpose(temp8);</span>
+<span class="fc" id="L460">            temp2.multiply(temp8, innovationCov);</span>
+<span class="fc" id="L461">            innovationCov.add(measurementNoiseCov);</span>
+<span class="fc" id="L462">            innovationCov.symmetrize();</span>
+
+            // temp4 = inv(S(k))*temp2 = Kt(k)
+            // which is also equivalent to:
+            // temp4 = S(k).svd().getU().times(temp2)
+<span class="fc" id="L467">            Utils.solve(innovationCov, temp2, temp4);</span>
+
+            // K(k), keeping Kt(k) at temp4
+<span class="fc" id="L470">            temp4.transpose(gain);</span>
+
+            // (2) Update estimate with measurement z(k)
+            // y(k) = z(k) - H*x'(k)
+<span class="fc" id="L474">            measurementMatrix.multiply(statePre, innovation);</span>
+<span class="fc" id="L475">            innovation.multiplyByScalar(-1.0);</span>
+<span class="fc" id="L476">            innovation.add(measurement);</span>
+
+            // x(k) = x'(k) + K(k)*y(k)
+<span class="fc" id="L479">            gain.multiply(innovation, statePost);</span>
+<span class="fc" id="L480">            statePost.add(statePre);</span>
+
+            // (3) Update the error covariance
+<span class="fc bfc" id="L483" title="All 2 branches covered.">            if (josephFormEnabled) {</span>
+<span class="fc" id="L484">                updateErrorCovPostWithJosephForm();</span>
+            } else {
+                // P(x) = P'(k) - K(k)*temp2
+<span class="fc" id="L487">                gain.multiply(temp2, errorCovPost);</span>
+<span class="fc" id="L488">                errorCovPost.multiplyByScalar(-1.0);</span>
+<span class="fc" id="L489">                errorCovPost.add(errorCovPre);</span>
+            }
+            // remove the asymmetry introduced by rounding errors
+<span class="fc" id="L492">            errorCovPost.symmetrize();</span>
+
+            // (4) Last step, so that a failed correction does not change the accumulated value
+<span class="fc" id="L495">            logLikelihood = computeLogLikelihood();</span>
+<span class="fc" id="L496">            accumulatedLogLikelihood += logLikelihood;</span>
+
+<span class="fc" id="L498">            return statePost;</span>
+<span class="fc" id="L499">        } catch (final AlgebraException e) {</span>
+<span class="fc" id="L500">            throw new SignalProcessingException(e);</span>
+        }
+    }
+
+    /**
+     * Obtains the innovation of the last correction: y&lt;sub&gt;k&lt;/sub&gt;=z&lt;sub&gt;k&lt;/sub&gt;-H*x'&lt;sub&gt;k&lt;/sub&gt;, that is, the
+     * error of the one step ahead prediction of the measurement.
+     * It is a column matrix having mp rows, where mp is the number of measure parameters. It is zero before the first
+     * correction and after {@link #setMeasureParameters(int)}.
+     * &lt;p&gt;
+     * The returned matrix is the internal one, and the next call to &lt;code&gt;correct&lt;/code&gt; overwrites it. Calls to
+     * &lt;code&gt;predict&lt;/code&gt; do not change it. Copy it if its values need to be kept.
+     *
+     * @return innovation of the last correction.
+     */
+    public Matrix getInnovation() {
+<span class="fc" id="L516">        return innovation;</span>
+    }
+
+    /**
+     * Obtains the innovation covariance matrix of the last correction: S&lt;sub&gt;k&lt;/sub&gt;=H*P'&lt;sub&gt;k&lt;/sub&gt;*H&lt;sup&gt;T&lt;/sup&gt;+R.
+     * It is a square symmetric matrix having mp rows and columns, where mp is the number of measure parameters. It is
+     * zero before the first correction and after {@link #setMeasureParameters(int)}.
+     * &lt;p&gt;
+     * The returned matrix is the internal one, and the next call to &lt;code&gt;correct&lt;/code&gt; overwrites it. Calls to
+     * &lt;code&gt;predict&lt;/code&gt; do not change it. Copy it if its values need to be kept.
+     *
+     * @return innovation covariance matrix of the last correction.
+     */
+    public Matrix getInnovationCov() {
+<span class="fc" id="L530">        return innovationCov;</span>
+    }
+
+    /**
+     * Obtains the Gaussian log-likelihood of the measurement of the last correction:
+     * -(mp*ln(2*pi)+ln|S&lt;sub&gt;k&lt;/sub&gt;|+y&lt;sub&gt;k&lt;/sub&gt;&lt;sup&gt;T&lt;/sup&gt;*S&lt;sub&gt;k&lt;/sub&gt;&lt;sup&gt;-1&lt;/sup&gt;*y&lt;sub&gt;k&lt;/sub&gt;)/2, where
+     * y&lt;sub&gt;k&lt;/sub&gt; is the innovation, S&lt;sub&gt;k&lt;/sub&gt; its covariance and mp the number of measure parameters.
+     * &lt;p&gt;
+     * It is 0 before the first correction and after {@link #setMeasureParameters(int)}. It is {@code NaN} if the
+     * innovation covariance is not positive definite. This happens when the covariances provided to the filter are not
+     * valid, and also because of rounding errors in very ill-conditioned problems, even if the Joseph form is used.
+     *
+     * @return log-likelihood of the last corrected measurement.
+     */
+    public double getLogLikelihood() {
+<span class="fc" id="L545">        return logLikelihood;</span>
+    }
+
+    /**
+     * Obtains the accumulated log-likelihood, which is the sum of the log-likelihoods of all corrections done since
+     * this instance was created or since the last call to {@link #resetAccumulatedLogLikelihood()}. Steps that are
+     * only predicted (for instance, missing measurements) do not contribute to it.
+     * &lt;p&gt;
+     * This is the prediction error decomposition of the log-likelihood of a series of measurements, which can be
+     * maximized to estimate the parameters of the model. Once the log-likelihood of any correction is {@code NaN}, the
+     * accumulated value is {@code NaN} until it is reset.
+     *
+     * @return accumulated log-likelihood.
+     */
+    public double getAccumulatedLogLikelihood() {
+<span class="fc" id="L560">        return accumulatedLogLikelihood;</span>
+    }
+
+    /**
+     * Sets the accumulated log-likelihood to 0. The values of the last correction are not changed.
+     */
+    public void resetAccumulatedLogLikelihood() {
+<span class="fc" id="L567">        accumulatedLogLikelihood = 0.0;</span>
+<span class="fc" id="L568">    }</span>
+
+    /**
+     * Indicates whether the error covariance is updated using the Joseph form.
+     *
+     * @return true if the Joseph form is used, false if the standard update is used (default).
+     */
+    public boolean isJosephFormEnabled() {
+<span class="fc" id="L576">        return josephFormEnabled;</span>
+    }
+
+    /**
+     * Specifies whether the error covariance is updated using the Joseph form
+     * P&lt;sub&gt;k&lt;/sub&gt;=(I-K&lt;sub&gt;k&lt;/sub&gt;*H)*P'&lt;sub&gt;k&lt;/sub&gt;*(I-K&lt;sub&gt;k&lt;/sub&gt;*H)&lt;sup&gt;T&lt;/sup&gt;
+     *     +K&lt;sub&gt;k&lt;/sub&gt;*R*K&lt;sub&gt;k&lt;/sub&gt;&lt;sup&gt;T&lt;/sup&gt;
+     * instead of the standard update P&lt;sub&gt;k&lt;/sub&gt;=(I-K&lt;sub&gt;k&lt;/sub&gt;*H)*P'&lt;sub&gt;k&lt;/sub&gt;.
+     * &lt;p&gt;
+     * The Joseph form is more robust against rounding errors and is preferable in ill-conditioned problems, but it
+     * needs some more matrix products. It is disabled by default.
+     *
+     * @param josephFormEnabled true to use the Joseph form, false to use the standard update.
+     */
+    public void setJosephFormEnabled(final boolean josephFormEnabled) {
+<span class="fc" id="L591">        this.josephFormEnabled = josephFormEnabled;</span>
+<span class="fc" id="L592">    }</span>
+
+    /**
+     * Obtains the number of measurement vector dimensions (measure parameters).
+     *
+     * @return number of measurement vector dimensions (measure parameters)
+     */
+    public int getMeasureParameters() {
+<span class="fc" id="L600">        return mp;</span>
+    }
+
+    /**
+     * Sets the number of measurement vector dimensions (measure parameters).
+     *
+     * @param measureParameters number of measurement vector dimensions (measure
+     *                          parameters).
+     *                          NOTE: when resetting number of measure parameters, the measurement noise
+     *                          covariance matrix and the measurement matrix get reset to their default
+     *                          values having the required new size. Please, make sure those matrices
+     *                          are reset to their proper values after calling this method.
+     *                          The innovation, its covariance and the last log-likelihood are reset to zero, while the
+     *                          accumulated log-likelihood is kept, so that a series can change its number of
+     *                          measurements without losing the sum.
+     * @throws IllegalArgumentException  if provided value is zero or negative.
+     * @throws SignalProcessingException if something else fails
+     */
+    public void setMeasureParameters(final int measureParameters) throws SignalProcessingException {
+<span class="fc bfc" id="L619" title="All 2 branches covered.">        if (measureParameters &lt;= 0) {</span>
+<span class="fc" id="L620">            throw new IllegalArgumentException(&quot;&quot;);</span>
+        }
+<span class="fc" id="L622">        mp = measureParameters;</span>
+
+        try {
+<span class="fc" id="L625">            measurementMatrix = Matrix.identity(mp, dp);</span>
+<span class="fc" id="L626">            measurementNoiseCov = Matrix.identity(mp, mp);</span>
+<span class="fc" id="L627">            measurementNoiseCov.multiplyByScalar(DEFAULT_MEASUREMENT_NOISE_VARIANCE);</span>
+
+<span class="fc" id="L629">            gain = new Matrix(dp, mp);</span>
+
+<span class="fc" id="L631">            temp2 = new Matrix(mp, dp);</span>
+<span class="fc" id="L632">            innovationCov = new Matrix(mp, mp);</span>
+<span class="fc" id="L633">            temp4 = new Matrix(mp, dp);</span>
+<span class="fc" id="L634">            innovation = new Matrix(mp, 1);</span>
+
+<span class="fc" id="L636">            temp8 = new Matrix(dp, mp);</span>
+
+<span class="fc" id="L638">            luBuffer = new double[mp * mp];</span>
+<span class="fc" id="L639">            pivot = new int[mp];</span>
+<span class="fc" id="L640">            solution = new double[mp];</span>
+
+            // the last correction no longer applies, but the accumulated log-likelihood is kept
+<span class="fc" id="L643">            logLikelihood = 0.0;</span>
+<span class="nc" id="L644">        } catch (final WrongSizeException e) {</span>
+<span class="nc" id="L645">            throw new SignalProcessingException(e);</span>
+<span class="fc" id="L646">        }</span>
+<span class="fc" id="L647">    }</span>
+
+    /**
+     * Obtains the number of state vector dimensions (dynamic parameters).
+     *
+     * @return number of state vector dimensions (dynamic parameters)
+     */
+    public int getDynamicParameters() {
+<span class="fc" id="L655">        return dp;</span>
+    }
+
+    /**
+     * Obtains the number of control vector dimensions (control parameters).
+     *
+     * @return number of control vector dimensions (control parameters)
+     */
+    public int getControlParameters() {
+<span class="fc" id="L664">        return cp;</span>
+    }
+
+    /**
+     * Obtains predicted state (x'(k)): x(k)=A*x(k-1)+B*u(k).
+     * It is a column matrix having 1 column and dp rows, where dp is the
+     * number of dynamic parameters
+     *
+     * @return predicted state
+     */
+    public Matrix getStatePre() {
+<span class="fc" id="L675">        return statePre;</span>
+    }
+
+    /**
+     * Sets predicted state (x'(k)): x(k)=A*x(k-1)+B*u(k).
+     * Provided matrix must have 1 column and dp rows, where dp is the number
+     * of dynamic parameters set for this Kalman filter instance.
+     * This setter method can be used for initial setup purposes.
+     *
+     * @param statePre new predicted state.
+     * @throws IllegalArgumentException if provided matrix does not have 1
+     *                                  column and dp rows
+     */
+    public void setStatePre(final Matrix statePre) {
+<span class="fc bfc" id="L689" title="All 4 branches covered.">        if (statePre.getColumns() != 1 || statePre.getRows() != dp) {</span>
+<span class="fc" id="L690">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L692">        this.statePre = statePre;</span>
+<span class="fc" id="L693">    }</span>
+
+    /**
+     * Obtains corrected state (x(k)): x(k)=x'(k)+K(k)*(z(k)-H*x'(k)).
+     * It is a column matrix having 1 column and dp rows, where dp is the
+     * number of dynamic parameters
+     * &lt;p&gt;
+     * The returned matrix is the internal one, and later calls to &lt;code&gt;predict&lt;/code&gt; or &lt;code&gt;correct&lt;/code&gt;
+     * overwrite it. Between &lt;code&gt;predict&lt;/code&gt; and &lt;code&gt;correct&lt;/code&gt; it holds the predicted state.
+     *
+     * @return corrected state
+     */
+    public Matrix getStatePost() {
+<span class="fc" id="L706">        return statePost;</span>
+    }
+
+    /**
+     * Sets corrected state (x(k)): x(k)=x'(k)+K(k)*(z(k)-H*x'(k)).
+     * Provided matrix must have 1 column and dp rows, where dp is the number
+     * of dynamic parameters set for this Kalman filter instance.
+     * This setter method can be used for initial setup purposes.
+     *
+     * @param statePost new corrected state
+     * @throws IllegalArgumentException if provided matrix does not have 1
+     *                                  column and dp rows
+     */
+    public void setStatePost(final Matrix statePost) {
+<span class="fc bfc" id="L720" title="All 4 branches covered.">        if (statePost.getColumns() != 1 || statePost.getRows() != dp) {</span>
+<span class="fc" id="L721">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L723">        this.statePost = statePost;</span>
+<span class="fc" id="L724">    }</span>
+
+    /**
+     * Obtains the state transition matrix (A).
+     * It is a square matrix having dp rows and columns, where dp is equal to
+     * the number of dynamic parameters.
+     * This matrix defines how the system transitions to a new state for a given
+     * previous state. It is used for prediction purposes
+     *
+     * @return state transition matrix
+     */
+    public Matrix getTransitionMatrix() {
+<span class="fc" id="L736">        return transitionMatrix;</span>
+    }
+
+    /**
+     * Sets the state transition matrix (A).
+     * It must be a square matrix having dp rows and columns, where dp is equal
+     * to the number of dynamic parameters set for this instance.
+     * This matrix defines how the system transitions to a new state for a given
+     * previous state. It is used for prediction purposes.
+     * This setter method can be used for initial setup purposes.
+     *
+     * @param transitionMatrix new state transition matrix
+     * @throws IllegalArgumentException if provided matrix does not have dp rows
+     *                                  and columns
+     */
+    public void setTransitionMatrix(final Matrix transitionMatrix) {
+<span class="fc bfc" id="L752" title="All 4 branches covered.">        if (transitionMatrix.getRows() != dp || transitionMatrix.getColumns() != dp) {</span>
+<span class="fc" id="L753">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L755">        this.transitionMatrix = transitionMatrix;</span>
+<span class="fc" id="L756">    }</span>
+
+    /**
+     * Obtains the control matrix (B) (it is not used if there is no control).
+     * It's a matrix having dp rows and cp columns, where dp is the number of
+     * dynamic parameters and cp is the number of control parameters.
+     *
+     * @return control matrix
+     */
+    public Matrix getControlMatrix() {
+<span class="fc" id="L766">        return controlMatrix;</span>
+    }
+
+    /**
+     * Sets the control matrix (B) (it is not used if there is no control).
+     * Provided matrix must have dp rows and cp columns, where dp is the number
+     * of dynamic parameters and cp is the number of control parameters set for
+     * this Kalman filter instance.
+     * This setter method can be used for initial setup purposes.
+     *
+     * @param controlMatrix new control matrix to be set, or null if no control
+     *                      parameters are set
+     * @throws IllegalArgumentException if provided matrix does not have dp
+     *                                  rows and cp columns
+     */
+    public void setControlMatrix(final Matrix controlMatrix) {
+<span class="pc bpc" id="L782" title="1 of 2 branches missed.">        if (cp &gt; 0) {</span>
+<span class="pc bpc" id="L783" title="1 of 6 branches missed.">            if (controlMatrix == null || controlMatrix.getRows() != dp || controlMatrix.getColumns() != cp) {</span>
+<span class="fc" id="L784">                throw new IllegalArgumentException();</span>
+            }
+        } else {
+            // control matrix cannot be set
+<span class="nc" id="L788">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L790">        this.controlMatrix = controlMatrix;</span>
+<span class="fc" id="L791">    }</span>
+
+    /**
+     * Obtains measurement matrix (H).
+     * It's a matrix having mp rows and dp columns, where mp is the number
+     * of measurement parameters and dp is the number of dynamic parameters of
+     * the system state.
+     * This matrix relates obtained measures to the actual system state when a
+     * given model is known in advance. If no model is known and measures
+     * directly indicate the system state, then this matrix must be the
+     * identity.
+     *
+     * @return measurement matrix
+     */
+    public Matrix getMeasurementMatrix() {
+<span class="fc" id="L806">        return measurementMatrix;</span>
+    }
+
+    /**
+     * Sets measurement matrix (H).
+     * Provided matrix must have mp rows and dp columns, where mp is the number
+     * of measurement parameters and dp is the number of dynamic parameters of
+     * the system state.
+     * This matrix relates obtained measures to the actual system state when a
+     * given model is known in advance. If no model is known and measures
+     * directly indicate the system state, then this matrix must be the
+     * identity.
+     * This setter method can be used for initial setup purposes.
+     *
+     * @param measurementMatrix measurement matrix
+     * @throws IllegalArgumentException if provided matrix does not have mp rows
+     *                                  and dp columns.
+     */
+    public void setMeasurementMatrix(final Matrix measurementMatrix) {
+<span class="fc bfc" id="L825" title="All 4 branches covered.">        if (measurementMatrix.getRows() != mp || measurementMatrix.getColumns() != dp) {</span>
+<span class="fc" id="L826">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L828">        this.measurementMatrix = measurementMatrix;</span>
+<span class="fc" id="L829">    }</span>
+
+    /**
+     * Obtains the process noise covariance matrix (Q).
+     * This is a covariance matrix indicating the correlations of the amount of
+     * error in the system state.
+     * It is a square symmetric matrix having dp rows and columns, where dp is
+     * the number of dynamic parameters containing the system state.
+     *
+     * @return the process noise covariance matrix
+     */
+    public Matrix getProcessNoiseCov() {
+<span class="fc" id="L841">        return processNoiseCov;</span>
+    }
+
+    /**
+     * Sets the process noise covariance matrix (Q).
+     * This is a covariance matrix indicating the correlations of the amount of
+     * error in the system state.
+     * It must be provided a square symmetric matrix having dp rows and columns,
+     * where dp is the number of dynamic parameters containing the system state
+     * for this instance of a Kalman filter.
+     * This setter method can be used for initial setup purposes, however
+     * typically the process noise is difficult to determine. This matrix is
+     * generally constructed intuitively so that un-modelled dynamics and
+     * parameter uncertainties are modeled as process noise generally. If
+     * the process noise is unknown, just leave the default value or provide
+     * a diagonal matrix with the desired level of variance Q, where a low Q
+     * variance indicates confidence that any unknown noise terms and/or
+     * modelling errors are small to negligible, and higher Q allows the tracker
+     * to follow the state despite unknown noise and/or model errors.
+     *
+     * @param processNoiseCov process noise covariance matrix
+     * @throws IllegalArgumentException if provided matrix does not have dp
+     *                                  rows and columns, or it is not symmetric
+     */
+    public void setProcessNoiseCov(final Matrix processNoiseCov) {
+<span class="fc bfc" id="L866" title="All 4 branches covered.">        if (processNoiseCov.getRows() != dp || processNoiseCov.getColumns() != dp</span>
+<span class="fc bfc" id="L867" title="All 2 branches covered.">                || !Utils.isSymmetric(processNoiseCov)) {</span>
+<span class="fc" id="L868">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L871">        this.processNoiseCov = copyIfInnovationCov(processNoiseCov);</span>
+<span class="fc" id="L872">    }</span>
+
+    /**
+     * Obtains the measurement noise covariance matrix (R).
+     * This is a covariance matrix indicating the correlations of the amount of
+     * error in the measures taken from the system.
+     * It is a square symmetric matrix having mp rows and columns, where mp is
+     * the number of measurement parameters.
+     * Typically, this matrix can be easily obtained by processing the
+     * measurements while the output of the system is held constant. In this
+     * case, only noise remains in the data after its mean is removed.
+     * The covariance can be calculated easily from the remaining portion of the
+     * data.
+     *
+     * @return the measurement noise covariance matrix
+     */
+    public Matrix getMeasurementNoiseCov() {
+<span class="fc" id="L889">        return measurementNoiseCov;</span>
+    }
+
+    /**
+     * Sets the measurement noise covariance matrix (R).
+     * This is a covariance matrix indicating the correlations of the amount of
+     * error in the measures taken from the system.
+     * Provided matrix must be a square symmetric matrix having mp rows and
+     * columns, where mp is the number of measurement parameters.
+     * Typically, this matrix can be easily obtained by processing the
+     * measurements while the output of the system is held constant. In this
+     * case, only noise remains in the data after its mean is removed.
+     * The covariance can be calculated easily from the remaining portion of the
+     * data.
+     * This setter method can be used for initial setup purposes.
+     *
+     * @param measurementNoiseCov new measurement noise covariance matrix
+     * @throws IllegalArgumentException if provided matrix does not have mp
+     *                                  rows and columns, or it is not symmetric
+     */
+    public void setMeasurementNoiseCov(final Matrix measurementNoiseCov) {
+<span class="fc bfc" id="L910" title="All 4 branches covered.">        if (measurementNoiseCov.getRows() != mp || measurementNoiseCov.getColumns() != mp</span>
+<span class="fc bfc" id="L911" title="All 2 branches covered.">                || !Utils.isSymmetric(measurementNoiseCov)) {</span>
+<span class="fc" id="L912">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L915">        this.measurementNoiseCov = copyIfInnovationCov(measurementNoiseCov);</span>
+<span class="fc" id="L916">    }</span>
+
+    /**
+     * Obtains the priori error estimate covariance matrix
+     * (P'(k)): P'(k)=A*P(k-1)*At + Q).
+     * It is a square symmetric matrix having dp rows and columns, where dp
+     * is the number of dynamic parameters of the system state
+     *
+     * @return the priori error estimate covariance matrix
+     */
+    public Matrix getErrorCovPre() {
+<span class="fc" id="L927">        return errorCovPre;</span>
+    }
+
+    /**
+     * Sets the priori error estimate covariance matrix
+     * (P'(k)): P'(k)=A*P(k-1)*At + Q).
+     * Provided matrix must be square and symmetric having dp rows and columns,
+     * where dp is the number of the dynamic parameters of the system state set
+     * for this Kalman filter instance.
+     * This setter method can be used for initial setup purposes, however this
+     * value will rarely need to be set, and instead the getter method will be
+     * used to obtain the error of the predicted system state once the filter
+     * converges
+     *
+     * @param errorCovPre new priori error estimate covariance matrix
+     * @throws IllegalArgumentException if provided matrix does not have dp rows
+     *                                  and columns, or it is not symmetric
+     */
+    public void setErrorCovPre(final Matrix errorCovPre) {
+<span class="fc bfc" id="L946" title="All 6 branches covered.">        if (errorCovPre.getRows() != dp || errorCovPre.getColumns() != dp || !Utils.isSymmetric(errorCovPre)) {</span>
+<span class="fc" id="L947">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L949">        this.errorCovPre = copyIfInnovationCov(errorCovPre);</span>
+<span class="fc" id="L950">    }</span>
+
+    /**
+     * Obtains the Kalman gain matrix (K(k)): K(k)=P'(k)*Ht*inv(H*P'(k)*Ht+R).
+     * This matrix is used to correct the predicted state, if the gain values
+     * are small then the filter is accurately tracking the system state and the
+     * prediction error remains small too.
+     * The gain matrix has dp rows and mp columns, where dp is the number of
+     * dynamic parameters and mp is the number of measure parameters.
+     *
+     * @return the Kalman gain matrix
+     */
+    public Matrix getGain() {
+<span class="fc" id="L963">        return gain;</span>
+    }
+
+    /**
+     * Sets the Kalman gain matrix (K(k)): K(k)=P'(k)*Ht*inv(H*P'(k)*Ht+R).
+     * This matrix is used to correct the predicted state, if the gain values
+     * are small then the filter is accurately tracking the system state and the
+     * prediction error remains small too.
+     * The gain matrix must have dp rows and mp columns, where dp is the number
+     * of dynamic parameters and mp is the number of measure parameters set for
+     * this Kalman filter instance.
+     * This setter method can be used for initial setup purposes, however this
+     * matrix rarely needs to be set, and instead it is better to let the filter
+     * converge to the actual system state.
+     *
+     * @param gain new gain matrix
+     * @throws IllegalArgumentException if provided matrix does not have dp rows
+     *                                  and mp columns
+     */
+    public void setGain(final Matrix gain) {
+<span class="fc bfc" id="L983" title="All 4 branches covered.">        if (gain.getRows() != dp || gain.getColumns() != mp) {</span>
+<span class="fc" id="L984">            throw new IllegalArgumentException(&quot;Wrong matrix size&quot;);</span>
+        }
+<span class="fc" id="L986">        this.gain = gain;</span>
+<span class="fc" id="L987">    }</span>
+
+    /**
+     * Obtains the posteriori error estimate covariance matrix
+     * (P(k)): P(k)=(I-K(k)*H)*P'(k).
+     * It is a square symmetric matrix having dp rows and columns, where dp
+     * is the number of dynamic parameters of the system state
+     * &lt;p&gt;
+     * The returned matrix is the internal one, and later calls to &lt;code&gt;predict&lt;/code&gt; or &lt;code&gt;correct&lt;/code&gt;
+     * overwrite it. Between &lt;code&gt;predict&lt;/code&gt; and &lt;code&gt;correct&lt;/code&gt; it holds the predicted error covariance.
+     * The values computed by those methods are exactly symmetric.
+     *
+     * @return the posteriori error estimate covariance matrix
+     */
+    public Matrix getErrorCovPost() {
+<span class="fc" id="L1002">        return errorCovPost;</span>
+    }
+
+    /**
+     * Sets the posteriori error estimate covariance matrix
+     * (P(k)): P(k)=(I-K(k)*H)*P'(k).
+     * Provided matrix must be square and symmetric having dp rows and columns,
+     * where dp is the number of the dynamic parameters of the system state set
+     * for this Kalman filter instance.
+     * This setter method can be used for initial setup purposes, however this
+     * value will rarely need to be set, and instead the getter method will be
+     * used to obtain the error of the posteriori system state once the filter
+     * converges
+     *
+     * @param errorCovPost new posteriori error estimate covariance matrix
+     * @throws IllegalArgumentException if provided matrix does not have dp rows
+     *                                  and columns, or it is not symmetric
+     */
+    public void setErrorCovPost(final Matrix errorCovPost) {
+<span class="fc bfc" id="L1021" title="All 6 branches covered.">        if (errorCovPost.getRows() != dp || errorCovPost.getColumns() != dp || !Utils.isSymmetric(errorCovPost)) {</span>
+<span class="fc" id="L1022">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L1024">        this.errorCovPost = copyIfInnovationCov(errorCovPost);</span>
+<span class="fc" id="L1025">    }</span>
+
+    /**
+     * Copies provided matrix if it is the internal innovation covariance. Otherwise, each correction would overwrite
+     * the covariance that is being set.
+     *
+     * @param covariance covariance matrix to be set.
+     * @return a copy of the matrix if it is the innovation covariance of this filter, the same matrix otherwise.
+     */
+    private Matrix copyIfInnovationCov(final Matrix covariance) {
+<span class="fc bfc" id="L1035" title="All 2 branches covered.">        return covariance == innovationCov ? new Matrix(covariance) : covariance;</span>
+    }
+
+    /**
+     * Updates the a posteriori error covariance with the Joseph form
+     * P=(I-K*H)*P'*(I-K*H)t+K*R*Kt. Temporary matrix 4 must contain Kt. Temporary matrices are reused, so that no
+     * matrix is allocated.
+     *
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    private void updateErrorCovPostWithJosephForm() throws WrongSizeException {
+        // temp1 = I - K*H
+<span class="fc" id="L1047">        gain.multiply(measurementMatrix, temp1);</span>
+<span class="fc" id="L1048">        temp1.multiplyByScalar(-1.0);</span>
+<span class="fc bfc" id="L1049" title="All 2 branches covered.">        for (var i = 0; i &lt; dp; i++) {</span>
+<span class="fc" id="L1050">            temp1.setElementAt(i, i, temp1.getElementAt(i, i) + 1.0);</span>
+        }
+
+        // temp1 = (I - K*H)*P'*(I - K*H)t
+<span class="fc" id="L1054">        temp1.multiply(errorCovPre, temp7);</span>
+<span class="fc" id="L1055">        temp1.transpose(errorCovPost);</span>
+<span class="fc" id="L1056">        temp7.multiply(errorCovPost, temp1);</span>
+
+        // P = K*R*Kt + temp1
+<span class="fc" id="L1059">        gain.multiply(measurementNoiseCov, temp8);</span>
+<span class="fc" id="L1060">        temp8.multiply(temp4, errorCovPost);</span>
+<span class="fc" id="L1061">        errorCovPost.add(temp1);</span>
+<span class="fc" id="L1062">    }</span>
+
+    /**
+     * Computes the Gaussian log-likelihood of the last innovation given its covariance.
+     *
+     * @return log-likelihood, or {@code NaN} if the innovation covariance is not positive definite.
+     * @throws AlgebraException if the linear system cannot be solved.
+     */
+    private double computeLogLikelihood() throws AlgebraException {
+        // the sign of the determinant is not enough: a matrix with two negative eigenvalues has a positive one
+<span class="fc bfc" id="L1072" title="All 2 branches covered.">        if (!Utils.isSymmetricPositiveDefinite(innovationCov, mp, 0.0, luBuffer)) {</span>
+<span class="fc" id="L1073">            return Double.NaN;</span>
+        }
+
+<span class="fc" id="L1076">        System.arraycopy(innovationCov.getBuffer(), 0, luBuffer, 0, mp * mp);</span>
+<span class="fc" id="L1077">        System.arraycopy(innovation.getBuffer(), 0, solution, 0, mp);</span>
+<span class="fc" id="L1078">        InPlaceLU.decompose(luBuffer, mp, pivot);</span>
+
+        // ln|S| = sum(ln|u_ii|): adding logarithms cannot overflow, unlike the determinant
+<span class="fc" id="L1081">        var logDeterminant = 0.0;</span>
+<span class="fc bfc" id="L1082" title="All 2 branches covered.">        for (var i = 0; i &lt; mp; i++) {</span>
+<span class="fc" id="L1083">            logDeterminant += Math.log(Math.abs(luBuffer[i + i * mp]));</span>
+        }
+
+        // solution = inv(S)*y
+<span class="fc" id="L1087">        InPlaceLU.luSolveInPlace(luBuffer, mp, pivot, solution);</span>
+
+<span class="fc" id="L1089">        var squaredDistance = 0.0;</span>
+<span class="fc" id="L1090">        final var buffer = innovation.getBuffer();</span>
+<span class="fc bfc" id="L1091" title="All 2 branches covered.">        for (var i = 0; i &lt; mp; i++) {</span>
+<span class="fc" id="L1092">            squaredDistance += buffer[i] * solution[i];</span>
+        }
+
+<span class="fc" id="L1095">        return -ONE_HALF * (mp * LOG_2_PI + logDeterminant + squaredDistance);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
