@@ -16,6 +16,7 @@
 package com.irurueta.numerical.signal.processing;
 
 import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.InPlaceLU;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.Utils;
 import com.irurueta.algebra.WrongSizeException;
@@ -58,6 +59,14 @@ import java.io.Serializable;
  * In that case, read the last corrected state ({@link #getStatePost()}) before
  * calling <code>predict</code>, because <code>predict</code> replaces it with
  * the predicted state.
+ * <p>
+ * Each correction also exposes the innovation (the difference between the measurement and its prediction), its
+ * covariance and the Gaussian log-likelihood of the measurement, whose sum over a series can be maximized to estimate
+ * the parameters of the model.
+ * <p>
+ * Rounding errors can make an error covariance matrix lose its symmetry and even become indefinite in long runs. Both
+ * <code>predict</code> and <code>correct</code> symmetrize the covariances they compute, and the Joseph form of the
+ * covariance update can be enabled with {@link #setJosephFormEnabled(boolean)} for ill-conditioned problems.
  */
 public class KalmanFilter implements Serializable {
 
@@ -74,6 +83,16 @@ public class KalmanFilter implements Serializable {
      * covariance matrix is provided.
      */
     public static final double DEFAULT_MEASUREMENT_NOISE_VARIANCE = 1e-1;
+
+    /**
+     * Natural logarithm of 2 pi, used by the Gaussian log-likelihood.
+     */
+    private static final double LOG_2_PI = Math.log(2.0 * Math.PI);
+
+    /**
+     * One half, used by the Gaussian log-likelihood.
+     */
+    private static final double ONE_HALF = 0.5;
 
     /**
      * Number of measurement vector dimensions (measure parameters).
@@ -140,6 +159,46 @@ public class KalmanFilter implements Serializable {
      */
     private Matrix errorCovPost;
 
+    /**
+     * Innovation of the last correction (y(k)): y(k)=z(k)-H*x'(k).
+     */
+    private Matrix innovation;
+
+    /**
+     * Innovation covariance matrix of the last correction (S(k)): S(k)=H*P'(k)*Ht+R.
+     */
+    private Matrix innovationCov;
+
+    /**
+     * Gaussian log-likelihood of the measurement of the last correction.
+     */
+    private double logLikelihood;
+
+    /**
+     * Sum of the log-likelihoods of the corrections done since creation or since the last reset.
+     */
+    private double accumulatedLogLikelihood;
+
+    /**
+     * Indicates whether the error covariance is updated using the Joseph form.
+     */
+    private boolean josephFormEnabled;
+
+    /**
+     * Work array of mp * mp elements to factorize the innovation covariance.
+     */
+    private double[] luBuffer;
+
+    /**
+     * Work array of mp elements holding the row permutation of the factorization of the innovation covariance.
+     */
+    private int[] pivot;
+
+    /**
+     * Work array of mp elements holding the solution of S*x=y.
+     */
+    private double[] solution;
+
     // temporary matrices to be reused to avoid unnecessary re-allocations
 
     /**
@@ -153,19 +212,9 @@ public class KalmanFilter implements Serializable {
     private Matrix temp2;
 
     /**
-     * Temporary matrix 3.
-     */
-    private Matrix temp3;
-
-    /**
      * Temporary matrix 4.
      */
     private Matrix temp4;
-
-    /**
-     * Temporary matrix 5.
-     */
-    private Matrix temp5;
 
     /**
      * Temporary matrix 6.
@@ -235,9 +284,13 @@ public class KalmanFilter implements Serializable {
 
             temp1 = new Matrix(dp, dp);
             temp2 = new Matrix(mp, dp);
-            temp3 = new Matrix(mp, mp);
+            innovationCov = new Matrix(mp, mp);
             temp4 = new Matrix(mp, dp);
-            temp5 = new Matrix(mp, 1);
+            innovation = new Matrix(mp, 1);
+
+            luBuffer = new double[mp * mp];
+            pivot = new int[mp];
+            solution = new double[mp];
 
             if (cp > 0) {
                 temp6 = new Matrix(dp, 1);
@@ -303,6 +356,9 @@ public class KalmanFilter implements Serializable {
      * <code>errorCovPost</code>, so calling this method several times in a row predicts several steps ahead, with the
      * error covariance projected at each step. A later call to {@link #correct(Matrix)} replaces them with the
      * corrected values.
+     * <p>
+     * The error covariance is symmetrized, so <code>errorCovPre</code> and <code>errorCovPost</code> are exactly
+     * symmetric after this method. The innovation, its covariance and the log-likelihoods are not changed.
      *
      * @param control control vector (u<sub>k</sub>), should be null if there is
      *                no external control (<code>controlParams</code>=0). If provided and
@@ -332,6 +388,8 @@ public class KalmanFilter implements Serializable {
             temp1.multiply(temp7);
             temp1.add(processNoiseCov);
             errorCovPre.copyFrom(temp1);
+            // remove the asymmetry introduced by rounding errors
+            errorCovPre.symmetrize();
 
             // (3) Use the prediction as the starting point of the next one, in case there is no measurement to
             // correct it. A call to correct() overwrites both values.
@@ -359,6 +417,24 @@ public class KalmanFilter implements Serializable {
      * }
      * </pre>
      * <p>
+     * When {@link #isJosephFormEnabled()} is true, the error covariance is updated with the Joseph form instead:
+     * <pre>
+     * {@code
+     * P<sub>k</sub>=(I-K<sub>k</sub>*H)*P'<sub>k</sub>*(I-K<sub>k</sub>*H)<sup>T</sup>
+     *     +K<sub>k</sub>*R*K<sub>k</sub><sup>T</sup>
+     * }
+     * </pre>
+     * <p>
+     * Both formulas give the same result in exact arithmetic. The Joseph form is a sum of two positive semi-definite
+     * terms, so it resists rounding errors better, and it is preferable in ill-conditioned problems (for instance,
+     * measurements much more precise than the prior), at the cost of some more matrix products. In both cases the
+     * resulting covariance is symmetrized, so it is exactly symmetric.
+     * <p>
+     * The innovation y<sub>k</sub>=z<sub>k</sub>-H*x'<sub>k</sub>, its covariance
+     * S<sub>k</sub>=H*P'<sub>k</sub>*H<sup>T</sup>+R and the log-likelihood of the measurement are stored too, and the
+     * latter is added to the accumulated log-likelihood. If this method fails, the accumulated log-likelihood is not
+     * changed, and the innovation, its covariance and the gain may hold partial results.
+     * <p>
      * The function stores adjusted state at <code>statePost</code> and returns
      * it on output.
      * <p>
@@ -379,40 +455,140 @@ public class KalmanFilter implements Serializable {
             // temp2 = H*P'(k)
             measurementMatrix.multiply(errorCovPre, temp2);
 
-            // temp3 = temp2*Ht + R
+            // S(k) = temp2*Ht + R
             measurementMatrix.transpose(temp8);
-            temp2.multiply(temp8, temp3);
-            temp3.add(measurementNoiseCov);
+            temp2.multiply(temp8, innovationCov);
+            innovationCov.add(measurementNoiseCov);
+            innovationCov.symmetrize();
 
-            // temp4 = inv(temp3)*temp2 = Kt(k)
+            // temp4 = inv(S(k))*temp2 = Kt(k)
             // which is also equivalent to:
-            // temp4 = temp3.svd().getU().times(temp2)
-            Utils.solve(temp3, temp2, temp4);
+            // temp4 = S(k).svd().getU().times(temp2)
+            Utils.solve(innovationCov, temp2, temp4);
 
-            // K(k)
-            temp4.transpose();
-            gain.copyFrom(temp4);
+            // K(k), keeping Kt(k) at temp4
+            temp4.transpose(gain);
 
             // (2) Update estimate with measurement z(k)
-            //temp5 = z(k) - H*x'(k)
-            measurementMatrix.multiply(statePre, temp5);
-            temp5.multiplyByScalar(-1.0);
-            temp5.add(measurement);
+            // y(k) = z(k) - H*x'(k)
+            measurementMatrix.multiply(statePre, innovation);
+            innovation.multiplyByScalar(-1.0);
+            innovation.add(measurement);
 
-            // x(k) = x'(k) + K(k)*temp5
-            gain.multiply(temp5, statePost);
+            // x(k) = x'(k) + K(k)*y(k)
+            gain.multiply(innovation, statePost);
             statePost.add(statePre);
 
             // (3) Update the error covariance
-            // P(x) = P'(k) - K(k)*temp2
-            gain.multiply(temp2, errorCovPost);
-            errorCovPost.multiplyByScalar(-1.0);
-            errorCovPost.add(errorCovPre);
+            if (josephFormEnabled) {
+                updateErrorCovPostWithJosephForm();
+            } else {
+                // P(x) = P'(k) - K(k)*temp2
+                gain.multiply(temp2, errorCovPost);
+                errorCovPost.multiplyByScalar(-1.0);
+                errorCovPost.add(errorCovPre);
+            }
+            // remove the asymmetry introduced by rounding errors
+            errorCovPost.symmetrize();
+
+            // (4) Last step, so that a failed correction does not change the accumulated value
+            logLikelihood = computeLogLikelihood();
+            accumulatedLogLikelihood += logLikelihood;
 
             return statePost;
         } catch (final AlgebraException e) {
             throw new SignalProcessingException(e);
         }
+    }
+
+    /**
+     * Obtains the innovation of the last correction: y<sub>k</sub>=z<sub>k</sub>-H*x'<sub>k</sub>, that is, the
+     * error of the one step ahead prediction of the measurement.
+     * It is a column matrix having mp rows, where mp is the number of measure parameters. It is zero before the first
+     * correction and after {@link #setMeasureParameters(int)}.
+     * <p>
+     * The returned matrix is the internal one, and the next call to <code>correct</code> overwrites it. Calls to
+     * <code>predict</code> do not change it. Copy it if its values need to be kept.
+     *
+     * @return innovation of the last correction.
+     */
+    public Matrix getInnovation() {
+        return innovation;
+    }
+
+    /**
+     * Obtains the innovation covariance matrix of the last correction: S<sub>k</sub>=H*P'<sub>k</sub>*H<sup>T</sup>+R.
+     * It is a square symmetric matrix having mp rows and columns, where mp is the number of measure parameters. It is
+     * zero before the first correction and after {@link #setMeasureParameters(int)}.
+     * <p>
+     * The returned matrix is the internal one, and the next call to <code>correct</code> overwrites it. Calls to
+     * <code>predict</code> do not change it. Copy it if its values need to be kept.
+     *
+     * @return innovation covariance matrix of the last correction.
+     */
+    public Matrix getInnovationCov() {
+        return innovationCov;
+    }
+
+    /**
+     * Obtains the Gaussian log-likelihood of the measurement of the last correction:
+     * -(mp*ln(2*pi)+ln|S<sub>k</sub>|+y<sub>k</sub><sup>T</sup>*S<sub>k</sub><sup>-1</sup>*y<sub>k</sub>)/2, where
+     * y<sub>k</sub> is the innovation, S<sub>k</sub> its covariance and mp the number of measure parameters.
+     * <p>
+     * It is 0 before the first correction and after {@link #setMeasureParameters(int)}. It is {@code NaN} if the
+     * innovation covariance is not positive definite. This happens when the covariances provided to the filter are not
+     * valid, and also because of rounding errors in very ill-conditioned problems, even if the Joseph form is used.
+     *
+     * @return log-likelihood of the last corrected measurement.
+     */
+    public double getLogLikelihood() {
+        return logLikelihood;
+    }
+
+    /**
+     * Obtains the accumulated log-likelihood, which is the sum of the log-likelihoods of all corrections done since
+     * this instance was created or since the last call to {@link #resetAccumulatedLogLikelihood()}. Steps that are
+     * only predicted (for instance, missing measurements) do not contribute to it.
+     * <p>
+     * This is the prediction error decomposition of the log-likelihood of a series of measurements, which can be
+     * maximized to estimate the parameters of the model. Once the log-likelihood of any correction is {@code NaN}, the
+     * accumulated value is {@code NaN} until it is reset.
+     *
+     * @return accumulated log-likelihood.
+     */
+    public double getAccumulatedLogLikelihood() {
+        return accumulatedLogLikelihood;
+    }
+
+    /**
+     * Sets the accumulated log-likelihood to 0. The values of the last correction are not changed.
+     */
+    public void resetAccumulatedLogLikelihood() {
+        accumulatedLogLikelihood = 0.0;
+    }
+
+    /**
+     * Indicates whether the error covariance is updated using the Joseph form.
+     *
+     * @return true if the Joseph form is used, false if the standard update is used (default).
+     */
+    public boolean isJosephFormEnabled() {
+        return josephFormEnabled;
+    }
+
+    /**
+     * Specifies whether the error covariance is updated using the Joseph form
+     * P<sub>k</sub>=(I-K<sub>k</sub>*H)*P'<sub>k</sub>*(I-K<sub>k</sub>*H)<sup>T</sup>
+     *     +K<sub>k</sub>*R*K<sub>k</sub><sup>T</sup>
+     * instead of the standard update P<sub>k</sub>=(I-K<sub>k</sub>*H)*P'<sub>k</sub>.
+     * <p>
+     * The Joseph form is more robust against rounding errors and is preferable in ill-conditioned problems, but it
+     * needs some more matrix products. It is disabled by default.
+     *
+     * @param josephFormEnabled true to use the Joseph form, false to use the standard update.
+     */
+    public void setJosephFormEnabled(final boolean josephFormEnabled) {
+        this.josephFormEnabled = josephFormEnabled;
     }
 
     /**
@@ -433,6 +609,9 @@ public class KalmanFilter implements Serializable {
      *                          covariance matrix and the measurement matrix get reset to their default
      *                          values having the required new size. Please, make sure those matrices
      *                          are reset to their proper values after calling this method.
+     *                          The innovation, its covariance and the last log-likelihood are reset to zero, while the
+     *                          accumulated log-likelihood is kept, so that a series can change its number of
+     *                          measurements without losing the sum.
      * @throws IllegalArgumentException  if provided value is zero or negative.
      * @throws SignalProcessingException if something else fails
      */
@@ -450,11 +629,18 @@ public class KalmanFilter implements Serializable {
             gain = new Matrix(dp, mp);
 
             temp2 = new Matrix(mp, dp);
-            temp3 = new Matrix(mp, mp);
+            innovationCov = new Matrix(mp, mp);
             temp4 = new Matrix(mp, dp);
-            temp5 = new Matrix(mp, 1);
+            innovation = new Matrix(mp, 1);
 
             temp8 = new Matrix(dp, mp);
+
+            luBuffer = new double[mp * mp];
+            pivot = new int[mp];
+            solution = new double[mp];
+
+            // the last correction no longer applies, but the accumulated log-likelihood is kept
+            logLikelihood = 0.0;
         } catch (final WrongSizeException e) {
             throw new SignalProcessingException(e);
         }
@@ -682,7 +868,7 @@ public class KalmanFilter implements Serializable {
             throw new IllegalArgumentException();
         }
 
-        this.processNoiseCov = processNoiseCov;
+        this.processNoiseCov = copyIfInnovationCov(processNoiseCov);
     }
 
     /**
@@ -726,7 +912,7 @@ public class KalmanFilter implements Serializable {
             throw new IllegalArgumentException();
         }
 
-        this.measurementNoiseCov = measurementNoiseCov;
+        this.measurementNoiseCov = copyIfInnovationCov(measurementNoiseCov);
     }
 
     /**
@@ -760,7 +946,7 @@ public class KalmanFilter implements Serializable {
         if (errorCovPre.getRows() != dp || errorCovPre.getColumns() != dp || !Utils.isSymmetric(errorCovPre)) {
             throw new IllegalArgumentException();
         }
-        this.errorCovPre = errorCovPre;
+        this.errorCovPre = copyIfInnovationCov(errorCovPre);
     }
 
     /**
@@ -808,6 +994,7 @@ public class KalmanFilter implements Serializable {
      * <p>
      * The returned matrix is the internal one, and later calls to <code>predict</code> or <code>correct</code>
      * overwrite it. Between <code>predict</code> and <code>correct</code> it holds the predicted error covariance.
+     * The values computed by those methods are exactly symmetric.
      *
      * @return the posteriori error estimate covariance matrix
      */
@@ -834,6 +1021,77 @@ public class KalmanFilter implements Serializable {
         if (errorCovPost.getRows() != dp || errorCovPost.getColumns() != dp || !Utils.isSymmetric(errorCovPost)) {
             throw new IllegalArgumentException();
         }
-        this.errorCovPost = errorCovPost;
+        this.errorCovPost = copyIfInnovationCov(errorCovPost);
+    }
+
+    /**
+     * Copies provided matrix if it is the internal innovation covariance. Otherwise, each correction would overwrite
+     * the covariance that is being set.
+     *
+     * @param covariance covariance matrix to be set.
+     * @return a copy of the matrix if it is the innovation covariance of this filter, the same matrix otherwise.
+     */
+    private Matrix copyIfInnovationCov(final Matrix covariance) {
+        return covariance == innovationCov ? new Matrix(covariance) : covariance;
+    }
+
+    /**
+     * Updates the a posteriori error covariance with the Joseph form
+     * P=(I-K*H)*P'*(I-K*H)t+K*R*Kt. Temporary matrix 4 must contain Kt. Temporary matrices are reused, so that no
+     * matrix is allocated.
+     *
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    private void updateErrorCovPostWithJosephForm() throws WrongSizeException {
+        // temp1 = I - K*H
+        gain.multiply(measurementMatrix, temp1);
+        temp1.multiplyByScalar(-1.0);
+        for (var i = 0; i < dp; i++) {
+            temp1.setElementAt(i, i, temp1.getElementAt(i, i) + 1.0);
+        }
+
+        // temp1 = (I - K*H)*P'*(I - K*H)t
+        temp1.multiply(errorCovPre, temp7);
+        temp1.transpose(errorCovPost);
+        temp7.multiply(errorCovPost, temp1);
+
+        // P = K*R*Kt + temp1
+        gain.multiply(measurementNoiseCov, temp8);
+        temp8.multiply(temp4, errorCovPost);
+        errorCovPost.add(temp1);
+    }
+
+    /**
+     * Computes the Gaussian log-likelihood of the last innovation given its covariance.
+     *
+     * @return log-likelihood, or {@code NaN} if the innovation covariance is not positive definite.
+     * @throws AlgebraException if the linear system cannot be solved.
+     */
+    private double computeLogLikelihood() throws AlgebraException {
+        // the sign of the determinant is not enough: a matrix with two negative eigenvalues has a positive one
+        if (!Utils.isSymmetricPositiveDefinite(innovationCov, mp, 0.0, luBuffer)) {
+            return Double.NaN;
+        }
+
+        System.arraycopy(innovationCov.getBuffer(), 0, luBuffer, 0, mp * mp);
+        System.arraycopy(innovation.getBuffer(), 0, solution, 0, mp);
+        InPlaceLU.decompose(luBuffer, mp, pivot);
+
+        // ln|S| = sum(ln|u_ii|): adding logarithms cannot overflow, unlike the determinant
+        var logDeterminant = 0.0;
+        for (var i = 0; i < mp; i++) {
+            logDeterminant += Math.log(Math.abs(luBuffer[i + i * mp]));
+        }
+
+        // solution = inv(S)*y
+        InPlaceLU.luSolveInPlace(luBuffer, mp, pivot, solution);
+
+        var squaredDistance = 0.0;
+        final var buffer = innovation.getBuffer();
+        for (var i = 0; i < mp; i++) {
+            squaredDistance += buffer[i] * solution[i];
+        }
+
+        return -ONE_HALF * (mp * LOG_2_PI + logDeterminant + squaredDistance);
     }
 }

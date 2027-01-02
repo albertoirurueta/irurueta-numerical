@@ -35,12 +35,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Robust estimators (RANSAC, LMedS, MSAC, PROSAC, PROMedS) and their polynomial robust estimator counterparts accept an
   optional seed (`setSeed(Long)` / `getSeed()`), re-applied on each `estimate()` so the same seed and data always give
   the same result. Also added `SubsetSelector.create(int, long)` and `FastRandomSubsetSelector(int, long)` (#66).
+- `KalmanFilter` exposes the innovation and its covariance of the last correction (`getInnovation()` and
+  `getInnovationCov()`), its Gaussian log-likelihood (`getLogLikelihood()`) and the accumulated one
+  (`getAccumulatedLogLikelihood()` and `resetAccumulatedLogLikelihood()`), for maximum likelihood estimation (#87).
+- `setJosephFormEnabled(boolean)` / `isJosephFormEnabled()` in `KalmanFilter`, to update the error covariance with the
+  Joseph form in ill-conditioned problems. The standard update is still the default (#87).
 
 ### Changed
 
 - Updated `irurueta-algebra` to 1.8.0-SNAPSHOT and `irurueta-statistics` to 1.5.0-SNAPSHOT, which it requires (#72).
 - Updated `irurueta-sorting` to 1.5.0-SNAPSHOT (#75).
 - The build of a release version now fails if it depends on SNAPSHOT versions (`maven-enforcer-plugin`) (#72).
+- `KalmanFilter` has new fields, so instances serialized with earlier versions can no longer be deserialized (#87).
 
 ### Fixed
 
@@ -68,6 +74,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   several steps ahead and skip missing measurements. Before, they all returned the same prediction. `getStatePost()` and
   `getErrorCovPost()` return the predicted values between `predict` and `correct`, and the matrix returned by `correct`
   is overwritten by the next `predict` (#86).
+- The error covariance of `KalmanFilter` no longer loses its symmetry, nor becomes indefinite because of it in long
+  runs: `predict` and `correct` symmetrize it. Results of the default update change only by rounding (#87).
 
 ## [1.8.0] - 2026-12-14
 

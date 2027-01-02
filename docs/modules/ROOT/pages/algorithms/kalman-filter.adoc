@@ -2,7 +2,7 @@
 :description: Kalman filter for recursive state estimation of a discrete-time linear system from noisy \
 measurements, implemented as KalmanFilter with predict and correct steps.
 :keywords: Kalman filter, KalmanFilter, state estimation, predict-correct, signal processing, sensor fusion, \
-measurement noise covariance, linear dynamic system
+measurement noise covariance, linear dynamic system, innovation, log-likelihood, Joseph form
 :stem: latexmath
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
@@ -66,11 +66,12 @@ forming the matrix inverse explicitly, which is the more numerically stable way 
 ....
 flowchart LR
     subgraph Predict["predict(control)"]
-        A["x'_k = A * x_(k-1) + B * u_k"] --> B["P'_k = A * P_(k-1) * A^T + Q"]
+        A["x'_k = A * x_(k-1) + B * u_k"] --> B["P'_k = A * P_(k-1) * A^T + Q, then symmetrized"]
     end
     subgraph Correct["correct(measurement)"]
         C["K_k = P'_k * H^T * inv(H * P'_k * H^T + R)"] --> D["x_k = x'_k + K_k * (z_k - H * x'_k)"]
-        D --> E["P_k = (I - K_k * H) * P'_k"]
+        D --> E["P_k = (I - K_k * H) * P'_k, or Joseph form, then symmetrized"]
+        E --> F["Innovation, S_k and log-likelihood"]
     end
     Start(["Initial state x_0, P_0"]) --> Predict
     Predict --> M{"Measurement available?"}
@@ -132,11 +133,104 @@ filter.getStatePost().copyFrom(savedState);
 filter.getErrorCovPost().copyFrom(savedErrorCov);
 ----
 
-Do not restore the covariance with `setErrorCovPost(Matrix)`: it only accepts symmetric matrices, and rounding can make
-the covariance computed by the filter slightly asymmetric.
+The covariance computed by the filter is exactly symmetric, so the saved copy can be restored with
+`setErrorCovPost(Matrix)` too.
 
 In an extended Kalman filter, evaluate the non-linear model on `getStatePost()` before calling `predict`, because
 `predict` replaces the corrected state with the predicted one.
+
+[#innovation-and-log-likelihood]
+== Innovation and log-likelihood
+
+Each correction keeps the innovation and its covariance, which are available through `getInnovation()` (`mp`×`1`) and
+`getInnovationCov()` (`mp`×`mp`):
+
+[stem]
+++++
+\mathbf{y}_k = \mathbf{z}_k - \mathbf{H} \mathbf{x}'_k, \qquad \mathbf{S}_k = \mathbf{H} \mathbf{P}'_k \mathbf{H}^T + \mathbf{R}
+++++
+
+The innovations are the one step ahead prediction errors of the series, and from them the filter computes the Gaussian
+log-likelihood of each measurement:
+
+[stem]
+++++
+\ell_k = -\frac{1}{2} \left( mp \ln 2 \pi + \ln \left| \mathbf{S}_k \right| + \mathbf{y}_k^T \mathbf{S}_k^{-1} \mathbf{y}_k \right)
+++++
+
+`getLogLikelihood()` returns the value of the last correction, and `getAccumulatedLogLikelihood()` returns the sum of
+all corrections since the filter was created or since `resetAccumulatedLogLikelihood()` was called. This sum is the
+_prediction error decomposition_ of the log-likelihood of the series (xref:reference.adoc#harvey1989[Harvey, 1989]),
+so it can be maximized to estimate unknown parameters of the model, such as stem:[\mathbf{Q}] and stem:[\mathbf{R}].
+It can also be used to compare models, and the innovations and their covariances to detect outliers.
+
+* Steps that are only predicted, such as missing measurements, add nothing to the accumulated value.
+* If stem:[\mathbf{S}_k] is not positive definite, the log-likelihood is `NaN`, and so is the accumulated value until
+  it is reset. This happens when the covariances provided to the filter are not valid, and also because of rounding
+  errors in very ill-conditioned problems, even with the Joseph form. In the latter case, use a smaller initial error
+  covariance or a larger stem:[\mathbf{R}].
+* All values are zero before the first correction. `setMeasureParameters(int)` sets the values of the last correction
+  back to zero, but keeps the accumulated log-likelihood.
+* The matrices returned by both getters are the internal ones. The next call to `correct` overwrites them, while
+  `predict` does not change them.
+
+The following method evaluates the log-likelihood of a series under a local level model for the given noise variances:
+
+[source,java]
+----
+double logLikelihood(final double[] series, final double processVariance, final double measurementVariance)
+        throws SignalProcessingException, WrongSizeException {
+    final var filter = new KalmanFilter(1, 1);
+
+    final var processNoise = new Matrix(1, 1);
+    processNoise.setElementAtIndex(0, processVariance);
+    filter.setProcessNoiseCov(processNoise);
+
+    final var measurementNoise = new Matrix(1, 1);
+    measurementNoise.setElementAtIndex(0, measurementVariance);
+    filter.setMeasurementNoiseCov(measurementNoise);
+
+    final var measurement = new Matrix(1, 1);
+    for (final var z : series) {
+        filter.predict();
+        measurement.setElementAtIndex(0, z);
+        filter.correct(measurement);
+    }
+
+    return filter.getAccumulatedLogLikelihood();
+}
+----
+
+The initial state and error covariance (`setStatePost(Matrix)` and `setErrorCovPost(Matrix)`) take part in the
+likelihood of the first measurements, so keep them fixed when comparing parameters.
+
+[#numerical-stability]
+== Numerical stability of the covariance
+
+In exact arithmetic an error covariance matrix is symmetric and positive semi-definite, but rounding errors can make it
+lose both properties in long runs. For that reason, `predict` symmetrizes the covariance it computes, and `correct`
+does the same with the updated and innovation covariances, replacing each matrix by
+stem:[\left(\mathbf{P} + \mathbf{P}^T\right) / 2]. The covariances computed by the filter are therefore exactly
+symmetric.
+
+`correct` offers two formulas to update the covariance. The standard one, used by default, is:
+
+[stem]
+++++
+\mathbf{P}_k = \left(\mathbf{I} - \mathbf{K}_k \mathbf{H}\right) \mathbf{P}'_k
+++++
+
+The _Joseph form_ (xref:reference.adoc#bucy1968[Bucy and Joseph, 1968]), enabled with `setJosephFormEnabled(true)`, is:
+
+[stem]
+++++
+\mathbf{P}_k = \left(\mathbf{I} - \mathbf{K}_k \mathbf{H}\right) \mathbf{P}'_k \left(\mathbf{I} - \mathbf{K}_k \mathbf{H}\right)^T + \mathbf{K}_k \mathbf{R} \mathbf{K}_k^T
+++++
+
+Both give the same result in exact arithmetic. The Joseph form is a sum of two positive semi-definite terms, so it
+resists rounding errors much better. Enable it in ill-conditioned problems, for instance when the measurements are far
+more precise than the initial error covariance, or when `errorCovPost` stops being positive semi-definite. It needs a
+few more matrix products on each correction, and it allocates no additional matrices.
 
 == Library implementation
 
@@ -147,7 +241,13 @@ state dimensions (`dp`) and `measureParams` measurement dimensions (`mp`); `cont
 * `predict()` / `predict(Matrix control)` — runs the time update, storing the result in `statePre` /
   `errorCovPre`, copying it into `statePost` / `errorCovPost` and returning `statePre`.
 * `correct(Matrix measurement)` — optional at each step; runs the measurement update, storing the result in
-  `statePost` / `errorCovPost` / `gain` and returning `statePost`.
+  `statePost` / `errorCovPost` / `gain` and returning `statePost`. It also updates the innovation, its covariance and
+  the log-likelihoods.
+* `getInnovation()`, `getInnovationCov()`, `getLogLikelihood()`, `getAccumulatedLogLikelihood()` and
+  `resetAccumulatedLogLikelihood()` give access to the <<innovation-and-log-likelihood,innovation and
+  log-likelihood>>.
+* `isJosephFormEnabled()` / `setJosephFormEnabled(boolean)` select the formula of the covariance update, as described
+  in <<numerical-stability>>. It is disabled by default.
 * The returned matrices are the filter's internal ones and are reused: later calls to `predict` or `correct`
   overwrite them, so copy any value that must be kept. This includes the matrices passed to `setStatePost(Matrix)`
   and `setErrorCovPost(Matrix)`.

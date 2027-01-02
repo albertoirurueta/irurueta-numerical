@@ -135,6 +135,16 @@ source code as `[Welch95]`; its notation for the state transition, control, and 
 process/measurement noise covariances is the notation `KalmanFilter`'s API follows, described in
 xref:algorithms/kalman-filter.adoc[].
 
+[[bucy1968]]Bucy, R.S., and Joseph, P.D. (1968)::
+_Filtering for Stochastic Processes with Applications to Guidance_. New York: Interscience Publishers. Source of the
+Joseph form of the covariance update, which `KalmanFilter` applies when `setJosephFormEnabled(true)` is set, described
+in xref:algorithms/kalman-filter.adoc#numerical-stability[].
+
+[[harvey1989]]Harvey, A.C. (1989)::
+_Forecasting, Structural Time Series Models and the Kalman Filter_. Cambridge: Cambridge University Press. Describes
+the prediction error decomposition of the likelihood, used by `KalmanFilter` to compute its log-likelihood, described
+in xref:algorithms/kalman-filter.adoc[].
+
 [[wikipedia-variance]]Wikipedia contributors::
 https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance[Algorithms for calculating variance].
 _Wikipedia, The Free Encyclopedia_. General background on incremental (one-sample-at-a-time) mean and
