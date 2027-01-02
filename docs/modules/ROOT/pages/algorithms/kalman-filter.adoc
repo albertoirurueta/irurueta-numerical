@@ -73,9 +73,54 @@ flowchart LR
         D --> E["P_k = (I - K_k * H) * P'_k"]
     end
     Start(["Initial state x_0, P_0"]) --> Predict
-    Predict --> Correct
+    Predict --> M{"Measurement available?"}
+    M -->|"yes"| Correct
+    M -->|"no: next time step"| Predict
     Correct -->|"next time step"| Predict
 ....
+
+== Prediction without correction
+
+The correction of a step is optional. `predict` leaves its result as the starting point of the next call (it copies
+stem:[\mathbf{x}'_k] and stem:[\mathbf{P}'_k] into `statePost` and `errorCovPost`), so calling it several times in a
+row forecasts several steps ahead, and a step whose measurement is missing is handled by simply not calling
+`correct`. With constant stem:[\mathbf{A}], stem:[\mathbf{B}] and stem:[\mathbf{Q}], stem:[n] predictions without
+correction give:
+
+[stem]
+++++
+\mathbf{x}'_{k+n} = \mathbf{A}^n \mathbf{x}_k + \sum_{i=0}^{n-1} \mathbf{A}^i \mathbf{B} \mathbf{u}_{k+n-i}
+++++
+
+[stem]
+++++
+\mathbf{P}'_{k+n} = \mathbf{A}^n \mathbf{P}_k \left(\mathbf{A}^n\right)^T
++ \sum_{i=0}^{n-1} \mathbf{A}^i \mathbf{Q} \left(\mathbf{A}^i\right)^T
+++++
+
+The covariance is projected at each step, so the uncertainty of the forecast is available too, and the gain of the
+next correction takes the missed steps into account:
+
+[source,java]
+----
+final var measurement = new Matrix(1, 1);
+for (final var z : measurements) { // measurements: Double[], null when a reading is missing
+    filter.predict(); // once per time step
+    if (z != null) {
+        measurement.setElementAtIndex(0, z);
+        filter.correct(measurement);
+    }
+}
+
+// forecast three steps ahead
+var forecast = filter.predict();
+forecast = filter.predict();
+forecast = filter.predict();
+----
+
+IMPORTANT: Each call to `predict` moves the filter one step forward. To look ahead between two time steps without
+moving it, keep copies of `getStatePost()` and `getErrorCovPost()` before forecasting, and restore them afterwards with
+`setStatePost(Matrix)` and `setErrorCovPost(Matrix)`.
 
 == Library implementation
 
@@ -84,9 +129,12 @@ state dimensions (`dp`) and `measureParams` measurement dimensions (`mp`); `cont
 (no control input, no `B` matrix) or omitted entirely via the two-argument constructor.
 
 * `predict()` / `predict(Matrix control)` — runs the time update, storing the result in `statePre` /
-  `errorCovPre` and returning `statePre`.
-* `correct(Matrix measurement)` — runs the measurement update, storing the result in `statePost` /
-  `errorCovPost` / `gain` and returning `statePost`.
+  `errorCovPre`, copying it into `statePost` / `errorCovPost` and returning `statePre`.
+* `correct(Matrix measurement)` — optional at each step; runs the measurement update, storing the result in
+  `statePost` / `errorCovPost` / `gain` and returning `statePost`.
+* The returned matrices are the filter's internal ones and are reused: later calls to `predict` or `correct`
+  overwrite them, so copy any value that must be kept. This includes the matrices passed to `setStatePost(Matrix)`
+  and `setErrorCovPost(Matrix)`.
 * Matrix accessors mirror the equations above directly: `getTransitionMatrix()`/`setTransitionMatrix(Matrix)`
   (stem:[A], `dp`×`dp`), `getControlMatrix()`/`setControlMatrix(Matrix)` (stem:[B], `dp`×`cp`),
   `getMeasurementMatrix()`/`setMeasurementMatrix(Matrix)` (stem:[H], `mp`×`dp`),
