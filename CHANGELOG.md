@@ -64,6 +64,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   freedom, as the other fitters do, instead of throwing `IllegalArgumentException` (#73).
 - `RANSACRobustEstimator` uses the absolute value of the residuals, as the other robust estimators do. Before, any
   negative residual counted as an inlier. The residuals kept in its inliers data are absolute values too (#84).
+- Consecutive calls to `KalmanFilter.predict` advance the state and its error covariance, so the filter can predict
+  several steps ahead and skip missing measurements. Before, they all returned the same prediction. `getStatePost()` and
+  `getErrorCovPost()` return the predicted values between `predict` and `correct`, and the matrix returned by `correct`
+  is overwritten by the next `predict` (#86).
 
 ## [1.8.0] - 2026-12-14
 

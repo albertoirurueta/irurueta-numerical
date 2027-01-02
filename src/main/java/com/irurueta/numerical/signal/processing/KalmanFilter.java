@@ -55,6 +55,9 @@ import java.io.Serializable;
  * extended Kalman filter by linearizing extended Kalman filter equation in the
  * current system state neighborhood, in this case A, B, H (and, probably,
  * Q and R) should be updated on every step.
+ * In that case, read the last corrected state ({@link #getStatePost()}) before
+ * calling <code>predict</code>, because <code>predict</code> replaces it with
+ * the predicted state.
  */
 public class KalmanFilter implements Serializable {
 
@@ -263,6 +266,8 @@ public class KalmanFilter implements Serializable {
 
     /**
      * Estimates subsequent model state without control parameters.
+     * The prediction is also stored at <code>statePost</code> and <code>errorCovPost</code>, so calling this method
+     * several times in a row predicts several steps ahead, with the error covariance projected at each step.
      *
      * @return estimated state.
      * @throws SignalProcessingException if something fails.
@@ -293,6 +298,11 @@ public class KalmanFilter implements Serializable {
      * default),
      * }
      * </pre>
+     * <p>
+     * The predicted state and error covariance are also stored at <code>statePost</code> and
+     * <code>errorCovPost</code>, so calling this method several times in a row predicts several steps ahead, with the
+     * error covariance projected at each step. A later call to {@link #correct(Matrix)} replaces them with the
+     * corrected values.
      *
      * @param control control vector (u<sub>k</sub>), should be null if there is
      *                no external control (<code>controlParams</code>=0). If provided and
@@ -323,6 +333,11 @@ public class KalmanFilter implements Serializable {
             temp1.add(processNoiseCov);
             errorCovPre.copyFrom(temp1);
 
+            // (3) Use the prediction as the starting point of the next one, in case there is no measurement to
+            // correct it. A call to correct() overwrites both values.
+            statePost.copyFrom(statePre);
+            errorCovPost.copyFrom(errorCovPre);
+
             return statePre;
         } catch (final AlgebraException e) {
             throw new SignalProcessingException(e);
@@ -346,6 +361,12 @@ public class KalmanFilter implements Serializable {
      * <p>
      * The function stores adjusted state at <code>statePost</code> and returns
      * it on output.
+     * <p>
+     * Correction is optional at each step: when there is no measurement, do not call this method and the next
+     * prediction starts from the previous one.
+     * <p>
+     * The returned matrix is the internal one, and later calls to <code>predict</code> or <code>correct</code>
+     * overwrite it. Copy it if its values need to be kept.
      *
      * @param measurement matrix containing the measurement vector. Matrix must
      *                    have 1 column and mp rows (mp = measurement parameters).
@@ -489,6 +510,9 @@ public class KalmanFilter implements Serializable {
      * Obtains corrected state (x(k)): x(k)=x'(k)+K(k)*(z(k)-H*x'(k)).
      * It is a column matrix having 1 column and dp rows, where dp is the
      * number of dynamic parameters
+     * <p>
+     * The returned matrix is the internal one, and later calls to <code>predict</code> or <code>correct</code>
+     * overwrite it. Between <code>predict</code> and <code>correct</code> it holds the predicted state.
      *
      * @return corrected state
      */
@@ -781,8 +805,11 @@ public class KalmanFilter implements Serializable {
      * (P(k)): P(k)=(I-K(k)*H)*P'(k).
      * It is a square symmetric matrix having dp rows and columns, where dp
      * is the number of dynamic parameters of the system state
+     * <p>
+     * The returned matrix is the internal one, and later calls to <code>predict</code> or <code>correct</code>
+     * overwrite it. Between <code>predict</code> and <code>correct</code> it holds the predicted error covariance.
      *
-     * @return the priori error estimate covariance matrix
+     * @return the posteriori error estimate covariance matrix
      */
     public Matrix getErrorCovPost() {
         return errorCovPost;

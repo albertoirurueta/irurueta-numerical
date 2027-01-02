@@ -156,6 +156,36 @@ class KalmanFilterTest {
     private static final int NOISE_SAMPLE_LENGTH = 3;
 
     /**
+     * Maximum error allowed when comparing values computed exactly.
+     */
+    private static final double ABSOLUTE_ERROR = 1e-12;
+
+    /**
+     * Position of the position and speed series at the initial instant.
+     */
+    private static final double INITIAL_POSITION = 10.0;
+
+    /**
+     * Constant speed of the position and speed series.
+     */
+    private static final double SPEED = 0.5;
+
+    /**
+     * Standard deviation of the noise of the measured positions.
+     */
+    private static final double POSITION_NOISE_STD = 0.1;
+
+    /**
+     * Maximum error allowed in the position estimated from a noisy series.
+     */
+    private static final double POSITION_TOLERANCE = 0.2;
+
+    /**
+     * Maximum error allowed in the speed estimated from a noisy series.
+     */
+    private static final double SPEED_TOLERANCE = 0.01;
+
+    /**
      * Checks that control parameters default to the dynamic parameters when a negative value is provided.
      *
      * @throws SignalProcessingException if the filter cannot be created.
@@ -1381,6 +1411,140 @@ class KalmanFilterTest {
     }
 
     /**
+     * Checks that consecutive predictions without correction advance the state and the error covariance, using values
+     * computed by hand.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predict_whenCalledRepeatedlyWithoutCorrect_advancesStateAndErrorCovariance()
+            throws SignalProcessingException, WrongSizeException {
+        final var kalman = new KalmanFilter(2, 1);
+        kalman.setTransitionMatrix(newMatrix(2, 2, new double[]{1.0, 0.0, 1.0, 1.0}));
+        kalman.setStatePost(newMatrix(2, 1, new double[]{1.0, 2.0}));
+        kalman.setProcessNoiseCov(Matrix.identity(2, 2));
+
+        // column order, covariance matrices are symmetric
+        final var expectedStates = new double[][]{{3.0, 2.0}, {5.0, 2.0}, {7.0, 2.0}};
+        final var expectedCovariances = new double[][]{
+                {3.0, 1.0, 1.0, 2.0},
+                {8.0, 3.0, 3.0, 3.0},
+                {18.0, 6.0, 6.0, 4.0}
+        };
+
+        for (var i = 0; i < expectedStates.length; i++) {
+            final var state = kalman.predict();
+
+            assertArrayEquals(expectedStates[i], state.getBuffer(), ABSOLUTE_ERROR);
+            assertArrayEquals(expectedStates[i], kalman.getStatePre().getBuffer(), ABSOLUTE_ERROR);
+            assertArrayEquals(expectedCovariances[i], kalman.getErrorCovPre().getBuffer(), ABSOLUTE_ERROR);
+        }
+    }
+
+    /**
+     * Checks that consecutive predictions with a control vector apply the control at each step.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predict_whenControlAndCalledRepeatedly_appliesControlAtEachStep()
+            throws SignalProcessingException, WrongSizeException {
+        final var kalman = new KalmanFilter(1, 1, 1);
+        kalman.setControlMatrix(newMatrix(1, 1, new double[]{2.0}));
+        kalman.setStatePost(newMatrix(1, 1, new double[]{1.0}));
+        final var control = newMatrix(1, 1, new double[]{3.0});
+
+        assertArrayEquals(new double[]{7.0}, kalman.predict(control).getBuffer(), ABSOLUTE_ERROR);
+        assertArrayEquals(new double[]{13.0}, kalman.predict(control).getBuffer(), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks that a prediction is copied into the a posteriori state and error covariance, without sharing the
+     * matrices.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predict_whenNotCorrected_copiesPredictionIntoPosterioriValues()
+            throws SignalProcessingException, WrongSizeException {
+        final var kalman = new KalmanFilter(2, 1);
+        kalman.setTransitionMatrix(newMatrix(2, 2, new double[]{1.0, 0.0, 1.0, 1.0}));
+        kalman.setStatePost(newMatrix(2, 1, new double[]{1.0, 2.0}));
+
+        kalman.predict();
+
+        assertNotSame(kalman.getStatePre(), kalman.getStatePost());
+        assertArrayEquals(kalman.getStatePre().getBuffer(), kalman.getStatePost().getBuffer(), ABSOLUTE_ERROR);
+        assertNotSame(kalman.getErrorCovPre(), kalman.getErrorCovPost());
+        assertArrayEquals(kalman.getErrorCovPre().getBuffer(), kalman.getErrorCovPost().getBuffer(), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks that a prediction made after a correction starts from the corrected state and error covariance.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predict_whenCalledAfterCorrect_startsFromCorrectedState()
+            throws SignalProcessingException, WrongSizeException {
+        final var kalman = new KalmanFilter(1, 1);
+        kalman.setProcessNoiseCov(newMatrix(1, 1, new double[]{1.0}));
+        kalman.setMeasurementNoiseCov(newMatrix(1, 1, new double[]{2.0}));
+
+        kalman.predict();
+        assertArrayEquals(new double[]{2.0}, kalman.getErrorCovPre().getBuffer(), ABSOLUTE_ERROR);
+
+        kalman.correct(newMatrix(1, 1, new double[]{4.0}));
+        assertArrayEquals(new double[]{0.5}, kalman.getGain().getBuffer(), ABSOLUTE_ERROR);
+        assertArrayEquals(new double[]{2.0}, kalman.getStatePost().getBuffer(), ABSOLUTE_ERROR);
+        assertArrayEquals(new double[]{1.0}, kalman.getErrorCovPost().getBuffer(), ABSOLUTE_ERROR);
+
+        assertArrayEquals(new double[]{2.0}, kalman.predict().getBuffer(), ABSOLUTE_ERROR);
+        assertArrayEquals(new double[]{2.0}, kalman.getErrorCovPre().getBuffer(), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks that the filter converges to the true position and speed when some measurements of a constant speed
+     * series are missing.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void predictAndCorrect_whenSomeMeasurementsAreMissing_convergesToTrueState()
+            throws SignalProcessingException, WrongSizeException {
+        final var rand = new Random(SEED);
+
+        // state is [position, speed], sampled every unit of time, and only the position is measured
+        final var kalman = new KalmanFilter(2, 1);
+        kalman.setTransitionMatrix(newMatrix(2, 2, new double[]{1.0, 0.0, 1.0, 1.0}));
+        kalman.setMeasurementNoiseCov(newMatrix(1, 1, new double[]{POSITION_NOISE_STD * POSITION_NOISE_STD}));
+
+        final var measurement = new Matrix(1, 1);
+        var numSkipped = 0;
+        for (var i = 1; i <= N_SAMPLES; i++) {
+            kalman.predict();
+
+            if (rand.nextDouble() <= SAMPLE_KEEP_PROBABILITY) {
+                final var noise = POSITION_NOISE_STD * rand.nextGaussian();
+                measurement.setElementAtIndex(0, INITIAL_POSITION + SPEED * i + noise);
+                kalman.correct(measurement);
+            } else {
+                numSkipped++;
+            }
+        }
+
+        assertTrue(numSkipped > 0);
+        final var state = kalman.getStatePost();
+        assertEquals(INITIAL_POSITION + SPEED * N_SAMPLES, state.getElementAtIndex(0), POSITION_TOLERANCE);
+        assertEquals(SPEED, state.getElementAtIndex(1), SPEED_TOLERANCE);
+    }
+
+    /**
      * Checks the default State pre size.
      *
      * @throws SignalProcessingException if the filter cannot be created.
@@ -2261,5 +2425,21 @@ class KalmanFilterTest {
         }
 
         return estimator.getMeasurementNoiseCov();
+    }
+
+    /**
+     * Creates a matrix with the provided values.
+     *
+     * @param rows    number of rows.
+     * @param columns number of columns.
+     * @param values  values of the matrix in column order.
+     * @return a new matrix.
+     * @throws WrongSizeException if the size is invalid.
+     */
+    private static Matrix newMatrix(final int rows, final int columns, final double[] values)
+            throws WrongSizeException {
+        final var result = new Matrix(rows, columns);
+        result.setSubmatrix(0, 0, rows - 1, columns - 1, values, true);
+        return result;
     }
 }
