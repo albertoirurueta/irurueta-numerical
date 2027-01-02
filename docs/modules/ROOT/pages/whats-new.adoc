@@ -54,6 +54,7 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
   standard update is still the default. See xref:algorithms/kalman-filter.adoc#numerical-stability[].
 * 🐛 The error covariance of `KalmanFilter` no longer loses its symmetry, nor becomes indefinite because of it in long
   runs. Results of the default update change only by rounding.
+* ⚠️ `KalmanFilter` instances serialized with earlier versions can no longer be deserialized, because of its new fields.
 * ⬆️ Updated `irurueta-algebra` to 1.8.0-SNAPSHOT and `irurueta-statistics` to 1.5.0-SNAPSHOT, which it requires.
 * ⬆️ Updated `irurueta-sorting` to 1.5.0-SNAPSHOT.
 

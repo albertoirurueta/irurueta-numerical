@@ -165,8 +165,10 @@ so it can be maximized to estimate unknown parameters of the model, such as stem
 It can also be used to compare models, and the innovations and their covariances to detect outliers.
 
 * Steps that are only predicted, such as missing measurements, add nothing to the accumulated value.
-* If stem:[\mathbf{S}_k] is not positive definite, which happens when the covariances provided to the filter are not
-  valid, the log-likelihood is `NaN`, and so is the accumulated value until it is reset.
+* If stem:[\mathbf{S}_k] is not positive definite, the log-likelihood is `NaN`, and so is the accumulated value until
+  it is reset. This happens when the covariances provided to the filter are not valid, and also because of rounding
+  errors in very ill-conditioned problems, even with the Joseph form. In the latter case, use a smaller initial error
+  covariance or a larger stem:[\mathbf{R}].
 * All values are zero before the first correction. `setMeasureParameters(int)` sets the values of the last correction
   back to zero, but keeps the accumulated log-likelihood.
 * The matrices returned by both getters are the internal ones. The next call to `correct` overwrites them, while

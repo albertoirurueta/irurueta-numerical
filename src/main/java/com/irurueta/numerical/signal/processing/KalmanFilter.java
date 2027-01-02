@@ -536,8 +536,8 @@ public class KalmanFilter implements Serializable {
      * y<sub>k</sub> is the innovation, S<sub>k</sub> its covariance and mp the number of measure parameters.
      * <p>
      * It is 0 before the first correction and after {@link #setMeasureParameters(int)}. It is {@code NaN} if the
-     * innovation covariance is not positive definite, which happens when the covariances provided to the filter are
-     * not valid.
+     * innovation covariance is not positive definite. This happens when the covariances provided to the filter are not
+     * valid, and also because of rounding errors in very ill-conditioned problems, even if the Joseph form is used.
      *
      * @return log-likelihood of the last corrected measurement.
      */
@@ -868,7 +868,7 @@ public class KalmanFilter implements Serializable {
             throw new IllegalArgumentException();
         }
 
-        this.processNoiseCov = processNoiseCov;
+        this.processNoiseCov = copyIfInnovationCov(processNoiseCov);
     }
 
     /**
@@ -912,7 +912,7 @@ public class KalmanFilter implements Serializable {
             throw new IllegalArgumentException();
         }
 
-        this.measurementNoiseCov = measurementNoiseCov;
+        this.measurementNoiseCov = copyIfInnovationCov(measurementNoiseCov);
     }
 
     /**
@@ -946,7 +946,7 @@ public class KalmanFilter implements Serializable {
         if (errorCovPre.getRows() != dp || errorCovPre.getColumns() != dp || !Utils.isSymmetric(errorCovPre)) {
             throw new IllegalArgumentException();
         }
-        this.errorCovPre = errorCovPre;
+        this.errorCovPre = copyIfInnovationCov(errorCovPre);
     }
 
     /**
@@ -1021,7 +1021,18 @@ public class KalmanFilter implements Serializable {
         if (errorCovPost.getRows() != dp || errorCovPost.getColumns() != dp || !Utils.isSymmetric(errorCovPost)) {
             throw new IllegalArgumentException();
         }
-        this.errorCovPost = errorCovPost;
+        this.errorCovPost = copyIfInnovationCov(errorCovPost);
+    }
+
+    /**
+     * Copies provided matrix if it is the internal innovation covariance. Otherwise, each correction would overwrite
+     * the covariance that is being set.
+     *
+     * @param covariance covariance matrix to be set.
+     * @return a copy of the matrix if it is the innovation covariance of this filter, the same matrix otherwise.
+     */
+    private Matrix copyIfInnovationCov(final Matrix covariance) {
+        return covariance == innovationCov ? new Matrix(covariance) : covariance;
     }
 
     /**

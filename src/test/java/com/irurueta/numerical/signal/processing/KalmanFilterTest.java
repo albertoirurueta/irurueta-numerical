@@ -27,7 +27,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.util.List;
 import java.util.Random;
+import java.util.function.BiConsumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -2575,6 +2577,43 @@ class KalmanFilterTest {
 
         assertSame(innovation, filter.getInnovation());
         assertSame(innovationCov, filter.getInnovationCov());
+    }
+
+    /**
+     * Checks that the innovation covariance returned by the filter can be used as any of its covariances, with the
+     * same results as using a copy of it.
+     *
+     * @throws SignalProcessingException if the filter fails.
+     * @throws WrongSizeException if a matrix has an invalid size.
+     */
+    @Test
+    void correct_whenInnovationCovarianceUsedAsFilterCovariance_matchesUsingCopy()
+            throws SignalProcessingException, WrongSizeException {
+        final var setters = List.<BiConsumer<KalmanFilter, Matrix>>of(
+                KalmanFilter::setMeasurementNoiseCov, KalmanFilter::setProcessNoiseCov,
+                KalmanFilter::setErrorCovPre, KalmanFilter::setErrorCovPost);
+        final var measurement = newMatrix(1, 1, new double[]{2.0});
+
+        for (final var setter : setters) {
+            final var filter = newCorrectedFilter();
+            final var expected = newCorrectedFilter();
+            setter.accept(filter, filter.getInnovationCov());
+            setter.accept(expected, new Matrix(expected.getInnovationCov()));
+
+            for (var i = 0; i < TIMES; i++) {
+                // the first correction is done without predicting, so that it uses the provided a priori covariance
+                filter.correct(measurement);
+                expected.correct(measurement);
+
+                assertEquals(expected.getInnovationCov(), filter.getInnovationCov());
+                assertEquals(expected.getMeasurementNoiseCov(), filter.getMeasurementNoiseCov());
+                assertEquals(expected.getErrorCovPost(), filter.getErrorCovPost());
+                assertEquals(expected.getLogLikelihood(), filter.getLogLikelihood());
+
+                filter.predict();
+                expected.predict();
+            }
+        }
     }
 
     /**
